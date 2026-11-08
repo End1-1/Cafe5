@@ -83,6 +83,17 @@ void DlgDebtsRedeem::loadRedeem(const QJsonObject &redeem)
     refreshPartnerBalance();
 }
 
+void DlgDebtsRedeem::setPartnerAndAmount(int partnerId, const QString &partnerName, double amount)
+{
+    if (partnerId > 0) {
+        ui->wPartner->setCodeAndName(partnerId, partnerName);
+        refreshPartnerBalance();
+    }
+    if (amount > 0.00001) {
+        ui->spAmount->setDouble(amount);
+    }
+}
+
 int DlgDebtsRedeem::debtId() const
 {
     return mDebtId;
@@ -300,10 +311,6 @@ void DlgDebtsRedeem::tryAccept()
     }
     if(ui->cbPayment->currentIndex() < 0 || paymentTypeId() <= 0) {
         C5Message::error(tr("Payment type not specified"));
-        return;
-    }
-    if(!isEditMode() && !mCurrentPayment.isUnpaid() && mCurrentPayment.cashboxId <= 0) {
-        C5Message::error(tr("Cashbox not selected"));
         return;
     }
     QDialog::accept();

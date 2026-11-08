@@ -5,6 +5,8 @@
 #include "rwaiterorder.h"
 #include "c5message.h"
 #include "c5user.h"
+#include <QGuiApplication>
+#include <QScreen>
 #include <QShowEvent>
 
 RAbstractEditorDialog::RAbstractEditorDialog(C5User *user, const QString &editorName)
@@ -53,8 +55,7 @@ void RAbstractEditorDialog::showEvent(QShowEvent *e)
                 ws->setEditorKey(mEditorName);
             }
             connect(mWidget, &RAbstractSpecialWidget::goAccept, this, &QDialog::accept);
-            ui->vl->insertWidget(0, mWidget);
-            adjustSize();
+            ui->vl->insertWidget(0, mWidget, 1);
         }
 
         if(!mWidget) {
@@ -62,7 +63,25 @@ void RAbstractEditorDialog::showEvent(QShowEvent *e)
         }
 
         mWidget->setup(jdoc);
+        fitToScreen();
     });
+}
+
+void RAbstractEditorDialog::fitToScreen()
+{
+    QScreen *screen = this->screen();
+    if (!screen) {
+        screen = QGuiApplication::primaryScreen();
+    }
+    if (!screen) {
+        return;
+    }
+    const QRect avail = screen->availableGeometry();
+    const int maxW = qMax(480, avail.width() - 24);
+    const int maxH = qMax(320, avail.height() - 24);
+    setMaximumSize(maxW, maxH);
+    const QSize hint = sizeHint().boundedTo(QSize(maxW, maxH));
+    resize(qBound(480, qMax(width(), hint.width()), maxW), qBound(320, qMax(height(), hint.height()), maxH));
 }
 
 void RAbstractEditorDialog::createWidget()
@@ -77,10 +96,10 @@ void RAbstractEditorDialog::createWidget()
 
     if(mWidget) {
         connect(mWidget, &RAbstractSpecialWidget::goAccept, this, &QDialog::accept);
-        ui->vl->insertWidget(0, mWidget);
+        ui->vl->insertWidget(0, mWidget, 1);
     }
 
-    adjustSize();
+    fitToScreen();
 }
 
 void RAbstractEditorDialog::on_btnCancel_clicked()

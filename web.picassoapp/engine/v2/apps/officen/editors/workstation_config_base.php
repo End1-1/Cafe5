@@ -44,7 +44,12 @@ abstract class WorkstationConfigBase
             dieWithCode(Translator::t('Workstation type mismatch'));
         }
 
+        $stored = json_decode($row['f_config'] ?? '{}', true);
+        if (!is_array($stored)) {
+            $stored = [];
+        }
         $normalized = $this->normalizeConfig($config);
+        $normalized = $this->applyPaymentMethods($normalized, $stored);
         $this->db->update(
             'workstations',
             ['f_config' => json_encode($normalized, JSON_UNESCAPED_UNICODE)],
@@ -68,6 +73,8 @@ abstract class WorkstationConfigBase
             'config' => $loaded['config'],
             'config_kind' => $this->configKind(),
             'fiscal_machines' => $this->fiscalMachinesList(),
+            'payment_types' => $this->paymentTypeChoices(),
+            'cashboxes' => $this->cashboxChoices(),
         ];
     }
 
@@ -159,6 +166,17 @@ abstract class WorkstationConfigBase
             return $this->normalizeSetupButtons($value);
         }
 
+        if ($key === 'f_payment_types') {
+            $ids = [];
+            foreach ((array)$value as $pt) {
+                $pt = (int)$pt;
+                if ($pt > 0) {
+                    $ids[$pt] = $pt;
+                }
+            }
+            return array_values($ids);
+        }
+
         if (is_bool($value)) {
             return $value;
         }
@@ -193,7 +211,6 @@ abstract class WorkstationConfigBase
             'receipt_no_discount_hint',
             'input_cashbox_amount_before_close',
             'bistro',
-            'f_auto_fiscal',
             'dont_allow_negative_remains',
             'newlook',
             'assign_sale_to_associate',
@@ -224,6 +241,111 @@ abstract class WorkstationConfigBase
             }
         }
 
+        return $out;
+    }
+
+    /**
+     * Waiter: checked cashboxes are the ones the station may use.
+     * One of them must be cash. That cashbox is the station drawer.
+     *
+     * @param array<string,mixed> $config
+     * @param array<string,mixed> $stored
+     * @return array<string,mixed>
+     */
+    protected function applyPaymentMethods(array $config, array $stored = []): array
+    {
+        if ($this->type() !== 1) {
+            if (array_key_exists('f_payment_types', $stored)) {
+                $config['f_payment_types'] = $stored['f_payment_types'];
+            }
+            $explicit = (int)($config['f_cashbox_id'] ?? 0);
+            if ($explicit > 0 && !$this->cashboxRow($explicit)) {
+                dieWithCode(Translator::t('Record not found'), 404);
+            }
+            return $config;
+        }
+
+        $byId = [];
+        foreach ($this->cashboxChoices() as $row) {
+            $byId[(int)$row['f_id']] = $row;
+        }
+        $wanted = [];
+        foreach ((array)($config['f_payment_types'] ?? []) as $pt) {
+            $pt = (int)$pt;
+            if ($pt > 0 && isset($byId[$pt])) {
+                $wanted[$pt] = true;
+            }
+        }
+        $selected = [];
+        foreach ($this->cashboxChoices() as $row) {
+            $pt = (int)$row['f_id'];
+            if (!empty($wanted[$pt])) {
+                $selected[] = $pt;
+            }
+        }
+        $cash = [];
+        foreach ($selected as $pt) {
+            if ((int)$byId[$pt]['f_is_cash'] !== 0) {
+                $cash[] = $pt;
+            }
+        }
+        if ($cash === []) {
+            dieWithCode(Translator::t('Select a cash cashbox'));
+        }
+        $prev = (int)($stored['f_cashbox_id'] ?? 0);
+        $config['f_cashbox_id'] = in_array($prev, $cash, true) ? $prev : $cash[0];
+        $config['f_payment_types'] = array_values($selected);
+        return $config;
+    }
+
+    /** @return array{f_id:int,f_name:string,f_is_cash:int}|null */
+    private function cashboxRow(int $id): ?array
+    {
+        foreach ($this->cashboxChoices() as $row) {
+            if ((int)$row['f_id'] === $id) {
+                return $row;
+            }
+        }
+        return null;
+    }
+
+    /** @return list<array{f_id:int,f_name:string,f_is_cash:int,f_cashbox_id:int}> */
+    protected function paymentTypeChoices(): array
+    {
+        require_once __DIR__ . '/../../worker/cash-ops-helper.php';
+        $payment = require __DIR__ . '/../../worker/dict-payment.php';
+        $out = [];
+        foreach ($payment['editable'] as $pt) {
+            $pt = (int)$pt;
+            $out[] = [
+                'f_id' => $pt,
+                'f_name' => payment_type_name($this->db, $pt),
+                'f_is_cash' => payment_type_is_cash($this->db, $pt) ? 1 : 0,
+                'f_cashbox_id' => $pt,
+            ];
+        }
+        return $out;
+    }
+
+    /** @return list<array{f_id:int,f_name:string}> */
+    protected function cashboxChoices(): array
+    {
+        $rows = $this->db->select(
+            "SELECT f_id, COALESCE(NULLIF(TRIM(f_name), ''), CONCAT('#', f_id)) AS f_name,
+                    COALESCE(f_is_cash, 0) AS f_is_cash
+             FROM cash_box
+             ORDER BY IF(COALESCE(f_queue, 0) = 0, 1, 0), COALESCE(f_queue, 0), f_name, f_id"
+        )->fetch_all(MYSQLI_ASSOC);
+        $out = [];
+        foreach ($rows as $r) {
+            $id = (int)$r['f_id'];
+            $out[] = [
+                'f_id' => $id,
+                'f_name' => (string)$r['f_name'],
+                'f_is_cash' => (int)$r['f_is_cash'] !== 0 || $id === 1 ? 1 : 0,
+                'f_cashbox_id' => $id,
+            ];
+        }
         return $out;
     }
 

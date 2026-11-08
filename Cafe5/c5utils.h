@@ -2,6 +2,7 @@
 #define C5UTILS_H
 
 #include <QString>
+#include <QStringList>
 #include <QApplication>
 #include <QHostInfo>
 #include <QDateTime>
@@ -12,38 +13,141 @@
 #include <QTableWidget>
 #include <QWidget>
 
-const QRegularExpression float_expr1("(?!\\d[\\.\\,][1-9]+)0+$");
-const QRegularExpression float_expr2("[\\.\\,]$");
-
 #define hostinfo QHostInfo::localHostName().toLower()
-#define float_str(value, f) QLocale().toString(value, 'f', f).remove(float_expr1).remove(float_expr2)
 #define str_float(value) QLocale().toDouble(value)
 
-/// Parse amounts from QTableWidget cells (user input or QString::number with '.' decimal).
-/// Works the same on any OS locale (comma or dot as decimal separator).
+inline QString locale_decimal_sep();
+
+/// Format a number for display. Fractional trailing zeros are dropped.
+/// Zeros inside a thousands group stay, so 1500 is "1,500", not "1,5".
+inline QString float_str_impl(double value, int decimals)
+{
+    if (decimals < 0) {
+        decimals = 0;
+    }
+    QString s = QLocale().toString(value, 'f', decimals);
+    const QString dec = locale_decimal_sep();
+    const int decPos = dec.isEmpty() ? -1 : s.lastIndexOf(dec);
+    if (decPos < 0) {
+        return s;
+    }
+    int end = s.size();
+    while (end > decPos + dec.size() && s.at(end - 1) == QLatin1Char('0')) {
+        --end;
+    }
+    if (end <= decPos + dec.size()) {
+        end = decPos;
+    }
+    s.truncate(end);
+    return s;
+}
+
+/// Same number without a thousands separator: 1500 stays "1500".
+inline QString float_plain(double value, int decimals)
+{
+    if (decimals < 0) {
+        decimals = 0;
+    }
+    QString s = QString::number(value, 'f', decimals);
+    const int dot = s.lastIndexOf(QLatin1Char('.'));
+    if (dot < 0) {
+        return s;
+    }
+    int end = s.size();
+    while (end > dot + 1 && s.at(end - 1) == QLatin1Char('0')) {
+        --end;
+    }
+    if (end == dot + 1) {
+        --end;
+    }
+    s.truncate(end);
+    return s;
+}
+
+#define float_str(value, f) float_str_impl((value), (f))
+
+inline QString locale_decimal_sep()
+{
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    const QString dec = QLocale().decimalPoint();
+#else
+    const QString dec = QString(QLocale().decimalPoint());
+#endif
+    return dec.isEmpty() ? QStringLiteral(".") : dec;
+}
+
+inline QString locale_group_sep()
+{
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    return QLocale().groupSeparator();
+#else
+    return QString(QLocale().groupSeparator());
+#endif
+}
+
+/// True when every part after the first is exactly three digits: 1,500 or 12,500,000.
+inline bool amount_is_thousands_groups(const QStringList &parts)
+{
+    if (parts.size() < 2 || !parts.first().contains(QRegularExpression(QStringLiteral("\\d")))) {
+        return false;
+    }
+    for (int i = 1; i < parts.size(); ++i) {
+        const QString &part = parts.at(i);
+        if (part.size() != 3) {
+            return false;
+        }
+        for (const QChar c : part) {
+            if (!c.isDigit()) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+/// Parse amounts from table cells and money fields.
+/// Keeps a thousands separator (1,500 / 1.500 / 15 000) and still accepts
+/// 1.5, 1,50 and Armenian decimal marks as a fraction.
 inline double str_table_amount(const QString &value)
 {
     QString s = value.trimmed();
     if (s.isEmpty()) {
         return 0.0;
     }
+    const QString dec = locale_decimal_sep();
+    const QString grp = locale_group_sep();
     s.remove(QChar(0xA0));
-    s.remove(' ');
-    // Armenian decimal-like glyphs → ASCII '.'
-    s.replace(QChar(0x2024), QLatin1Char('.')); // ․
-    s.replace(QChar(0x0589), QLatin1Char('.')); // ։
-    s.replace(QChar(0x055D), QLatin1Char('.')); // ՝
-    const int lastComma = s.lastIndexOf(',');
-    const int lastDot = s.lastIndexOf('.');
+    s.remove(QChar(0x202F));
+    if (dec != QStringLiteral(" ")) {
+        s.remove(QLatin1Char(' '));
+    }
+    if (grp != dec && grp != QStringLiteral(".") && grp != QStringLiteral(",")) {
+        s.remove(QChar(0x2019));
+        s.remove(QLatin1Char('\''));
+        if (!grp.isEmpty()) {
+            s.remove(grp);
+        }
+    }
+    s.replace(QChar(0x2024), dec); // ․
+    s.replace(QChar(0x0589), dec); // ։
+    s.replace(QChar(0x055D), dec); // ՝
+    const int lastComma = s.lastIndexOf(QLatin1Char(','));
+    const int lastDot = s.lastIndexOf(QLatin1Char('.'));
     if (lastComma >= 0 && lastDot >= 0) {
         if (lastComma > lastDot) {
-            s.remove('.');
-            s.replace(',', '.');
+            s.remove(QLatin1Char('.'));
+            s.replace(QLatin1Char(','), QLatin1Char('.'));
         } else {
-            s.remove(',');
+            s.remove(QLatin1Char(','));
         }
-    } else if (lastComma >= 0) {
-        s.replace(',', '.');
+    } else if (lastComma >= 0 || lastDot >= 0) {
+        const QChar sep = lastComma >= 0 ? QLatin1Char(',') : QLatin1Char('.');
+        /* 227,650 / 1.500 — thousands even when the separator equals the locale decimal. */
+        if (amount_is_thousands_groups(s.split(sep))) {
+            s.remove(sep);
+        } else if (sep != QLatin1Char('.')) {
+            s.replace(sep, QLatin1Char('.'));
+        }
     }
     bool ok = false;
     const double d = QLocale::c().toDouble(s, &ok);

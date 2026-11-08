@@ -1,3 +1,4 @@
+#include "dict_payment_type.h"
 #include "dlgpaymentchoose.h"
 #include <QCoreApplication>
 #include <QDoubleValidator>
@@ -7,8 +8,12 @@
 #include "c5message.h"
 #include "c5utils.h"
 #include "nloadingdlg.h"
+#include "struct_fiscal_machine.h"
 #include "struct_workstationitem.h"
 #include "ui_dlgpaymentchoose.h"
+#include <QKeyEvent>
+#include <QTimer>
+#include "working.h"
 
 DlgPaymentChoose::DlgPaymentChoose(C5User *user) :
     C5ShopDialog(user),
@@ -26,11 +31,13 @@ DlgPaymentChoose::DlgPaymentChoose(C5User *user) :
     ui->lePrepaid->setValidator(new QDoubleValidator(0, 1000000000, 2));
     fMaxPrepaid = 0;
     auto *s = new QShortcut(QKeySequence(Qt::Key_F12), this);
-    s->setContext(Qt::WindowShortcut);
+    s->setAutoRepeat(false);
+    s->setContext(Qt::WidgetWithChildrenShortcut);
     connect(s, &QShortcut::activated, this, &DlgPaymentChoose::checkFiscal);
 #ifdef QT_DEBUG
     auto *sDebug = new QShortcut(QKeySequence(Qt::Key_F11), this);
-    sDebug->setContext(Qt::WindowShortcut);
+    sDebug->setAutoRepeat(false);
+    sDebug->setContext(Qt::WidgetWithChildrenShortcut);
     connect(sDebug, &QShortcut::activated, this, &DlgPaymentChoose::checkFiscal);
 #endif
     adjustSize();
@@ -55,9 +62,17 @@ bool DlgPaymentChoose::getValues(C5User *user,
                                  bool &fiscal,
                                  bool readOnlyPrepaid,
                                  double maxPrepaid,
-                                 QJsonObject *pinpadResponse)
+                                 QJsonObject *pinpadResponse,
+                                 const QJsonObject *stationConfig)
 {
     DlgPaymentChoose d(user);
+    WorkstationItem station;
+    if (stationConfig) {
+        station.data = *stationConfig;
+    } else {
+        station = mWorkStation;
+    }
+    d.fAlwaysFiscal = getFiscalMachine(station.fiscalMachineId()).autoFiscal;
     d.ui->leTotal->setDouble(total);
 
     const bool noPaymentChosen = cash < 0.001 && card < 0.001 && idram < 0.001
@@ -80,20 +95,32 @@ bool DlgPaymentChoose::getValues(C5User *user,
     d.ui->leChange->setDouble(change);
     d.ui->leCash->setFocus();
     d.ui->leCash->setSelection(0, 20);
-    d.fFiscal = fiscal;
-    d.setFiscalStyle();
-    d.fFiscal = fiscal;
+    d.fFiscal = d.fAlwaysFiscal ? true : fiscal;
     d.fMaxPrepaid = maxPrepaid;
     d.ui->lePrepaid->setReadOnly(readOnlyPrepaid);
     d.ui->btnPrepaid->setEnabled(!readOnlyPrepaid);
+    d.applyStationPayments(stationConfig);
+    if (d.fAlwaysFiscal) {
+        d.fFiscal = true;
+    }
+    d.setFiscalStyle();
     d.countChange();
+
+    if (Working *shop = Working::working()) {
+        shop->setRegisterSaleShortcutEnabled(false);
+    }
 
     // if(maxPrepaid < 1 && __c5config.fMainJson["prepaid_only_by_gift"].toBool()) {
     //     d.ui->lePrepaid->setEnabled(false);
     //     d.ui->btnPrepaid->setEnabled(false);
     // }
 
-    if(d.exec() == QDialog::Accepted) {
+    const int dialogResult = d.exec();
+    if (Working *shop = Working::working()) {
+        shop->setRegisterSaleShortcutEnabled(true);
+    }
+
+    if(dialogResult == QDialog::Accepted) {
         cash = d.ui->leCash->getDouble();
         card = d.ui->leCard->getDouble();
         bank = d.ui->leBankTransfer->getDouble();
@@ -119,6 +146,42 @@ bool DlgPaymentChoose::keyEnter()
     return true;
 }
 
+void DlgPaymentChoose::applyStationPayments(const QJsonObject *stationConfig)
+{
+    if (!stationConfig) {
+        return;
+    }
+    WorkstationItem station;
+    station.data = *stationConfig;
+    auto hideTender = [&station](int paymentType, auto *edit, QWidget *button) {
+        if (station.allowsPaymentType(paymentType)) {
+            return;
+        }
+        edit->setDouble(0);
+        edit->setVisible(false);
+        if (button) {
+            button->setVisible(false);
+        }
+    };
+    hideTender(PAYMENT_TYPE_CASH, ui->leCash, ui->btnCash);
+    hideTender(PAYMENT_TYPE_CARD, ui->leCard, ui->btnCard);
+    hideTender(PAYMENT_TYPE_BANK, ui->leBankTransfer, ui->btnBankTransfer);
+    hideTender(PAYMENT_TYPE_IDRAM, ui->leIdram, ui->btnIdram);
+    hideTender(PAYMENT_TYPE_TELCELL, ui->leTelcell, ui->btnTelcell);
+    hideTender(PAYMENT_TYPE_DEBT, ui->leDebt, ui->btnDebt);
+    hideTender(PAYMENT_TYPE_PREPAID, ui->lePrepaid, ui->btnPrepaid);
+    if (!station.allowsPaymentType(PAYMENT_TYPE_CASH)) {
+        ui->leCashIn->setVisible(false);
+        ui->leChange->setVisible(false);
+    }
+}
+
+void DlgPaymentChoose::setFiscal(bool on)
+{
+    fFiscal = fAlwaysFiscal ? true : on;
+    setFiscalStyle();
+}
+
 void DlgPaymentChoose::setFiscalStyle()
 {
     if(fFiscal) {
@@ -130,15 +193,40 @@ void DlgPaymentChoose::setFiscalStyle()
     style()->polish(this);
 }
 
+void DlgPaymentChoose::toggleFiscal()
+{
+    checkFiscal();
+}
+
 void DlgPaymentChoose::checkFiscal()
 {
-    fFiscal = !fFiscal;
+    if (fFiscalTogglePending) {
+        return;
+    }
+    fFiscalTogglePending = true;
+    QTimer::singleShot(0, this, [this]() { fFiscalTogglePending = false; });
 
-    if(ui->leCard->getDouble() > 0.01) {
-        fFiscal = true;
+    if (fAlwaysFiscal) {
+        setFiscal(true);
+        return;
     }
 
-    setFiscalStyle();
+    setFiscal(!fFiscal);
+}
+
+void DlgPaymentChoose::keyPressEvent(QKeyEvent *e)
+{
+    if (!e->isAutoRepeat() && (e->key() == Qt::Key_F12
+#ifdef QT_DEBUG
+                                || e->key() == Qt::Key_F11
+#endif
+                                )) {
+        checkFiscal();
+        e->accept();
+        return;
+    }
+
+    C5ShopDialog::keyPressEvent(e);
 }
 
 void DlgPaymentChoose::on_btnBack_clicked()
@@ -149,6 +237,7 @@ void DlgPaymentChoose::on_btnBack_clicked()
 void DlgPaymentChoose::on_btnCash_clicked()
 {
     clearAll(ui->leCash);
+    setFiscalStyle();
 }
 
 void DlgPaymentChoose::clearAll(QLineEdit *le)
@@ -183,36 +272,31 @@ void DlgPaymentChoose::countChange()
 
 void DlgPaymentChoose::on_btnCard_clicked()
 {
-    fFiscal = true;
-    setFiscalStyle();
+    setFiscal(true);
     clearAll(ui->leCard);
 }
 
 void DlgPaymentChoose::on_btnIdram_clicked()
 {
-    fFiscal = true;
-    setFiscalStyle();
+    setFiscal(true);
     clearAll(ui->leIdram);
 }
 
 void DlgPaymentChoose::on_btnTelcell_clicked()
 {
-    fFiscal = true;
-    setFiscalStyle();
+    setFiscal(true);
     clearAll(ui->leTelcell);
 }
 
 void DlgPaymentChoose::on_btnPrepaid_clicked()
 {
-    fFiscal = true;
-    setFiscalStyle();
+    setFiscal(true);
     clearAll(ui->lePrepaid);
 }
 
 void DlgPaymentChoose::on_btnDebt_clicked()
 {
-    fFiscal = false;
-    setFiscalStyle();
+    setFiscal(false);
     clearAll(ui->leDebt);
 }
 
@@ -224,8 +308,7 @@ void DlgPaymentChoose::on_leCashIn_textChanged(const QString &arg1)
 
 void DlgPaymentChoose::on_btnBankTransfer_clicked()
 {
-    fFiscal = false;
-    setFiscalStyle();
+    setFiscal(false);
     clearAll(ui->leBankTransfer);
 }
 
@@ -288,8 +371,7 @@ void DlgPaymentChoose::on_leCard_textChanged(const QString &arg1)
     countChange();
 
     if(str_float(arg1) > 0.001) {
-        fFiscal = true;
-        setFiscalStyle();
+        setFiscal(true);
     }
 }
 
@@ -298,8 +380,7 @@ void DlgPaymentChoose::on_leBankTransfer_textChanged(const QString &arg1)
     Q_UNUSED(arg1);
 
     if(str_float(arg1) > 0.001) {
-        fFiscal = false;
-        setFiscalStyle();
+        setFiscal(false);
     }
 
     countChange();
@@ -311,8 +392,7 @@ void DlgPaymentChoose::on_leIdram_textChanged(const QString &arg1)
     countChange();
 
     if(str_float(arg1) > 0.001) {
-        fFiscal = true;
-        setFiscalStyle();
+        setFiscal(true);
     }
 }
 
@@ -322,8 +402,7 @@ void DlgPaymentChoose::on_leTelcell_textChanged(const QString &arg1)
     countChange();
 
     if(str_float(arg1) > 0.001) {
-        fFiscal = true;
-        setFiscalStyle();
+        setFiscal(true);
     }
 }
 

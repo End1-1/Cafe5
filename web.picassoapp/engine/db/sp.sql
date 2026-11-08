@@ -1206,8 +1206,8 @@ BEGIN
                                      ORDER BY f_id DESC
                                      LIMIT 1), 0);
             INSERT INTO cash_operations (f_cashbox_id, f_session_id, f_order_id, f_user, f_operation_type,
-                                         f_payment_type_id, f_datetime, f_credit, f_currency_id, f_affects_float)
-            VALUES (cashbox_id, NULLIF(session_id, 0), doc_uuid, create_user, 3, payment_type_id, doc_date,
+                                         f_datetime, f_credit, f_currency_id, f_affects_float)
+            VALUES (cashbox_id, NULLIF(session_id, 0), doc_uuid, create_user, 3, doc_date,
                     paid_amount, IFNULL(currency_id, 1), IF(payment_type_id = 1, 1, 0));
             -- Cash purchase reduces drawer float when a shift is open on this cashbox.
             IF (payment_type_id = 1 AND IFNULL(session_id, 0) > 0) THEN
@@ -1402,8 +1402,8 @@ BEGIN
                                  ORDER BY f_id DESC
                                  LIMIT 1), 0);
         INSERT INTO cash_operations (f_cashbox_id, f_session_id, f_order_id, f_user, f_operation_type,
-                                     f_payment_type_id, f_datetime, f_credit, f_currency_id, f_affects_float)
-        VALUES (cashbox_id, NULLIF(session_id, 0), doc_uuid, create_user, 3, payment_type_id, doc_date,
+                                     f_datetime, f_credit, f_currency_id, f_affects_float)
+        VALUES (cashbox_id, NULLIF(session_id, 0), doc_uuid, create_user, 3, doc_date,
                 paid_amount, IFNULL(currency_id, 1), IF(payment_type_id = 1, 1, 0));
         IF (payment_type_id = 1 AND IFNULL(session_id, 0) > 0) THEN
             UPDATE cash_session

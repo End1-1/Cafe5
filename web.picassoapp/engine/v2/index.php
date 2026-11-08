@@ -15,8 +15,12 @@ $isPublicOrderStatus = (bool)preg_match('#/ararix/order-status/#i', $_SERVER['RE
 $isPartnerOrderTracking = (bool)preg_match('#/ararix/order-tracking/#i', $_SERVER['REQUEST_URI'] ?? '');
 $isPartnerMenu = (bool)preg_match('#/ararix/menu/#i', $_SERVER['REQUEST_URI'] ?? '');
 $isPartnerGuestOrder = (bool)preg_match('#/ararix/order/#i', $_SERVER['REQUEST_URI'] ?? '');
+$isPartnerGuestSession = (bool)preg_match('#/ararix/session/#i', $_SERVER['REQUEST_URI'] ?? '');
+$isPartnerGuestBill = (bool)preg_match('#/ararix/bill/#i', $_SERVER['REQUEST_URI'] ?? '');
+$isPartnerGuestTable = (bool)preg_match('#/ararix/table/#i', $_SERVER['REQUEST_URI'] ?? '');
+$isPartnerGuestApi = $isPartnerMenu || $isPartnerGuestOrder || $isPartnerGuestSession || $isPartnerGuestBill || $isPartnerGuestTable;
 
-if ($isPublicOrderStatus || $isPartnerMenu || $isPartnerGuestOrder) {
+if ($isPublicOrderStatus || $isPartnerGuestApi) {
     // Guest pages call this API from the browser. The booklet key is the gate.
     if ($origin !== '') {
         header('Access-Control-Allow-Origin: ' . $origin);
@@ -47,7 +51,7 @@ date_default_timezone_set("Asia/Yerevan");
 setlocale(LC_NUMERIC, 'C');
 setlocale(LC_CTYPE, 'C.UTF-8');
 
-if (!$isPublicOrderStatus && !$isPartnerOrderTracking && !$isPartnerMenu && !$isPartnerGuestOrder) {
+if (!$isPublicOrderStatus && !$isPartnerOrderTracking && !$isPartnerGuestApi) {
     require_once __DIR__ . "/check-app.php";
 }
 require_once __DIR__ . "/../cnf.php";
@@ -155,7 +159,7 @@ if (!empty($_FILES) || isset($_POST['data'])) {
     $jsonParams->_files = $_FILES;
 } else {
     $requestString = file_get_contents("php://input");
-    if (($requestString === false || trim((string)$requestString) === '') && ($isPublicOrderStatus || $isPartnerOrderTracking || $isPartnerMenu || $isPartnerGuestOrder)) {
+    if (($requestString === false || trim((string)$requestString) === '') && ($isPublicOrderStatus || $isPartnerOrderTracking || $isPartnerGuestApi)) {
         // Public guest status: allow GET/POST without body, token in query.
         $jsonParams = (object)$_REQUEST;
     } else {

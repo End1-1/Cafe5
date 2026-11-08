@@ -433,6 +433,7 @@ QString ServerThread::armsoft(const QJsonObject &jdoc)
     jret["idontknowe"] = as.exportToAS(err);
     jret["errorCode"] = err.isEmpty() ? 0 : 1;
     jret["errorMessage"] = err;
+    jret["requestId"] = jdoc["requestId"];
     return QJsonDocument(jret).toJson(QJsonDocument::Compact);
 }
 

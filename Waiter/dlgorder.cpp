@@ -98,6 +98,60 @@
 
 namespace {
 
+int paymentQueueKey(int id)
+{
+    const int catalog = PaymentTypeNames::queue(id);
+    if (catalog > 0) {
+        return catalog;
+    }
+    const QJsonObject station = mWorkStation.data.value(QStringLiteral("f_payment_queue")).toObject();
+    const int fromStation = station.value(QString::number(id)).toInt(0);
+    if (fromStation > 0) {
+        return fromStation;
+    }
+    return 1000000;
+}
+
+void sortPaymentIds(QVector<int> &ids)
+{
+    std::stable_sort(ids.begin(), ids.end(), [](int a, int b) {
+        return paymentQueueKey(a) < paymentQueueKey(b);
+    });
+}
+
+QVector<int> stationPaymentIds()
+{
+    QVector<int> ids;
+    const QJsonArray selected = mWorkStation.data.value(QStringLiteral("f_payment_types")).toArray();
+    for (const QJsonValue &v : selected) {
+        const int id = v.toInt();
+        if (id > 0 && !ids.contains(id)) {
+            ids.append(id);
+        }
+    }
+    if (ids.isEmpty()) {
+        ids = payment_types;
+    }
+    sortPaymentIds(ids);
+    return ids;
+}
+
+QVector<int> orderTenderIds(const WaiterOrder &order)
+{
+    QVector<int> ids = payment_types;
+    for (auto it = order.data.constBegin(); it != order.data.constEnd(); ++it) {
+        if (!it.key().startsWith(QLatin1String("f_cb_"))) {
+            continue;
+        }
+        bool ok = false;
+        const int id = it.key().mid(5).toInt(&ok);
+        if (ok && id > PAYMENT_TYPE_BANK3 && !ids.contains(id)) {
+            ids.append(id);
+        }
+    }
+    return ids;
+}
+
 void fillPackageNominalDeltas(QList<WaiterDish> &dishes)
 {
     for(WaiterDish &pkg : dishes) {
@@ -156,52 +210,13 @@ struct FiscalPaymentPayload {
 
 FiscalPaymentPayload fiscalPaymentsFromOrder(const WaiterOrder &order)
 {
-    // Mirror server cashboxPaymentDebits: change is taken from cash first, then other funds.
-    // Without this, a 10000 note for a 4000 bill would fiscalize paidAmount=10000.
-    double cash = order.paidCash();
-    double card = order.paidCard();
-    double idram = order.paidIdram();
-    double telcell = order.paidTelcell();
-    double prepaid = order.paidPrepaid();
-    double change = order.amountChange();
-    if (change > 0.001) {
-        const double fromCash = qMin(change, cash);
-        cash -= fromCash;
-        change -= fromCash;
-        auto take = [&change](double &bucket) {
-            if (change <= 0.001) {
-                return;
-            }
-            const double d = qMin(change, bucket);
-            bucket -= d;
-            change -= d;
-        };
-        take(card);
-        take(idram);
-        take(telcell);
-        take(prepaid);
-    }
-
+    const PaymentTypeNames::FiscalTenderSplit split = PaymentTypeNames::fiscalTenderSplit(order.data, order.amountChange());
     FiscalPaymentPayload p;
-    p.cash = cash;
-    p.nonCash = card + idram + telcell;
-    p.prepaid = prepaid;
-
-    if (p.nonCash < 0.001) {
-        return p;
-    }
-
-    // Dominant non-cash; ties: Card → Idram → Telcell
-    if (card >= idram && card >= telcell && card > 0.001) {
-        p.paymentSystem = 1;
-        p.forceInternalPos = false;
-    } else if (idram >= telcell && idram > 0.001) {
-        p.paymentSystem = 13;
-        p.forceInternalPos = true;
-    } else if (telcell > 0.001) {
-        p.paymentSystem = 10;
-        p.forceInternalPos = true;
-    }
+    p.cash = split.cash;
+    p.nonCash = split.nonCash();
+    p.prepaid = split.prepaid;
+    p.paymentSystem = split.paymentSystem;
+    p.forceInternalPos = split.forceInternalPos;
     return p;
 }
 
@@ -1887,14 +1902,15 @@ void DlgOrder::printPrecheck(const QString &currentStaff)
     p.setFontSize(bs);
     p.br();
     auto printPaymentFunc = [this, &p, sideMarginMm](int id) {
-        if(mOrder.payment(payment_fields[id]) > 0) {
+        const QString field = paymentAmountField(id);
+        if(mOrder.payment(field) > 0) {
             p.ltext(PaymentTypeNames::title(id), sideMarginMm);
-            p.rtext(float_str(mOrder.payment(payment_fields[id]), 2));
+            p.rtext(float_str(mOrder.payment(field), 2));
             p.br();
         }
     };
 
-    for(auto pt : payment_types) {
+    for(auto pt : orderTenderIds(mOrder)) {
         printPaymentFunc(pt);
     }
 
@@ -3601,22 +3617,60 @@ void DlgOrder::discountOrder(C5User * u, const QString & code)
     // }
 }
 
+namespace {
+
+void layoutWaiterPaymentButtons(QGridLayout *grid)
+{
+    QList<QToolButton *> buttons;
+    for (int i = 0; i < grid->count(); ++i) {
+        QLayoutItem *item = grid->itemAt(i);
+        auto *btn = item ? qobject_cast<QToolButton *>(item->widget()) : nullptr;
+        if (!btn || !btn->property("paymentType").isValid()) {
+            continue;
+        }
+        buttons.append(btn);
+    }
+    for (QToolButton *btn : buttons) {
+        grid->removeWidget(btn);
+    }
+    std::stable_sort(buttons.begin(), buttons.end(), [](const QToolButton *a, const QToolButton *b) {
+        return paymentQueueKey(a->property("paymentType").toInt())
+            < paymentQueueKey(b->property("paymentType").toInt());
+    });
+    const int stretchRows = grid->rowCount();
+    for (int r = 0; r < stretchRows; ++r) {
+        grid->setRowStretch(r, 0);
+    }
+    int row = 0;
+    int col = 0;
+    for (QToolButton *btn : buttons) {
+        grid->addWidget(btn, row, col);
+        if (++col == 2) {
+            col = 0;
+            ++row;
+        }
+    }
+    grid->setRowStretch(row + 1, 1);
+}
+
+} // namespace
+
 void DlgOrder::createPaymentButtons()
 {
     int row = 0, col = 0;
     QPointer<DlgOrder> self(this);
     const QJsonObject &jo = mWorkStation.data.value("setup_buttons").toObject();
 
-    for(auto pt : std::as_const(payment_types)) {
+    for(auto pt : stationPaymentIds()) {
         auto *btn = new QToolButton(this);
         btn->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         btn->setMinimumHeight(50);
         btn->setProperty("paymentType", pt);
         btn->setText(PaymentTypeNames::title(pt));
-        btn->setEnabled(payment_special[pt] ? mUser->check(cp_t5_waiter_special_payment_types) : true);
+        btn->setEnabled(payment_special.value(pt) ? mUser->check(cp_t5_waiter_special_payment_types) : true);
         const bool disabled = jo.value(QString("payment_button_%1").arg(pt)).toBool(false);
         btn->setEnabled(btn->isEnabled() && !disabled);
-        btn->setVisible(PaymentTypeNames::waiterEnabled(pt));
+        btn->setVisible(PaymentTypeNames::waiterEnabled(pt) && mWorkStation.allowsPaymentType(pt));
         connect(btn, &QToolButton::clicked, this, [self, pt]() {
             if (!self) {
                 return;
@@ -3636,7 +3690,7 @@ void DlgOrder::createPaymentButtons()
 
             const double amount = self->ui->lbAmount->property("amount").toDouble();
             QJsonObject params = self->withBillRound({{"id", self->mOrder.id},
-                 {"payment_field", payment_fields[pt]},
+                 {"payment_field", paymentAmountField(pt)},
                  {"amount", amount}});
 
             const bool askPartner = pt == PAYMENT_TYPE_DEBT
@@ -3691,7 +3745,7 @@ void DlgOrder::createPaymentButtons()
             if (paymentType.isValid()) {
                 const int pt = paymentType.toInt();
                 btn->setText(PaymentTypeNames::title(pt));
-                btn->setVisible(PaymentTypeNames::waiterEnabled(pt));
+                btn->setVisible(PaymentTypeNames::waiterEnabled(pt) && mWorkStation.allowsPaymentType(pt));
                 continue;
             }
             const QVariant method = btn->property("method");
@@ -3707,6 +3761,7 @@ void DlgOrder::createPaymentButtons()
             self->ui->btnPrepaid->setText(PaymentTypeNames::title(PAYMENT_TYPE_PREPAID));
         }
         self->ui->btnPrepaid->setVisible(PaymentTypeNames::waiterEnabled(PAYMENT_TYPE_PREPAID));
+        layoutWaiterPaymentButtons(self->ui->glPaymentType);
     });
 }
 
@@ -3815,8 +3870,8 @@ QList<int> DlgOrder::cashTenderSuggestions(double due) const
 double DlgOrder::paymentRemainDue() const
 {
     double remain = orderDisplayTotalDue();
-    for (auto pt : payment_types) {
-        remain -= mOrder.payment(payment_fields[pt]);
+    for (auto pt : orderTenderIds(mOrder)) {
+        remain -= mOrder.payment(paymentAmountField(pt));
     }
     return remain;
 }
@@ -3889,18 +3944,32 @@ int DlgOrder::selectedWaiterDishIndex()
     return -1;
 }
 
-void DlgOrder::syncQtyPanelButtonsEnabled(bool enabled)
+void DlgOrder::syncQtyPanelButtonsEnabled(bool appMenuOn, bool qtyOn)
 {
-    if(!enabled) {
-        return;
+    auto restoreButtons = [](QWidget *root) {
+        if(!root) {
+            return;
+        }
+
+        for(QAbstractButton *b : root->findChildren<QAbstractButton*>()) {
+            b->setEnabled(true);
+        }
+    };
+
+    /* Parent disable during precheck + setupButtons() used to pin children off.
+     * Unlock the children before order-state flags and setupButtons() run. */
+    if(appMenuOn) {
+        restoreButtons(ui->wappmenu);
     }
 
-    /* setupButtons() can leave qty children disabled after wqty was off during precheck. */
-    for(QAbstractButton *b : ui->wqtypanelup->findChildren<QAbstractButton*>()) {
-        b->setEnabled(true);
-        setupButton(b);
+    if(qtyOn) {
+        restoreButtons(ui->wqty);
+        if(ui->wNewLookActions) {
+            restoreButtons(ui->wNewLookActions);
+        }
     }
 }
+
 WaiterOrderItemWidget* DlgOrder::createOrderItemWidget(WaiterDish d)
 {
     WaiterOrderItemWidget *ow = new WaiterDishWidget(d, mShowRemoved);
@@ -4124,7 +4193,7 @@ void DlgOrder::parseOrder(const QJsonObject & jdoc)
         // Fiscal rules:
         // - card / idram / telcell / prepaid → always print, but only when a fiscal machine exists
         // - debt / other / bank / complimentary → never print
-        // - cash → choice, EXCEPT fiscal machine auto_fiscal forces cash to print
+        // - cash → choice, unless the fiscal machine requires a fiscal receipt
         // - no machine selected, or none registered in settings → do not require a fiscal receipt
         bool hasAlwaysFiscal = false;
         bool hasCash = false;
@@ -4133,8 +4202,8 @@ void DlgOrder::parseOrder(const QJsonObject & jdoc)
         bool hasUnmixable = false;
         int fiscalPayCount = 0;
 
-        for(auto pt : payment_types) {
-            double rowAmount = mOrder.payment(payment_fields[pt]);
+        for(auto pt : orderTenderIds(mOrder)) {
+            double rowAmount = mOrder.payment(paymentAmountField(pt));
 
             /* Депозит в f_deposit_prepaid до строки f_amount_prepaid — показываем кнопку «Предоплата» после пречека. */
             if(pt == PAYMENT_TYPE_PREPAID && rowAmount <= 0.001) {
@@ -4152,7 +4221,7 @@ void DlgOrder::parseOrder(const QJsonObject & jdoc)
                 hasUnmixable = true;
             }
 
-            switch(pt) {
+            switch(PaymentTypeNames::fiscalTender(pt)) {
             case PAYMENT_TYPE_CARD:
             case PAYMENT_TYPE_IDRAM:
             case PAYMENT_TYPE_TELCELL:
@@ -4162,13 +4231,8 @@ void DlgOrder::parseOrder(const QJsonObject & jdoc)
             case PAYMENT_TYPE_CASH:
                 hasCash = true;
                 break;
-            case PAYMENT_TYPE_DEBT:
-            case PAYMENT_TYPE_OTHER:
-            case PAYMENT_TYPE_BANK:
-            case PAYMENT_TYPE_COMPLIMENTARY:
-                hasNeverFiscal = true;
-                break;
             default:
+                hasNeverFiscal = true;
                 break;
             }
         }
@@ -4200,8 +4264,8 @@ void DlgOrder::parseOrder(const QJsonObject & jdoc)
         }
         mFiscalUiMode = fiscalMode;
 
-        for(auto pt : payment_types) {
-            double rowAmount = mOrder.payment(payment_fields[pt]);
+        for(auto pt : orderTenderIds(mOrder)) {
+            double rowAmount = mOrder.payment(paymentAmountField(pt));
 
             /* Депозит в f_deposit_prepaid до строки f_amount_prepaid — показываем кнопку «Предоплата» после пречека. */
             if(pt == PAYMENT_TYPE_PREPAID && rowAmount <= 0.001) {
@@ -4220,7 +4284,7 @@ void DlgOrder::parseOrder(const QJsonObject & jdoc)
             b->setProperty("amount", rowAmount);
             connect(b, &QToolButton::clicked, self, [ = ]() {
                 NInterface::query("/engine/v2/waiter/order/set_amount", self->mUser->mSessionKey, self,
-                self->withBillRound({{"id", self->mOrder.id}, {"payment_field", payment_fields[pt]}, {"amount", 0}}),
+                self->withBillRound({{"id", self->mOrder.id}, {"payment_field", paymentAmountField(pt)}, {"amount", 0}}),
                 [self](const QJsonObject & jdoc) {
                     if(!self) {
                         return;
@@ -4261,8 +4325,9 @@ void DlgOrder::parseOrder(const QJsonObject & jdoc)
     ui->wmenua->setVisible(!lockByPrecheck && editableState);
     ui->wappmenu->setEnabled(!lockByPrecheck);
     ui->wqty->setEnabled(!lockByPrecheck && editableState);
+    const bool qtyOn = !lockByPrecheck && editableState;
+    syncQtyPanelButtonsEnabled(!lockByPrecheck, qtyOn);
     if (mNewLook) {
-        const bool qtyOn = !lockByPrecheck && editableState;
         ui->btnVoid->setEnabled(qtyOn);
         ui->btnComment->setEnabled(qtyOn);
         ui->btnPrintService->setEnabled(qtyOn);
@@ -4346,7 +4411,6 @@ void DlgOrder::parseOrder(const QJsonObject & jdoc)
     qApp->processEvents();
     updateCustomerDisplay();
     setupButtons();
-    syncQtyPanelButtonsEnabled(!lockByPrecheck && editableState);
 }
 
 void DlgOrder::handleOrderDishClick(const QString & id)
@@ -4447,11 +4511,11 @@ void DlgOrder::on_btnCloseOrder_clicked()
     bool hasNoMixed = false;
     int paymentsCount = 0;
 
-    for(auto pt : payment_types) {
-        if(mOrder.payment(payment_fields[pt]) > 0.01) {
+    for(auto pt : orderTenderIds(mOrder)) {
+        if(mOrder.payment(paymentAmountField(pt)) > 0.01) {
             paymentsCount++;
 
-            if(payment_mix[pt]) {
+            if(payment_mix.value(pt)) {
                 hasMixed = true;
             } else {
                 hasNoMixed = true;

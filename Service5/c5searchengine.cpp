@@ -628,8 +628,10 @@ void C5SearchEngine::init(const QString &databaseName, const QString &serverKey)
     QVector<StructCashbox> tmpCashbox;
     tmpCashbox.reserve(256);
     if (execOrLog("cashbox", R"(
-    select c.f_id, c.f_name
+    select c.f_id,
+           COALESCE(NULLIF(TRIM(c.f_name), ''), l.f_value, CAST(c.f_id AS CHAR)) as f_name
     from cash_box c
+    left join l_dictionary l on l.f_dict_id = c.f_id and l.f_dict = 'cash_payment_types' and l.f_lang = 'hy'
     order by c.f_id
     )")) {
         while (db.next()) {
@@ -648,11 +650,11 @@ void C5SearchEngine::init(const QString &databaseName, const QString &serverKey)
     QVector<StructPaymentType> tmpPayment;
     tmpPayment.reserve(256);
     if (execOrLog("payment_types", R"(
-    select pt.f_id, l.f_value as f_name
-    from cash_payment_types pt
-    inner join l_dictionary l on l.f_dict_id=pt.f_id and l.f_lang='hy'
-    where l.f_dict='cash_payment_types'
-    order by pt.f_id
+    select c.f_id,
+           COALESCE(NULLIF(TRIM(c.f_name), ''), l.f_value, CAST(c.f_id AS CHAR)) as f_name
+    from cash_box c
+    left join l_dictionary l on l.f_dict_id = c.f_id and l.f_dict = 'cash_payment_types' and l.f_lang = 'hy'
+    order by c.f_id
     )")) {
         while (db.next()) {
             StructPaymentType s;
@@ -926,8 +928,10 @@ QString C5SearchEngine::reloadDictionary(const QJsonObject &jo, const SocketStru
         QVector<StructCashbox> tmp;
         tmp.reserve(256);
         db.exec(R"(
-        select c.f_id, c.f_name
+        select c.f_id,
+               COALESCE(NULLIF(TRIM(c.f_name), ''), l.f_value, CAST(c.f_id AS CHAR)) as f_name
         from cash_box c
+        left join l_dictionary l on l.f_dict_id = c.f_id and l.f_dict = 'cash_payment_types' and l.f_lang = 'hy'
         order by c.f_id
         )");
         while (db.next()) {
@@ -944,11 +948,11 @@ QString C5SearchEngine::reloadDictionary(const QJsonObject &jo, const SocketStru
         QVector<StructPaymentType> tmp;
         tmp.reserve(256);
         db.exec(R"(
-        select pt.f_id, l.f_value as f_name
-        from cash_payment_types pt
-        inner join l_dictionary l on l.f_dict_id=pt.f_id and l.f_lang='hy'
-        where l.f_dict='cash_payment_types'
-        order by pt.f_id
+        select c.f_id,
+               COALESCE(NULLIF(TRIM(c.f_name), ''), l.f_value, CAST(c.f_id AS CHAR)) as f_name
+        from cash_box c
+        left join l_dictionary l on l.f_dict_id = c.f_id and l.f_dict = 'cash_payment_types' and l.f_lang = 'hy'
+        order by c.f_id
         )");
         while (db.next()) {
             StructPaymentType s;

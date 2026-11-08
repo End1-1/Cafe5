@@ -40,6 +40,8 @@ private:
 
     bool mOpening = false;
 
+    QJsonObject mOpenReconcile;
+
     void checkStatus();
 
     void setup();

@@ -28,6 +28,8 @@ public:
 
     virtual QToolBar* toolBar() override;
 
+    void hotKey(const QString &key) override;
+
     /** Load or refresh report data from the server. */
     void reloadReport();
 
@@ -112,6 +114,10 @@ private:
     void showColumnVisibilityDialog();
 
     void applyColumnVisibility();
+
+    QString columnVisibilityKey() const;
+
+    QJsonObject columnVisibilitySettings() const;
 
     void showColumnValueFilterDialog(int column);
 

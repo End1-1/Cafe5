@@ -1,6 +1,7 @@
 <?php
 require_once(__DIR__ . "/smart.php");
 
+$t0 = microtime(true);
 $db->begin_transaction();
 
 $isnew = empty($params->header->id);
@@ -209,11 +210,32 @@ if ($params->header->state == 2) {
 
 
 $db->commit();
+$tOrderMs = (int) round((microtime(true) - $t0) * 1000);
 
+$tRequireMs = 0;
+$tConnectMs = 0;
+$tStoreoutMs = 0;
 if ($params->header->state == 2) {
+    $t1 = microtime(true);
     require_once(__DIR__ . "/../worker/create-store-out.php");
+    $t2 = microtime(true);
     $storeout = new CreateStoreOut();
+    $t3 = microtime(true);
     $storeout->makeOutput($params->header->id);
+    $t4 = microtime(true);
+    $tRequireMs = (int) round(($t2 - $t1) * 1000);
+    $tConnectMs = (int) round(($t3 - $t2) * 1000);
+    $tStoreoutMs = (int) round(($t4 - $t3) * 1000);
 }
 
-printResult(1, ["header" => $params->header->id, "state" => $params->header->state]);
+printResult(1, [
+    "header" => $params->header->id,
+    "state" => $params->header->state,
+    "t" => [
+        "order_ms" => $tOrderMs,
+        "require_ms" => $tRequireMs,
+        "connect_ms" => $tConnectMs,
+        "storeout_ms" => $tStoreoutMs,
+        "total_ms" => (int) round((microtime(true) - $t0) * 1000),
+    ],
+]);

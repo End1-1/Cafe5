@@ -1,4 +1,5 @@
 #include "dict_payment_type.h"
+#include <QStringLiteral>
 
 const QVector<int> payment_types = {PAYMENT_TYPE_CASH,
                                     PAYMENT_TYPE_CARD,
@@ -43,6 +44,18 @@ const QMap<int, bool> payment_special = {
     {PAYMENT_TYPE_DEBT, true},
     {PAYMENT_TYPE_PREPAID, false},
 };
+
+QString paymentAmountField(int paymentTypeId)
+{
+    const QString known = payment_fields.value(paymentTypeId);
+    if (!known.isEmpty()) {
+        return known;
+    }
+    if (paymentTypeId > PAYMENT_TYPE_BANK3) {
+        return QStringLiteral("f_cb_%1").arg(paymentTypeId);
+    }
+    return {};
+}
 
 const QMap<int, bool> payment_mix = {
     {PAYMENT_TYPE_CASH, true},

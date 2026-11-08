@@ -3,7 +3,6 @@
 #include "rfiscalmachinesreport.h"
 #include "rservicevaluesreport.h"
 #include "rcashboxesreport.h"
-#include "rpaymenttypesreport.h"
 #include "rapikeysreport.h"
 #include "rprintersreport.h"
 #include "rprintaliasesreport.h"
@@ -102,9 +101,6 @@ void RWorkstationsReport::setupTabs()
     mCashboxesReport = new RCashboxesReport(tr("Cashboxes"), fIcon, QStringLiteral("form_cashboxes"), this);
     ui->tabWidget->addTab(mCashboxesReport, tr("Cashboxes"));
 
-    mPaymentTypesReport = new RPaymentTypesReport(tr("Payment types"), fIcon, QStringLiteral("form_payment_types"), this);
-    ui->tabWidget->addTab(mPaymentTypesReport, tr("Payment types"));
-
     mApiKeysReport = new RApiKeysReport(tr("API keys"), fIcon, QStringLiteral("form_api_keys"), this);
     ui->tabWidget->addTab(mApiKeysReport, tr("API keys"));
 
@@ -177,6 +173,16 @@ void RWorkstationsReport::showEvent(QShowEvent *e)
     C5Widget::showEvent(e);
     propagateUserToReports();
     ensureTabLoaded(ui->tabWidget->currentIndex());
+}
+
+void RWorkstationsReport::hotKey(const QString &key)
+{
+    if(C5Widget *child = activeChildWidget()) {
+        child->hotKey(key);
+        return;
+    }
+
+    C5Widget::hotKey(key);
 }
 
 QToolBar *RWorkstationsReport::toolBar()

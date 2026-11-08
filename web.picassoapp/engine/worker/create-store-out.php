@@ -17,9 +17,12 @@ class CreateStoreOut extends DB
         $olddocs = $this->stmtall("select distinct(ad.f_document) from o_goods g "
             . "left join a_store_draft ad on ad.f_id=g.f_storerec "
             . "where g.f_header=?", "s", [$id])->fetch_all();
-        $rd = new RemoveStoreDocument();
+        $rd = null;
         foreach ($olddocs as $o) {
             if (!empty($o[0])) {
+                if ($rd === null) {
+                    $rd = new RemoveStoreDocument();
+                }
                 $rd->removeDoc($o[0]);
             }
         }
@@ -141,6 +144,9 @@ class CreateStoreOut extends DB
             $jdoc["session"] = $this->uuidv4();
             $jdocstr = json_encode($jdoc);
             $this->stmtall("call sf_create_store_document('$jdocstr')");
+            while ($this->db->more_results()) {
+                $this->db->next_result();
+            }
         }
         $this->commit();
 

@@ -22,6 +22,7 @@ public:
 
 private slots:
     void on_btnSave_clicked();
+    void on_btnDelete_clicked();
     void on_btnCancel_clicked();
 private:
     void refillCashOperationTypeCombo();

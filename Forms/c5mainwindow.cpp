@@ -23,6 +23,7 @@
 #include "c5permissions.h"
 #include "c5reporttemplatedriver.h"
 #include "c5route.h"
+#include "c5saledoc.h"
 #include "c5storedecompilation.h"
 #include "c5storeinput.h"
 #include "c5storeinventory.h"
@@ -49,7 +50,7 @@
 #include "cr5dishpart2.h"
 #include "cr5dishremovereason.h"
 #include "cr5generalreportonlydate.h"
-#include "cr5goods.h"
+#include "rgoodsreport.h"
 #include "cr5goodsgroup.h"
 #include "cr5goodsimages.h"
 #include "cr5goodspartners.h"
@@ -614,13 +615,13 @@ void C5MainWindow::on_listWidgetItemClicked(const QModelIndex &index)
         createTab<CR5GoodsReservations>();
         break;
 
-    case cp_t2_reatail_trade: {
+    case cp_t2_reatail_trade:
+        addWidget(new C5SaleDoc(mUser, C5SaleDoc::ModeRetail));
         break;
-    }
 
-    case cp_t2_whosale_trade: {
+    case cp_t2_whosale_trade:
+        addWidget(new C5SaleDoc(mUser, C5SaleDoc::ModeWholesale));
         break;
-    }
 
     case cp_t3_store:
         createTab<CR5MaterialsInStore>();
@@ -709,9 +710,11 @@ void C5MainWindow::on_listWidgetItemClicked(const QModelIndex &index)
         createTab<C5GoodsPriceOrder>();
         break;
 
-    case cp_t6_goods:
-        createTab<CR5Goods>();
+    case cp_t6_goods: {
+        auto *goods = new RGoodsReport(tr("Goods"), QIcon(":/goods.png"), QStringLiteral("form_goods"));
+        addWidget(goods);
         break;
+    }
 
     case cp_t6_goods_special_prices:
         createTab<C5GoodsSpecialPrices>();

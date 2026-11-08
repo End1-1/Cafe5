@@ -122,6 +122,13 @@
       </spacer>
      </item>
      <item>
+      <widget class="QPushButton" name="btnDelete">
+       <property name="text">
+        <string>Delete</string>
+       </property>
+      </widget>
+     </item>
+     <item>
       <widget class="QPushButton" name="btnSave">
        <property name="text">
         <string>Save</string>

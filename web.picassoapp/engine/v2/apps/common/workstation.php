@@ -128,6 +128,9 @@ class Workstation extends Auth
             }
             unset($config['f_station_config']);
             $cfg = $this->enrichConfigNames($cfg);
+            if ($type === 1) {
+                $cfg = $this->sortWaiterPaymentTypes($cfg);
+            }
             $config['f_config'] = json_encode($cfg, JSON_UNESCAPED_UNICODE);
             $printAliases = [];
             try {
@@ -185,6 +188,55 @@ class Workstation extends Auth
             $cfg['f_default_hall_name'] = '';
         }
 
+        return $cfg;
+    }
+
+    /**
+     * Waiter payment buttons follow cash_box.f_queue.
+     * Smaller number is earlier. 0 stays after every numbered cashbox.
+     *
+     * @param array<string,mixed> $cfg
+     * @return array<string,mixed>
+     */
+    private function sortWaiterPaymentTypes(array $cfg): array
+    {
+        try {
+            $rows = $this->select(
+                "SELECT f_id, COALESCE(f_queue, 0) AS f_queue FROM cash_box"
+            )->fetch_all(MYSQLI_ASSOC);
+        } catch (Throwable $e) {
+            return $cfg;
+        }
+
+        $queue = [];
+        foreach ($rows as $row) {
+            $queue[(int)$row['f_id']] = max(0, (int)$row['f_queue']);
+        }
+
+        $indexed = [];
+        foreach (array_values((array)($cfg['f_payment_types'] ?? [])) as $i => $id) {
+            $id = (int)$id;
+            if ($id > 0) {
+                $indexed[] = ['id' => $id, 'i' => (int)$i];
+            }
+        }
+        usort($indexed, static function (array $a, array $b) use ($queue): int {
+            $qa = $queue[$a['id']] ?? 0;
+            $qb = $queue[$b['id']] ?? 0;
+            $ka = $qa > 0 ? $qa : 1000000;
+            $kb = $qb > 0 ? $qb : 1000000;
+            if ($ka !== $kb) {
+                return $ka <=> $kb;
+            }
+            return $a['i'] <=> $b['i'];
+        });
+        $cfg['f_payment_types'] = array_map(static fn(array $row): int => $row['id'], $indexed);
+
+        $queueOut = [];
+        foreach ($queue as $id => $value) {
+            $queueOut[(string)$id] = $value;
+        }
+        $cfg['f_payment_queue'] = (object)$queueOut;
         return $cfg;
     }
 }

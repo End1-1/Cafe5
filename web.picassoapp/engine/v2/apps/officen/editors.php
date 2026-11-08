@@ -31,6 +31,7 @@ class Editors extends Auth
         "form_cash_discrepancies" => "CashDiscrepancies",
         "form_printers" => "Printers",
         "form_print_aliases" => "PrintAliases",
+        "form_goods_comments" => "GoodsComments",
     ];
 
     private function validate($params)

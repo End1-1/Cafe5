@@ -124,7 +124,7 @@ function Ensure-QtImageFormatPlugin {
             return
         }
     }
-    Write-Warning "Qt imageformats plugin not found: $PluginName (WebP upload will fail on clients)"
+    Write-Warning "Qt imageformats plugin not found: $PluginName (image upload for that format will fail on clients)"
 }
 
 function Read-AppVersionParts {
@@ -542,9 +542,10 @@ if ($windeployqt) {
     Write-Warning "windeployqt not found - using DLL set from deploy.desktop.picasso only"
 }
 
-# windeployqt often skips unused image plugins; FrontDesk needs WebP for goods images.
+# windeployqt often skips unused image plugins; FrontDesk needs WebP and TIFF for goods images.
 Write-Host "Ensuring Qt imageformats plugins"
 Ensure-QtImageFormatPlugin -PluginName "qwebp.dll" -StagingRoot $StagingDir -WindeployQtPath $windeployqt
+Ensure-QtImageFormatPlugin -PluginName "qtiff.dll" -StagingRoot $StagingDir -WindeployQtPath $windeployqt
 
 function Find-VCRedist {
     $cached = Join-Path $SetupDir "redist\vc_redist.x64.exe"

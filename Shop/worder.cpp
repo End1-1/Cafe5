@@ -2,7 +2,9 @@
 #include <QDate>
 #include <QDir>
 #include <QFile>
+#include <QHash>
 #include <QInputDialog>
+#include <QJsonArray>
 #include <QPainter>
 #include <QPointer>
 #include <QPrinter>
@@ -273,7 +275,7 @@ void WOrder::writeOrder(std::function<void()> nextStep)
         double card = 0, idram = 0, bank = 0, telcell = 0, debt = 0, cashin = 0, change = 0;
         QJsonObject pinpadResponse;
         if (!DlgPaymentChoose::getValues(
-                self->fUser, self->mOrder.totalDue, cash, card, idram, telcell, bank, prepaid, debt, cashin, change, _printFiscal, prepaidReadonly, maxPrepaid, &pinpadResponse)) {
+                self->fUser, self->mOrder.totalDue, cash, card, idram, telcell, bank, prepaid, debt, cashin, change, _printFiscal, prepaidReadonly, maxPrepaid, &pinpadResponse, &mWorkStation.data)) {
             return;
         }
         self->mLoyalty.useAmount = prepaid;
@@ -633,6 +635,9 @@ bool WOrder::needsServicePrint() const
         if (!d.printer1().trimmed().isEmpty() || !d.printer2().trimmed().isEmpty()) {
             return true;
         }
+        if (!d.dataValue(QStringLiteral("f_service_print")).toString().trimmed().isEmpty()) {
+            return true;
+        }
     }
     return false;
 }
@@ -662,33 +667,94 @@ void WOrder::printServiceCheckBeforeSave()
                            if (!self) {
                                return;
                            }
-                           self->parseOrder(jdoc);
-                           const QJsonObject printData = jdoc.value(QStringLiteral("print_data")).toObject();
-                           if (printData.isEmpty()) {
-                               C5Message::info(tr("No service printers configured for these items"));
-                               return;
-                           }
                            self->printServiceCheck(jdoc);
                        });
 }
 
 void WOrder::printServiceCheck(const QJsonObject &jdoc)
 {
-    QJsonObject printData = jdoc.value(QStringLiteral("print_data")).toObject();
-    const QStringList printers = printData.keys();
+    // Prefer array of groups [{alias, printer, dishes, side}, ...] — same as Waiter.
+    // Legacy object keyed by station name still supported.
+    QJsonArray printGroups = jdoc.value(QStringLiteral("print_data")).toArray();
+    if (printGroups.isEmpty()) {
+        const QJsonObject printDataObj = jdoc.value(QStringLiteral("print_data")).toObject();
+        for (auto it = printDataObj.begin(); it != printDataObj.end(); ++it) {
+            QJsonObject jo = it.value().toObject();
+            if (!jo.contains(QStringLiteral("alias"))) {
+                jo.insert(QStringLiteral("alias"), it.key());
+            }
+            if (!jo.contains(QStringLiteral("printer"))
+                || jo.value(QStringLiteral("printer")).toString().trimmed().isEmpty()) {
+                jo.insert(QStringLiteral("printer"), mWorkStation.resolvePrintAlias(it.key()));
+            }
+            printGroups.append(jo);
+        }
+    }
+
+    // Fallback: server returned empty groups but lines already carry printer names locally.
+    if (printGroups.isEmpty()) {
+        QHash<QString, QJsonArray> byPrinter;
+        for (const auto &d : mOrder.dishes) {
+            if (d.state != 1) {
+                continue;
+            }
+            QString p1 = d.printer1().trimmed();
+            if (p1.isEmpty()) {
+                p1 = d.dataValue(QStringLiteral("f_service_print")).toString().trimmed();
+            }
+            QString p2 = d.printer2().trimmed();
+            auto appendLocal = [&](const QString &printerName, const QString &side) {
+                if (printerName.isEmpty()) {
+                    return;
+                }
+                QJsonObject row;
+                row.insert(QStringLiteral("f_dish_name"), d.dishName);
+                row.insert(QStringLiteral("f_qty"), d.qty);
+                row.insert(QStringLiteral("f_comment"), d.dataValue(QStringLiteral("f_comment")).toString());
+                byPrinter[printerName + QLatin1Char('\x1f') + side].append(row);
+            };
+            appendLocal(p1, QStringLiteral("[1]"));
+            appendLocal(p2, QStringLiteral("[2]"));
+        }
+        for (auto it = byPrinter.constBegin(); it != byPrinter.constEnd(); ++it) {
+            const QStringList parts = it.key().split(QLatin1Char('\x1f'));
+            const QString station = parts.value(0);
+            const QString side = parts.value(1, QStringLiteral("[1]"));
+            QString physical = mWorkStation.resolvePrintAlias(station);
+            if (physical.isEmpty()) {
+                physical = station;
+            }
+            QJsonObject jo;
+            jo.insert(QStringLiteral("alias"), station);
+            jo.insert(QStringLiteral("printer"), physical);
+            jo.insert(QStringLiteral("side"), side);
+            jo.insert(QStringLiteral("dishes"), it.value());
+            printGroups.append(jo);
+        }
+    }
+
     QJsonObject jh = jdoc.value(QStringLiteral("header")).toObject();
-    if (printers.isEmpty()) {
+    if (printGroups.isEmpty()) {
         C5Message::info(tr("No service printers configured for these items"));
         return;
     }
 
-    for (const QString &printerName : printers) {
-        QJsonObject jo = printData.value(printerName).toObject();
+    for (const QJsonValue &gv : printGroups) {
+        QJsonObject jo = gv.toObject();
+        const QString aliasLabel = jo.value(QStringLiteral("alias")).toString().trimmed();
+        QString physicalPrinter = jo.value(QStringLiteral("printer")).toString().trimmed();
+        if (physicalPrinter.isEmpty()) {
+            physicalPrinter = mWorkStation.resolvePrintAlias(aliasLabel);
+        }
+        if (physicalPrinter.isEmpty()) {
+            continue;
+        }
+
         QFont font(qApp->font());
         const int bs = 22;
         font.setPointSize(bs);
         C5Printing p;
-        QPrinterInfo pi = QPrinterInfo::printerInfo(printerName);
+        QPrinterInfo pi = QPrinterInfo::printerInfo(physicalPrinter);
         QPrinter printer(pi);
         p.setSceneFromPrinter(printer);
         p.setFont(font);
@@ -698,6 +764,8 @@ void WOrder::printServiceCheck(const QJsonObject &jdoc)
         p.setRightMarginMm(sideMarginMm);
         const int nameWidthMm = qMax(8, 65 - 2 * sideMarginMm);
 
+        // Shop always calls print-service-check with reprint=true (lines are marked
+        // f_printed on add for totals). That is not a kitchen reprint — do not label it.
         p.ctext(tr("New order").toUpper());
         p.br();
         p.br();
@@ -721,9 +789,16 @@ void WOrder::printServiceCheck(const QJsonObject &jdoc)
             p.setFontSize(bs + 2);
             p.setFontBold(false);
             QJsonObject jd = jdv.toObject();
-            p.ltext(jd.value(QStringLiteral("f_dish_name")).toString(), sideMarginMm, nameWidthMm);
+            const bool fromPackage = jd.value(QStringLiteral("f_is_package_component")).toBool();
+            const QString dishName = fromPackage
+                                        ? QStringLiteral(">>> %1").arg(jd.value(QStringLiteral("f_dish_name")).toString())
+                                        : jd.value(QStringLiteral("f_dish_name")).toString();
+            p.ltext(dishName, sideMarginMm, nameWidthMm);
             p.setFontBold(true);
-            p.rtext(float_str(jd.value(QStringLiteral("f_qty")).toDouble(), 2));
+            const QString qtyLine = jd.value(QStringLiteral("f_qty_line")).toString();
+            p.rtext(qtyLine.isEmpty()
+                        ? float_str(jd.value(QStringLiteral("f_qty")).toDouble(), 2)
+                        : qtyLine);
             if (!jd.value(QStringLiteral("f_comment")).toString().isEmpty()) {
                 p.br();
                 p.setFontSize(bs - 4);
@@ -740,17 +815,26 @@ void WOrder::printServiceCheck(const QJsonObject &jdoc)
         p.line();
         p.br(1);
         p.setFontSize(bs - 6);
-        p.ltext(QString("%1 %2").arg(tr("Printer: "), printerName), sideMarginMm);
+        const QString printerFooter = (aliasLabel == physicalPrinter || aliasLabel.isEmpty())
+                                          ? physicalPrinter
+                                          : QStringLiteral("%1 → %2").arg(aliasLabel, physicalPrinter);
+        p.ltext(QString("%1 %2").arg(tr("Printer: "), printerFooter), sideMarginMm);
         p.setFontBold(true);
         p.rtext(jo.value(QStringLiteral("side")).toString());
         p.br();
 
-        if (!pi.isNull()) {
+        if (mWorkStation.usePrintServer()) {
+            auto *http = new HttpLite(this);
+            QJsonObject json;
+            json.insert(QStringLiteral("print_data"), p.jsonData());
+            json.insert(QStringLiteral("printer_name"), physicalPrinter);
+            http->post(mWorkStation.printServer(), json);
+        } else if (!pi.isNull()) {
             if (!p.print(printer)) {
                 C5Message::error(tr("Print error"));
             }
         } else {
-            C5Message::error(tr("Printer not found") + ": " + printerName);
+            C5Message::error(tr("Printer not found") + ": " + physicalPrinter);
         }
     }
 }
@@ -1442,6 +1526,11 @@ void WOrder::checkGoodsId(int goodsId, const QString &scancode, std::function<vo
         const QJsonObject store = jdoc.value("store").toObject();
         QJsonObject data = jdish.value("f_data").toObject();
         const QString servicePrint = data.value(QStringLiteral("f_service_print")).toString().trimmed();
+        // Keep both keys: server print-service-check reads f_print1; goods card stores f_service_print.
+        if (!servicePrint.isEmpty()) {
+            data[QStringLiteral("f_print1")] = servicePrint;
+            data[QStringLiteral("f_service_print")] = servicePrint;
+        }
         data["f_barcode"] = jdish.value("f_barcode").toString();
         // Totals need f_printed=true; kitchen paper is printed at sale close with reprint.
         data["f_printed"] = true;
@@ -1626,24 +1715,15 @@ void WOrder::printFiscal(std::function<void(const QJsonObject &)> nextStep)
     job.pin = fm.opPassword;
     job.partnerTin = ui->btnF4->isChecked() ? ui->leTIN->text() : "";
     job.saleType = mSaleTypeMode;
-    const double card = mOrder.payment(payment_fields[PAYMENT_TYPE_CARD]);
-    const double idram = mOrder.payment(payment_fields[PAYMENT_TYPE_IDRAM]);
-    const double telcell = mOrder.payment(payment_fields[PAYMENT_TYPE_TELCELL]);
-    job.amountNonCash = card + idram + telcell;
-    job.amountPrepaid = mOrder.payment(payment_fields[PAYMENT_TYPE_PREPAID]);
-    job.amountCash = mOrder.payment(payment_fields[PAYMENT_TYPE_CASH]);
-    job.paymentSystem = -1;
-    // HDM v0.7.3 PaymentSystem: bank card=1, Telcell=10, Idram=13.
-    // Only one PaymentSystem can be sent, so use the dominant non-cash payment.
-    // Idram useExtPOS is f_idram_ext_pos, not the card flag f_external_pos.
-    if (card >= idram && card >= telcell && card > 0.001) {
-        job.paymentSystem = 1;
-    } else if (idram >= telcell && idram > 0.001) {
-        job.paymentSystem = 13;
+    const PaymentTypeNames::FiscalTenderSplit split = PaymentTypeNames::fiscalTenderSplit(mOrder.data, mOrder.amountChange());
+    job.amountNonCash = split.nonCash();
+    job.amountPrepaid = split.prepaid;
+    job.amountCash = split.cash;
+    job.paymentSystem = split.paymentSystem;
+    if (split.paymentSystem == 13) {
         job.extPos = fm.idramExternalPosString();
         job.extPosOverride = job.extPos;
-    } else if (telcell > 0.001) {
-        job.paymentSystem = 10;
+    } else if (split.paymentSystem == 10) {
         job.extPos = QStringLiteral("false");
         job.extPosOverride = job.extPos;
     }

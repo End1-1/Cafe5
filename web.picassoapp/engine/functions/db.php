@@ -182,11 +182,20 @@ class DB
 		global $dbuser;
 		global $dbpass;
 		global $dbname;
+		global $db;
 
 		global $params;
 		$this->params = $params;
 		global $user;
 		$this->user = $user;
+
+		// Reuse the request connection. A second mysqli() to the same server
+		// costs ~2s on Windows when reverse DNS / IPv6 localhost is slow —
+		// Smart save.php was paying that twice (CreateStoreOut + RemoveStoreDocument).
+		if (isset($db) && $db instanceof mysqli) {
+			$this->db = $db;
+			return;
+		}
 
 		$this->db = new mysqli($dbhost, $dbuser, $dbpass, $dbname);
 		if ($this->db->connect_errno) {

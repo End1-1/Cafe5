@@ -20,9 +20,13 @@ protected slots:
 
 private:
     void redeemDebt();
+    void openRedeemDialog(int partnerId, const QString &partnerName, double amount);
     void editRedeemDebt(int debtId, int docType, int currencyId);
     void handleDebtsDoubleClick(const QModelIndex &index);
     void openPartnerMonthDetail(const QModelIndex &srcIndex, int viewMode);
+    void showDebtContextMenu(const QPoint &pos);
+    bool selectedDebtPartner(int *partnerId, QString *partnerName, double *amount) const;
+    double partnerClosingBalance(int partnerId, int partnerCol, int balanceCol) const;
 
     bool mDebtRedeemActionInserted = false;
 };

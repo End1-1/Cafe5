@@ -95,6 +95,18 @@ return [
         PAYMENT_TELCELL => true,
     ],
 
+    // May show a remaining balance next to cash (optional per type, except cash always).
+    // Complimentary / other / debt / prepaid are not money-in-cashbox.
+    "balance" => [
+        PAYMENT_TYPE_CASH => true,
+        PAYMENT_TYPE_CARD => true,
+        PAYMENT_TYPE_BANK => true,
+        PAYMENT_TYPE_BANK2 => true,
+        PAYMENT_TYPE_BANK3 => true,
+        PAYMENT_TYPE_IDRAM => true,
+        PAYMENT_TELCELL => true,
+    ],
+
     // Physical drawer float: only cash. Card/Idram/Telcell are shift turnover.
     "affects_float" => [
         PAYMENT_TYPE_CASH => true,

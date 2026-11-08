@@ -23,8 +23,6 @@ private slots:
 
     void on_btnSave_clicked();
 
-    void responseOfCreate(const QJsonObject &jdoc);
-
 private:
     Ui::DlgCashout* ui;
 };

@@ -264,6 +264,15 @@ QFrame[t1_state="4"] {
     border: 1px solid #777777;
 }
 
+QFrame[guest_signal="1"] {
+    border: 3px solid #ffcc00;
+}
+
+QLabel#lbComment {
+    font-size: 13px;
+    font-weight: 700;
+}
+
 QFrame[state="3"] {
     background: #dbdbdb;
 }

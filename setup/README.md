@@ -8,7 +8,7 @@ Unified Windows installer for **FrontDesk**, **Shop**, **Waiter**, **CookingProg
 - Release builds in `D:\build.6.10.2\` (Qt Creator kit **Desktop Qt 6.10.2 MSVC2022 64bit**)
 - Deploy tree `D:\build.6.10.2\deploy.desktop.picasso` (shared Qt/OpenSSL/MariaDB runtime)
 - Optional: `windeployqt` from Qt 6.10.2 (refreshes DLL set after copying new EXEs)
-- `stage.ps1` always ships `imageformats\qwebp.dll` (WebP goods images in FrontDesk) even if windeployqt omits it
+- `stage.ps1` always ships `imageformats\qwebp.dll` and `imageformats\qtiff.dll` (WebP and TIFF goods images in FrontDesk) even if windeployqt omits them
 - VC++ Redistributable x64 (`vc_redist.x64.exe`) — `stage.ps1` copies from `setup\redist\`, Visual Studio, or downloads from Microsoft if missing
 
 ## Build paths (Release)

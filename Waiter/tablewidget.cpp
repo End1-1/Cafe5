@@ -44,6 +44,7 @@ void TableWidget::setTable(const TableItem &t)
     }
 
     ui->frame->setProperty("t1_state", mTable.tableState);
+    ui->frame->setProperty("guest_signal", mTable.guestSignal > 0 ? "1" : "0");
     ui->frame->style()->polish(ui->frame);
 }
 

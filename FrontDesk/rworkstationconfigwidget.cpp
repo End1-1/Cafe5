@@ -1,6 +1,10 @@
 #include "rworkstationconfigwidget.h"
+#include <QCheckBox>
 #include <QComboBox>
+#include <QGridLayout>
 #include <QLabel>
+#include <QLineEdit>
+#include <QSet>
 #include <QVBoxLayout>
 #include "c5message.h"
 #include "c5user.h"
@@ -146,4 +150,82 @@ RWorkstationConfigWidget *RWorkstationConfigWidget::createForType(int type, QWid
     }
     w->mUser = user;
     return w;
+}
+
+void RWorkstationConfigWidget::mountPaymentMethods(QLineEdit *cashboxEdit, const QJsonArray &types)
+{
+    if (!cashboxEdit || types.isEmpty()) {
+        return;
+    }
+    if (!mPayHost) {
+        mPayHost = new QWidget(cashboxEdit->parentWidget());
+        auto *lay = new QGridLayout(mPayHost);
+        lay->setContentsMargins(0, 0, 0, 0);
+        if (cashboxEdit->parentWidget() && cashboxEdit->parentWidget()->layout()) {
+            cashboxEdit->parentWidget()->layout()->replaceWidget(cashboxEdit, mPayHost);
+        }
+        cashboxEdit->hide();
+    }
+    auto *lay = qobject_cast<QGridLayout *>(mPayHost->layout());
+    if (!lay) {
+        return;
+    }
+    mountPaymentMethods(lay, mPayHost, types, 1);
+}
+
+void RWorkstationConfigWidget::mountPaymentMethods(QGridLayout *grid, QWidget *parent, const QJsonArray &types, int columns)
+{
+    if (!grid || !parent || columns < 1) {
+        return;
+    }
+    qDeleteAll(mPayChecks);
+    mPayChecks.clear();
+    int index = 0;
+    for (const QJsonValue &v : types) {
+        const QJsonObject t = v.toObject();
+        const int id = t.value(QStringLiteral("f_id")).toInt();
+        if (id <= 0) {
+            continue;
+        }
+        auto *ch = new QCheckBox(t.value(QStringLiteral("f_name")).toString(), parent);
+        ch->setProperty("pt", id);
+        ch->setProperty("is_cash", t.value(QStringLiteral("f_is_cash")).toInt());
+        ch->setProperty("cashbox_id", t.value(QStringLiteral("f_cashbox_id")).toInt());
+        grid->addWidget(ch, index / columns, index % columns);
+        mPayChecks.append(ch);
+        ++index;
+    }
+    for (int column = 0; column < columns; ++column) {
+        grid->setColumnStretch(column, 1);
+    }
+}
+
+void RWorkstationConfigWidget::applyPaymentMethodChecks(const QJsonObject &config)
+{
+    const QJsonArray selected = config.value(QStringLiteral("f_payment_types")).toArray();
+    QSet<int> ids;
+    for (const QJsonValue &v : selected) {
+        ids.insert(v.toInt());
+    }
+    const int legacyCashbox = config.value(QStringLiteral("f_cashbox_id")).toInt();
+    for (QCheckBox *ch : mPayChecks) {
+        const int pt = ch->property("pt").toInt();
+        bool on = ids.contains(pt);
+        if (ids.isEmpty() && ch->property("is_cash").toInt() != 0
+            && ch->property("cashbox_id").toInt() == legacyCashbox && legacyCashbox > 0) {
+            on = true;
+        }
+        ch->setChecked(on);
+    }
+}
+
+QJsonArray RWorkstationConfigWidget::checkedPaymentTypeIds() const
+{
+    QJsonArray ids;
+    for (QCheckBox *ch : mPayChecks) {
+        if (ch->isChecked()) {
+            ids.append(ch->property("pt").toInt());
+        }
+    }
+    return ids;
 }

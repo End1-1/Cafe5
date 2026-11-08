@@ -29,7 +29,7 @@ class _DraftsPageState extends State<DraftsPage> {
       _error = null;
     });
     try {
-      final data = await appModel.api.post('drafts', {});
+      final data = await appModel.api.post('drafts', {'artnumber': appModel.artNumber});
       if (!mounted) {
         return;
       }
@@ -68,6 +68,7 @@ class _DraftsPageState extends State<DraftsPage> {
         'id': draft['id'],
         'qty': qty,
         'version': draft['version'],
+        'artnumber': appModel.artNumber,
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(S.t(appModel.lang, 'saved'))));
@@ -105,7 +106,10 @@ class _DraftsPageState extends State<DraftsPage> {
       return false;
     }
     try {
-      await appModel.api.post('delete', {'id': draft['id']});
+      await appModel.api.post('delete', {
+        'id': draft['id'],
+        'artnumber': appModel.artNumber,
+      });
       return true;
     } on ApiException catch (e) {
       _showError(e.message);

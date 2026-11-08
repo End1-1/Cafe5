@@ -247,7 +247,19 @@ if ($str["call"] == "sqllist") {
                                 return;
                         } else {
                                 $thistime = microtime(true);
-                                $db->query($sql);
+                                try {
+                                        $step = $db->query($sql);
+                                } catch (Throwable $e) {
+                                        $db->rollback();
+                                        echo $e->getMessage();
+                                        exit();
+                                }
+                                if ($step === false) {
+                                        $err = $db->error;
+                                        $db->rollback();
+                                        echo $err;
+                                        exit();
+                                }
                                 if (!empty($str["debug"])) {
                                         $sqltimes[strval($sqlnum)] = ["sql" => $sql, "time" => microtime(true) - $thistime];
                                 }

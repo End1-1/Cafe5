@@ -125,13 +125,40 @@ QString cellText(NTreeModel *model, const QModelIndex &rowIndex, int column)
     return model->data(model->index(rowIndex.row(), column, rowIndex.parent()), Qt::DisplayRole).toString().trimmed();
 }
 
+QJsonValue plainJsonNumber(const QJsonValue &value)
+{
+    if (!value.isDouble()) {
+        return value;
+    }
+    return float_plain(value.toDouble(), 4);
+}
+
+QJsonArray plainNumericRows(const QJsonArray &rows)
+{
+    QJsonArray out;
+    for (const QJsonValue &rowValue : rows) {
+        QJsonObject row = rowValue.toObject();
+        QJsonArray data;
+        const QJsonArray src = row.value(QStringLiteral("data")).toArray();
+        for (const QJsonValue &cell : src) {
+            data.append(plainJsonNumber(cell));
+        }
+        row.insert(QStringLiteral("data"), data);
+        if (row.contains(QStringLiteral("children"))) {
+            row.insert(QStringLiteral("children"), plainNumericRows(row.value(QStringLiteral("children")).toArray()));
+        }
+        out.append(row);
+    }
+    return out;
+}
+
 QString formatNumericDisplay(const QString &raw)
 {
     const QString t = raw.trimmed();
     if(t.isEmpty()) {
         return t;
     }
-    return float_str(str_float(t), 2);
+    return float_plain(str_table_amount(t), 2);
 }
 
 qreal documentHeight(const QString &html, qreal textWidth)
@@ -209,6 +236,7 @@ void RMenuReviewReport::queryFinished(const QJsonObject &ba)
 {
     QJsonObject jo = ba;
 
+    jo.insert(QStringLiteral("rows"), plainNumericRows(jo.value(QStringLiteral("rows")).toArray()));
     if(!jo.value(QStringLiteral("childcols")).toArray().isEmpty()) {
         jo.insert(QStringLiteral("rows"), insertSpacerRows(jo.value(QStringLiteral("rows")).toArray()));
     }
@@ -315,7 +343,7 @@ void RMenuReviewReport::print()
                 const QString qty = cellText(model, childIdx, kColWeight);
                 const QString price = cellText(model, childIdx, selfCostCol);
                 const QString total = cellText(model, childIdx, selfCostCol + 1);
-                recipeTotal += str_float(total);
+                recipeTotal += str_table_amount(total);
                 ++nn;
                 if(showSelfCost) {
                     rowsHtml += QStringLiteral(
@@ -388,7 +416,7 @@ void RMenuReviewReport::print()
         vars.insert(QStringLiteral("recipe_table"), recipeTable);
         vars.insert(QStringLiteral("total_line"),
                     showSelfCost
-                        ? htmlEscape(tr("Complectation cost") + QStringLiteral(": ") + float_str(recipeTotal, 2))
+                        ? htmlEscape(tr("Complectation cost") + QStringLiteral(": ") + float_plain(recipeTotal, 2))
                         : QString());
 
         cardHtmls.append(applyTemplate(cardTemplate, vars));

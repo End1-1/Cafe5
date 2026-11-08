@@ -24,6 +24,19 @@ struct WorkstationItem : public ParentItem {
     {
         return data.value("f_cashbox_id").toInt();
     }
+    bool allowsPaymentType(int paymentTypeId) const
+    {
+        const QJsonArray types = data.value(QStringLiteral("f_payment_types")).toArray();
+        if (types.isEmpty()) {
+            return true;
+        }
+        for (const QJsonValue &v : types) {
+            if (v.toInt() == paymentTypeId) {
+                return true;
+            }
+        }
+        return false;
+    }
     int defaultHallId() const
     {
         return data.value("f_default_hall_id").toInt();

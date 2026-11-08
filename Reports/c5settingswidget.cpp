@@ -6,6 +6,7 @@
 #include "nloadingdlg.h"
 #include "c5utils.h"
 #include <QFileDialog>
+#include <QStringList>
 
 C5SettingsWidget::C5SettingsWidget(QWidget *parent) :
     CE5Editor(parent),
@@ -139,11 +140,6 @@ bool C5SettingsWidget::save(QString &err, QList<QMap<QString, QVariant> >& data)
     NLoadingDlg loadingDlg(tr("Saving"), this);
     loadingDlg.setWindowModality(Qt::ApplicationModal);
     loadingDlg.show();
-    bool isNew = false;
-
-    if(ui->leCode->getInteger() == 0) {
-        isNew = true;
-    }
 
     if(!CE5Editor::save(err, data)) {
         return false;
@@ -247,22 +243,34 @@ bool C5SettingsWidget::save(QString &err, QList<QMap<QString, QVariant> >& data)
     fTags[ui->leDebtholderFilterId->getTag()] = ui->leDebtholderFilterId->text();
     fTags[ui->chSimpleFiscal->getTag()] = ui->chSimpleFiscal->isChecked() ? "1" : "0";
     C5Database db;
+    const int settingsId = ui->leCode->getInteger();
 
-    if(isNew) {
-        db[":f_id"] = ui->leCode->getInteger();
+    db[":f_id"] = settingsId;
+    db.exec("select f_id from sys_json_config where f_id=:f_id");
+    if(!db.nextRow()) {
+        db[":f_id"] = settingsId;
         db[":f_name"] = ui->leSettingsName->text();
-        db.insert("sys_json_config", false);
+        db[":f_config"] = QStringLiteral("{}");
+        if(!db.insert("sys_json_config", false)) {
+            err = db.fLastError;
+            return false;
+        }
     }
 
-    db[":f_settings"] = ui->leCode->getInteger();
-    db.exec("delete from s_settings_values where f_settings=:f_settings");
+    db[":f_settings"] = settingsId;
+    if(!db.exec("delete from s_settings_values where f_settings=:f_settings")) {
+        err = db.fLastError;
+        return false;
+    }
 
-    // Bind values — raw SQL breaks Windows paths (\t \n \' etc.) and leaves param empty at runtime.
     for(QMap<int, QString>::const_iterator it = fTags.constBegin(); it != fTags.constEnd(); it++) {
-        db[":f_settings"] = ui->leCode->getInteger();
+        db[":f_settings"] = settingsId;
         db[":f_key"] = it.key();
         db[":f_value"] = it.value();
-        db.insert("s_settings_values", false);
+        if(!db.insert("s_settings_values", false)) {
+            err = db.fLastError;
+            return false;
+        }
     }
     db[":f_counter"] = ui->leInputDocCounter->getInteger();
     db.update("a_type", where_id(DOC_TYPE_STORE_INPUT));

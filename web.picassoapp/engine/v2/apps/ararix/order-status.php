@@ -5,6 +5,7 @@
 
 require_once __DIR__ . "/../../worker/db.php";
 require_once __DIR__ . "/../../worker/helper.php";
+require_once __DIR__ . "/guest-session.php";
 
 class OrderStatus extends Db
 {
@@ -31,6 +32,22 @@ class OrderStatus extends Db
         $token = trim((string)($params->token ?? ""));
         if ($token === "" || !preg_match('/^[a-f0-9]{32,64}$/i', $token)) {
             dieWithCode(Translator::t("Order not found"), 404);
+        }
+
+        $round = guest_round_by_token($this, $token);
+        if ($round) {
+            $order = guest_round_status_order($this, $round, Translator::$locale ?? "hy");
+            if (!$order) {
+                dieWithCode(Translator::t("Order not found"), 404);
+            }
+            $this->result = [
+                "status" => 1,
+                "order" => $order,
+                "polling_hint_sec" => 4,
+                "webhook" => false,
+            ];
+            $this->echoResult();
+            return;
         }
 
         $header = $this->select(
@@ -94,6 +111,8 @@ class OrderStatus extends Db
 
         $kitchenStatus = (int)($minKitchen ?? 0);
         $orderState = (int)($header["f_state"] ?? 0);
+        $billTotal = (float)($header["f_amounttotal"] ?? 0);
+        $billPaid = round((float)($odata["f_amount_paid"] ?? 0), 2);
         $this->result = [
             "status" => 1,
             "order" => [
@@ -102,7 +121,10 @@ class OrderStatus extends Db
                 "state" => $orderState,
                 "state_code" => $this->orderStateCode($orderState),
                 "state_name" => $this->orderStateName($orderState),
-                "amount_total" => (float)($header["f_amounttotal"] ?? 0),
+                "amount_total" => $billTotal,
+                "session_amount_total" => $billTotal,
+                "session_amount_paid" => $billPaid,
+                "session_amount_due" => round(max(0, $billTotal - $billPaid), 2),
                 "hall_name" => (string)($header["f_hall_name"] ?? ""),
                 "table_name" => (string)($header["f_table_name"] ?? ""),
                 "date_open" => (string)($odata["f_date_open"] ?? ""),

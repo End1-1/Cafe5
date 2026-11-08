@@ -25,6 +25,8 @@ public:
 
     void loadRedeem(const QJsonObject &redeem);
 
+    void setPartnerAndAmount(int partnerId, const QString &partnerName, double amount);
+
     int debtId() const;
     int partnerId() const;
     double amount() const;

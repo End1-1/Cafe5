@@ -81,6 +81,7 @@ set(APP_SOURCES
     ../Editors/ce5packagelist.ui
     ../Editors/ce5storereason.ui
     ../Forms/armsoftexportoptions.ui
+    ../Forms/c5saledoc.ui
 
     ../Forms/c5changedocinputprice.ui
     ../Forms/c5changepassword.ui
@@ -225,6 +226,8 @@ set(APP_SOURCES
     rabstracteditordialog.ui
     rabstracteditorreport.ui
     rworkstationsreport.ui
+    rgoodsreport.ui
+    dlggoodscomment.ui
     dlgservicevalue.ui
     dlgaxrestaurant.ui
     dlgfiscalmachine.ui
@@ -314,6 +317,7 @@ set(APP_SOURCES
     ../Editors/ce5packagelist.h
     ../Editors/ce5storereason.h
     ../Forms/armsoftexportoptions.h
+    ../Forms/c5saledoc.h
     ../Forms/barcode.h
 
     ../Forms/c5changedocinputprice.h
@@ -579,6 +583,7 @@ set(APP_SOURCES
     ../../desktop.newtax/Src/printtaxn.h
     ../Forms/previewdialog.h
     c5storeinput.h
+    store_barcode.h
 
     # Sources
     ../Classes/QProgressIndicator.cpp
@@ -637,6 +642,7 @@ set(APP_SOURCES
     ../Editors/ce5packagelist.cpp
     ../Editors/ce5storereason.cpp
     ../Forms/armsoftexportoptions.cpp
+    ../Forms/c5saledoc.cpp
     ../Forms/barcode.cpp
 
     ../Forms/c5changedocinputprice.cpp
@@ -803,6 +809,12 @@ set(APP_SOURCES
     ../Reports/cr5goodsunit.cpp
     ../Reports/cr5goodsgroup.cpp
     ../Reports/cr5goods.cpp
+    ../Reports/dlggoodsassignprop.h
+    ../Reports/dlggoodsassignprop.cpp
+    ../Reports/dlggoodsassignprop.ui
+    ../Reports/dlggoodsproplog.h
+    ../Reports/dlggoodsproplog.cpp
+    ../Reports/dlggoodsproplog.ui
     ../Controls/c5lineeditwithselector.cpp
     ../Reports/cr5goodsstorages.cpp
     ../Reports/cr5goodspartners.cpp
@@ -938,6 +950,9 @@ add_executable(OfficeN ${APP_SOURCES}
     dlginventoryblankdiff.h dlginventoryblankdiff.cpp dlginventoryblankdiff.ui
     dlginventoryblankstorepick.h dlginventoryblankstorepick.cpp dlginventoryblankstorepick.ui
     rworkstationsreport.h rworkstationsreport.cpp
+    rgoodsreport.h rgoodsreport.cpp
+    rgoodscommentsreport.h rgoodscommentsreport.cpp
+    dlggoodscomment.h dlggoodscomment.cpp
     dlgservicevalue.h dlgservicevalue.cpp
     dlgaxrestaurant.h dlgaxrestaurant.cpp
     dlgsalarydishsales.h dlgsalarydishsales.cpp
@@ -967,7 +982,6 @@ set_target_properties(OfficeN PROPERTIES
 
 # Если конкретные файлы все равно бесят ошибками, исключаем их:
 set_source_files_properties(
-    ../Forms/c5saledoc.cpp
     ../Classes/QRCodeGenerator.cpp
     PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON
 )
@@ -1114,5 +1128,8 @@ add_custom_command(TARGET OfficeN POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${CMAKE_CURRENT_SOURCE_DIR}/templates/inventory_blank_a4.html"
             "$<TARGET_FILE_DIR:OfficeN>/templates/inventory_blank_a4.html"
-    COMMENT "Copy inventory blank print template"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_CURRENT_SOURCE_DIR}/templates/sale_doc_a4.html"
+            "$<TARGET_FILE_DIR:OfficeN>/templates/sale_doc_a4.html"
+    COMMENT "Copy print templates"
 )

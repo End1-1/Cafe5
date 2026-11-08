@@ -289,7 +289,7 @@ void DlgSearchInMenu::searchDish(const QString &name)
         it->setData(DishCellDelegate::RoleData, QVariant::fromValue<quintptr>(reinterpret_cast<quintptr>(d)));
         it->setData(DishCellDelegate::RoleGroupName, d->groupName);
         it->setData(DishCellDelegate::RoleDishName,  d->name);
-        it->setData(DishCellDelegate::RolePrice, float_str(d->price, 2)); // или готовая строка
+        it->setData(DishCellDelegate::RolePrice, float_plain(d->price, 2));
         ui->tbl->setItem(r, c, it);
         c++;
 

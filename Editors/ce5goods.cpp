@@ -1277,7 +1277,7 @@ void CE5Goods::openResponse(const QJsonObject &jdoc)
         ui->tblMenu->setString(i, 2, jm["f_menu_name"].toString());
         C5LineEdit *le = ui->tblMenu->createLineEdit(i, 3);
         le->setValidator(new QDoubleValidator(0, 999999999, 2));
-        le->setDouble(jm["f_price"].toDouble());
+        le->setText(float_plain(jm["f_price"].toDouble(), 2));
         C5ComboBox *cb = ui->tblMenu->createComboBox(i, 4);
         cb->setValues(storageId, storageName);
         cb->setCurrentIndex(cb->findData(jm["f_store"].toInt()));
@@ -1656,7 +1656,8 @@ void CE5Goods::tblTotalChanged(const QString &arg1)
 
 void CE5Goods::uploadImage()
 {
-    QString fn = QFileDialog::getOpenFileName(this, tr("Image"), "", "*.jpg;*.png;*.bmp;*.webp");
+    QString fn = QFileDialog::getOpenFileName(this, tr("Image"), QString(),
+                                          tr("Images (*.jpg *.jpeg *.png *.bmp *.webp *.tif *.tiff)"));
 
     if(fn.isEmpty()) {
         return;

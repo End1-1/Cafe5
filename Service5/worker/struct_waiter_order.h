@@ -126,7 +126,12 @@ struct WaiterOrder {
         double totalPaid = 0;
 
         for(auto pt : payment_types) {
-            totalPaid += payment(payment_fields[pt]);
+            totalPaid += payment(paymentAmountField(pt));
+        }
+        for (auto it = data.constBegin(); it != data.constEnd(); ++it) {
+            if (it.key().startsWith(QLatin1String("f_cb_"))) {
+                totalPaid += it.value().toDouble();
+            }
         }
 
         return totalPaid >= totalDue;

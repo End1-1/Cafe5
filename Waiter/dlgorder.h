@@ -223,7 +223,7 @@ private:
 
     void resetBistroOrderUi();
 
-    void syncQtyPanelButtonsEnabled(bool enabled);
+    void syncQtyPanelButtonsEnabled(bool appMenuOn, bool qtyOn);
 
     QJsonObject withBillRound(QJsonObject o) const;
 

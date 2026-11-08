@@ -1,7 +1,7 @@
 <?php
 # © 2026 , Kudryashov Vasili
 # Created: 2026-10-28 14:56:00
-# Last Modified: 2026-10-28 14:56:00
+# Last Modified: 2026-10-29 13:24:00
 require_once __DIR__ . "/index.php";
 require_once __DIR__ . "/../../worker/uuid.php";
 
@@ -95,6 +95,10 @@ class Workshop extends Auth
 
     public function Drafts($params)
     {
+        $art = (int)($params->artnumber ?? 0);
+        if ($art <= 0) {
+            dieWithCode($this->msg("art"));
+        }
         $lang = $this->lang();
         $sql = <<<EOD
         select sd.f_id, sd.f_user_id, sd.f_doc_date, sd.f_status, sd.f_version, sd.f_data,
@@ -106,10 +110,11 @@ class Workshop extends Auth
           and sd.f_status = 0
           and json_unquote(json_extract(sd.f_data, '$.source')) = 'artadramas'
           and cast(json_unquote(json_extract(sd.f_data, '$.worker_id')) as unsigned) = ?
+          and cast(json_unquote(json_extract(g.f_data, '$.f_artnumber')) as unsigned) = ?
         order by sd.f_doc_date desc
         limit 100
         EOD;
-        $rows = $this->select($sql, "si", [$lang, (int)$this->userid])->fetch_all(MYSQLI_ASSOC);
+        $rows = $this->select($sql, "sii", [$lang, (int)$this->userid, $art])->fetch_all(MYSQLI_ASSOC);
         $drafts = [];
         foreach ($rows as $row) {
             $data = $this->decodeData($row["f_data"] ?? null);
@@ -152,11 +157,12 @@ class Workshop extends Auth
             "complect_goods" => $goodsId,
             "complect_qty" => $qty,
             "complect_row_id" => $rowId,
-            "comment" => "",
+            "comment" => $this->draftComment($goodsId, $qty),
             "create_user" => $this->fullName(),
             "create_date" => $now,
             "worker_id" => (int)$this->userid,
             "source" => "artadramas",
+            "f_artnumber" => $art,
         ];
 
         $saved = $this->runStoreOperation([$storeOut, $storeIn], function () use ($storeOut, $storeIn, $docUuid, $goodsId, $qty, $rowId, $now, $docData, $items) {
@@ -195,8 +201,12 @@ class Workshop extends Auth
         $id = trim((string)($params->id ?? ""));
         $qty = (float)($params->qty ?? 0);
         $version = (int)($params->version ?? -1);
+        $art = (int)($params->artnumber ?? 0);
         if ($id === "" || $qty < 0.0001) {
             dieWithCode($this->msg("qty"));
+        }
+        if ($art <= 0) {
+            dieWithCode($this->msg("art"));
         }
         $doc = $this->select(
             "select f_id, f_user_id, f_status, f_doc_type, f_doc_date, f_store_out, f_store_in, f_version, f_data
@@ -211,9 +221,7 @@ class Workshop extends Auth
             dieWithCode($this->msg("posted"));
         }
         $data = $this->decodeData($doc["f_data"] ?? null);
-        if ((int)($data["worker_id"] ?? 0) !== (int)$this->userid || ($data["source"] ?? "") !== "artadramas") {
-            dieWithCode($this->msg("foreign"));
-        }
+        $this->assertOwnSection($data, $art);
         if ((int)$doc["f_version"] !== $version) {
             dieWithCode($this->msg("version"));
         }
@@ -230,6 +238,9 @@ class Workshop extends Auth
         $data["complect_goods"] = $goodsId;
         $data["complect_qty"] = $qty;
         $data["complect_row_id"] = $rowId;
+        $data["comment"] = $this->draftComment($goodsId, $qty);
+        $data["source"] = "artadramas";
+        $data["f_artnumber"] = $art;
         $storeOut = (int)$doc["f_store_out"];
         $storeIn = (int)$doc["f_store_in"];
         $saved = $this->runStoreOperation([$storeOut, $storeIn], function () use ($doc, $id, $storeOut, $storeIn, $goodsId, $qty, $rowId, $version, $data, $items) {
@@ -263,7 +274,11 @@ class Workshop extends Auth
         if ($id === "") {
             dieWithCode($this->msg("missing"));
         }
-        $doc = $this->ownDraft($id);
+        $art = (int)($params->artnumber ?? 0);
+        if ($art <= 0) {
+            dieWithCode($this->msg("art"));
+        }
+        $doc = $this->ownDraft($id, $art);
         $storeOut = (int)$doc["f_store_out"];
         $storeIn = (int)$doc["f_store_in"];
         $this->runStoreOperation([$storeOut, $storeIn], function () use ($id) {
@@ -277,7 +292,7 @@ class Workshop extends Auth
         $this->echoResult();
     }
 
-    private function ownDraft(string $id): array
+    private function ownDraft(string $id, int $art): array
     {
         $doc = $this->select(
             "select f_id, f_user_id, f_status, f_doc_type, f_doc_date, f_store_out, f_store_in, f_version, f_data
@@ -292,10 +307,42 @@ class Workshop extends Auth
             dieWithCode($this->msg("posted"));
         }
         $data = $this->decodeData($doc["f_data"] ?? null);
-        if ((int)($data["worker_id"] ?? 0) !== (int)$this->userid || ($data["source"] ?? "") !== "artadramas") {
+        $this->assertOwnSection($data, $art);
+        return $doc;
+    }
+
+    private function assertOwnSection(array $data, int $art): void
+    {
+        if (($data["source"] ?? "") !== "artadramas" || (int)($data["worker_id"] ?? 0) !== (int)$this->userid) {
             dieWithCode($this->msg("foreign"));
         }
-        return $doc;
+        $goodsId = (int)($data["complect_goods"] ?? 0);
+        $this->assertWorkshopGoods($goodsId, $art);
+    }
+
+    private function draftComment(int $goodsId, float $qty): string
+    {
+        $lang = $this->lang();
+        $row = $this->select(
+            "select coalesce(nullif(tr.f_name, ''), g.f_name) as f_name,
+                    coalesce(u.f_name, '') as f_unit_name
+             from c_goods g
+             left join c_goods_tr tr on tr.f_goods_id = g.f_id and tr.f_lang = ?
+             left join c_units u on u.f_id = g.f_unit
+             where g.f_id = ?",
+            "si",
+            [$lang, $goodsId]
+        )->fetch_assoc();
+        $name = trim((string)($row["f_name"] ?? ""));
+        $unit = trim((string)($row["f_unit_name"] ?? ""));
+        $text = rtrim(rtrim(number_format($qty, 3, ".", ""), "0"), ".");
+        if ($text === "") {
+            $text = "0";
+        }
+        if ($unit !== "") {
+            $text .= " " . $unit;
+        }
+        return $name === "" ? $text : $name . " × " . $text;
     }
 
     private function assertWorkshopGoods(int $goodsId, int $art): void
@@ -416,7 +463,7 @@ class Workshop extends Auth
             "qty" => "Количество должно быть больше нуля",
             "missing" => "Документ не найден",
             "posted" => "Документ уже сохранён бухгалтером",
-            "foreign" => "Этот черновик создал другой работник",
+            "foreign" => "Этот черновик создан не в этом цехе",
             "version" => "Документ уже изменён, обновите список",
             "stock" => "Недостаточно остатка",
             "save" => "Не удалось записать документ",
@@ -431,7 +478,7 @@ class Workshop extends Auth
             "qty" => "Քանակը պետք է մեծ լինի զրոյից",
             "missing" => "Փաստաթուղթը չի գտնվել",
             "posted" => "Փաստաթուղթն արդեն պահպանել է հաշվապահը",
-            "foreign" => "Այս սևագիրը ստեղծել է այլ աշխատող",
+            "foreign" => "Այս սևագիրը ստեղծված չէ այս արտադրամասում",
             "version" => "Փաստաթուղթն արդեն փոխվել է, թարմացրեք ցանկը",
             "stock" => "Մնացորդը բավարար չէ",
             "save" => "Փաստաթուղթը գրանցել չհաջողվեց",

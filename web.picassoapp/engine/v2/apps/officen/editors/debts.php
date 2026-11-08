@@ -279,6 +279,7 @@ class Debts
                 $openDebit,
                 $meta["currency"],
                 number_format($currentBalance, 2, ".", ""),
+                (string)$pid,
             ];
 
             foreach ($ops as $dbRow) {
@@ -298,6 +299,7 @@ class Debts
                     (string)$dbRow["debit_fmt"],
                     (string)$dbRow["currency_name"],
                     number_format($currentBalance, 2, ".", ""),
+                    (string)$pid,
                 ];
             }
             $closingTotal += $currentBalance;
@@ -305,7 +307,7 @@ class Debts
 
         return [
             "rows" => $rows,
-            "hidden_columns" => [0, 1, 2],
+            "hidden_columns" => [0, 1, 2, 11],
             "headers" => [
                 "UUID",
                 "DebtId",
@@ -318,6 +320,7 @@ class Debts
                 Translator::t("Debit"),
                 Translator::t("Currency"),
                 Translator::t("Balance"),
+                "PartnerId",
             ],
             "toolbar" => ["reload" => true, "filter" => true, "redeem_debt" => true],
             "sum" => [7, 8],

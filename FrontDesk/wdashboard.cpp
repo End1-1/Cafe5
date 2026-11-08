@@ -5,12 +5,12 @@
 #include "C5StoreInput.h"
 #include "c5config.h"
 #include "c5mainwindow.h"
+#include "c5saledoc.h"
 #include "c5salefromstoreorder.h"
 #include "c5storeinventory.h"
 #include "c5storeoutput.h"
 #include "c5storemovement.h"
 #include "c5storecomplectation.h"
-#include "cr5goods.h"
 #include "cr5goodsgroup.h"
 #include "cr5goodspartners.h"
 #include "cr5goodsunit.h"
@@ -25,6 +25,7 @@
 #include "rmenureviewreport.h"
 #include "rorderinprogress.h"
 #include "rtotalreviewreport.h"
+#include "rgoodsreport.h"
 #include "rworkstationsreport.h"
 #include "raxrestaurantsreport.h"
 #include "ui_wdashboard.h"
@@ -143,7 +144,7 @@ QWidget* WDashboard::createForm(const QString &name, QIcon icon)
     }
 
     if (name == "form_newsale") {
-        return new RAbstractEditorReport(tr("Cash sessions"), icon, name);
+        return new C5SaleDoc(mUser, C5SaleDoc::ModeRetail);
     }
 
     if (name == "form_cashsessions") {
@@ -188,8 +189,7 @@ QWidget* WDashboard::createForm(const QString &name, QIcon icon)
     }
 
     if (name == "form_goods") {
-        auto *a = __mainWindow->createTab<CR5Goods>();
-        return a;
+        return new RGoodsReport(tr("Goods"), icon, name);
     }
 
     if (name == "form_inventory_documents") {

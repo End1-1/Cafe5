@@ -1572,7 +1572,7 @@ CREATE TABLE IF NOT EXISTS `s_settings_values` (
   `f_id` int(11) NOT NULL AUTO_INCREMENT,
   `f_settings` int(11) DEFAULT NULL,
   `f_key` int(11) DEFAULT NULL,
-  `f_value` tinytext DEFAULT NULL,
+  `f_value` text DEFAULT NULL,
   PRIMARY KEY (`f_id`),
   KEY `fk_settings_values_s_idx` (`f_settings`),
   CONSTRAINT `fk_settings_values_s` FOREIGN KEY (`f_settings`) REFERENCES `s_settings_names` (`f_id`)

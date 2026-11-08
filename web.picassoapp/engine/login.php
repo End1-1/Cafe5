@@ -1,7 +1,7 @@
 <?php
 # (C) 2024-2025 Kudryashov Vasili
 #Created 2024-05-01 09:02:21
-# Last modified 2025-12-21 10:01:51
+# Last modified 2026-10-31 16:45:00
 
 define("AUTH", 1);
 require_once __DIR__ . "/app.php";
@@ -208,7 +208,7 @@ $row_config = stmtall("select f_config from sys_json_config where f_id=?", "i", 
 if (empty($row_config)) {
 	$row_config = ["f_config" => ["dashboard" => "none"]];
 } else {
-	$row_config = ["f_config" => (array) json_decode($row_config["f_config"])];
+	$row_config = ["f_config" => (array) json_decode($row_config["f_config"] ?? "{}")];
 }
 
 $cashsession = stmtall("select f_id from s_working_sessions where f_close is null")->fetch_assoc();

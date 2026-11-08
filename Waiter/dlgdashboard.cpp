@@ -118,6 +118,8 @@ void DlgDashboard::setup()
         ui->btnCloseCashbox->setEnabled(mUser->check(cp_t5_waiter_open_close_shift));
         ui->btnCashIn->setEnabled(false);
         ui->btnCashOut->setEnabled(false);
+        ui->lbCashboxBalances->clear();
+        ui->lbCashboxBalances->setVisible(false);
     } else {
         ui->lbShiftNumber->setText(QString::number(mCashboxData["f_id"].toInt()));
         QDateTime shiftOpenDatetime = QDateTime::fromString(mCashboxData["f_date_open"].toString(), FORMAT_DATETIME_TO_STR_MYSQL);
@@ -129,6 +131,8 @@ void DlgDashboard::setup()
             revenue = mCashboxData.value(QStringLiteral("f_amount_expected")).toString();
         }
         ui->lbShiftOrdersAmount->setText(revenue);
+        ui->lbCashboxBalances->clear();
+        ui->lbCashboxBalances->setVisible(false);
         ui->wsessionifno->setVisible(true);
         ui->wsessionstatus->setVisible(false);
         ui->btnOpenCashbox->setEnabled(false);

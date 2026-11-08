@@ -1,4 +1,5 @@
 #include "working.h"
+#include <QApplication>
 #include <QFile>
 #include <QInputDialog>
 #include <QJsonArray>
@@ -28,6 +29,7 @@
 #include "c5utils.h"
 #include "paymenttypenames.h"
 #include "chatmessage.h"
+#include "dlgpaymentchoose.h"
 #include "dlgcashout.h"
 #include "dlggiftcardsale.h"
 #include "dlggoodslist.h"
@@ -90,7 +92,8 @@ Working::Working(C5User *user, QWidget *parent) :
     QShortcut *sF9 = new QShortcut(QKeySequence(Qt::Key_F9), this);
 
     QShortcut *sF11 = new QShortcut(QKeySequence(Qt::Key_F11), this);
-    QShortcut *sF12 = new QShortcut(QKeySequence(Qt::Key_F12), this);
+    mShortcutF12 = new QShortcut(QKeySequence(Qt::Key_F12), this);
+    mShortcutF12->setAutoRepeat(false);
     QShortcut *sDown = new QShortcut(QKeySequence(Qt::Key_Down), this);
     QShortcut *sUp = new QShortcut(QKeySequence(Qt::Key_Up), this);
     QShortcut *sEsc = new QShortcut(QKeySequence(Qt::Key_Escape), this);
@@ -143,7 +146,7 @@ Working::Working(C5User *user, QWidget *parent) :
     connect(sF8, SIGNAL(activated()), this, SLOT(shortcutF8()));
     connect(sF9, SIGNAL(activated()), this, SLOT(shortcutF9()));
 
-    connect(sF12, SIGNAL(activated()), this, SLOT(shortcutF12()));
+    connect(mShortcutF12, SIGNAL(activated()), this, SLOT(shortcutF12()));
     connect(sDown, SIGNAL(activated()), this, SLOT(shortcutDown()));
     connect(sUp, SIGNAL(activated()), this, SLOT(shortcutUp()));
     connect(sEsc, SIGNAL(activated()), this, SLOT(shortcutEscape()));
@@ -421,11 +424,26 @@ void Working::updateSessionUi()
     if (revenue.isEmpty()) {
         revenue = mCashboxSessionData.value(QStringLiteral("f_amount_expected")).toString();
     }
-    ui->lbShiftInfo->setText(QStringLiteral("#%1 | %2 | %3 %4")
-                                 .arg(mCashSessionId)
-                                 .arg(revenue)
-                                 .arg(mCashboxSessionData.value(QStringLiteral("f_orders_count")).toInt())
-                                 .arg(tr("ops")));
+    QString info = QStringLiteral("#%1 | %2 | %3 %4")
+                       .arg(mCashSessionId)
+                       .arg(revenue)
+                       .arg(mCashboxSessionData.value(QStringLiteral("f_orders_count")).toInt())
+                       .arg(tr("ops"));
+    QStringList balances;
+    const QJsonArray cashboxBalances = mCashboxSessionData.value(QStringLiteral("cashbox_balances")).toArray();
+    for (const QJsonValue &v : cashboxBalances) {
+        const QJsonObject row = v.toObject();
+        const QString name = row.value(QStringLiteral("f_name")).toString().trimmed();
+        const QString amount = row.value(QStringLiteral("f_available_fmt")).toString();
+        if (name.isEmpty()) {
+            continue;
+        }
+        balances << QStringLiteral("%1 %2").arg(name, amount);
+    }
+    if (!balances.isEmpty()) {
+        info += QStringLiteral(" | ") + balances.join(QStringLiteral(" | "));
+    }
+    ui->lbShiftInfo->setText(info);
 }
 
 void Working::updateWsStatus()
@@ -607,20 +625,43 @@ void Working::printSiteSale(const QString &orderId)
 
 void Working::printSiteServiceCheck(const QJsonObject &jdoc)
 {
-    QJsonObject printData = jdoc.value(QStringLiteral("print_data")).toObject();
-    const QStringList printers = printData.keys();
+    QJsonArray printGroups = jdoc.value(QStringLiteral("print_data")).toArray();
+    if (printGroups.isEmpty()) {
+        const QJsonObject printDataObj = jdoc.value(QStringLiteral("print_data")).toObject();
+        for (auto it = printDataObj.begin(); it != printDataObj.end(); ++it) {
+            QJsonObject jo = it.value().toObject();
+            if (!jo.contains(QStringLiteral("alias"))) {
+                jo.insert(QStringLiteral("alias"), it.key());
+            }
+            if (!jo.contains(QStringLiteral("printer"))
+                || jo.value(QStringLiteral("printer")).toString().trimmed().isEmpty()) {
+                jo.insert(QStringLiteral("printer"), mWorkStation.resolvePrintAlias(it.key()));
+            }
+            printGroups.append(jo);
+        }
+    }
+
     QJsonObject jh = jdoc.value(QStringLiteral("header")).toObject();
-    if (printers.isEmpty()) {
+    if (printGroups.isEmpty()) {
         return;
     }
 
-    for (const QString &printerName : printers) {
-        QJsonObject jo = printData.value(printerName).toObject();
+    for (const QJsonValue &gv : printGroups) {
+        QJsonObject jo = gv.toObject();
+        const QString aliasLabel = jo.value(QStringLiteral("alias")).toString().trimmed();
+        QString physicalPrinter = jo.value(QStringLiteral("printer")).toString().trimmed();
+        if (physicalPrinter.isEmpty()) {
+            physicalPrinter = mWorkStation.resolvePrintAlias(aliasLabel);
+        }
+        if (physicalPrinter.isEmpty()) {
+            continue;
+        }
+
         QFont font(qApp->font());
         const int bs = 22;
         font.setPointSize(bs);
         C5Printing p;
-        QPrinterInfo pi = QPrinterInfo::printerInfo(printerName);
+        QPrinterInfo pi = QPrinterInfo::printerInfo(physicalPrinter);
         QPrinter printer(pi);
         p.setSceneFromPrinter(printer);
         p.setFont(font);
@@ -655,9 +696,16 @@ void Working::printSiteServiceCheck(const QJsonObject &jdoc)
             p.setFontSize(bs + 2);
             p.setFontBold(false);
             QJsonObject jd = jdv.toObject();
-            p.ltext(jd.value(QStringLiteral("f_dish_name")).toString(), sideMarginMm, nameWidthMm);
+            const bool fromPackage = jd.value(QStringLiteral("f_is_package_component")).toBool();
+            const QString dishName = fromPackage
+                                        ? QStringLiteral(">>> %1").arg(jd.value(QStringLiteral("f_dish_name")).toString())
+                                        : jd.value(QStringLiteral("f_dish_name")).toString();
+            p.ltext(dishName, sideMarginMm, nameWidthMm);
             p.setFontBold(true);
-            p.rtext(float_str(jd.value(QStringLiteral("f_qty")).toDouble(), 2));
+            const QString qtyLine = jd.value(QStringLiteral("f_qty_line")).toString();
+            p.rtext(qtyLine.isEmpty()
+                        ? float_str(jd.value(QStringLiteral("f_qty")).toDouble(), 2)
+                        : qtyLine);
             if (!jd.value(QStringLiteral("f_comment")).toString().isEmpty()) {
                 p.br();
                 p.setFontSize(bs - 4);
@@ -674,12 +722,21 @@ void Working::printSiteServiceCheck(const QJsonObject &jdoc)
         p.line();
         p.br(1);
         p.setFontSize(bs - 6);
-        p.ltext(QString("%1 %2").arg(tr("Printer: "), printerName), sideMarginMm);
+        const QString printerFooter = (aliasLabel == physicalPrinter || aliasLabel.isEmpty())
+                                          ? physicalPrinter
+                                          : QStringLiteral("%1 → %2").arg(aliasLabel, physicalPrinter);
+        p.ltext(QString("%1 %2").arg(tr("Printer: "), printerFooter), sideMarginMm);
         p.setFontBold(true);
         p.rtext(jo.value(QStringLiteral("side")).toString());
         p.br();
 
-        if (!pi.isNull()) {
+        if (mWorkStation.usePrintServer()) {
+            auto *http = new HttpLite(this);
+            QJsonObject json;
+            json.insert(QStringLiteral("print_data"), p.jsonData());
+            json.insert(QStringLiteral("printer_name"), physicalPrinter);
+            http->post(mWorkStation.printServer(), json);
+        } else if (!pi.isNull()) {
             p.print(printer);
         }
     }
@@ -715,7 +772,17 @@ void Working::onSessionOpened(const QJsonObject &session)
     }
 
     ui->tab->setTabsClosable(true);
-    applyCashboxSession(session);
+    QJsonObject clean = session;
+    const QJsonObject reconcile = clean.take(QStringLiteral("open_reconcile")).toObject();
+    applyCashboxSession(clean);
+    const double diffRaw = reconcile.value(QStringLiteral("f_amount_difference_raw")).toVariant().toDouble();
+    if (qAbs(diffRaw) > 0.009) {
+        QJsonObject act = clean;
+        for (auto it = reconcile.constBegin(); it != reconcile.constEnd(); ++it) {
+            act.insert(it.key(), it.value());
+        }
+        printDifferenceAct(act, true);
+    }
     loadShopTables([this]() {
         newSale(1);
         fetchPendingSitePrints();
@@ -812,12 +879,10 @@ void Working::printCloseSessionReport(const QJsonObject &cashbox, bool cashCount
 
     if (cashCounted) {
         const QString expectedCash = cashbox.value(QStringLiteral("f_amount_expected_cash")).toString();
-
         if (!expectedCash.isEmpty()) {
             p.lrtext(tr("Expected cash"), expectedCash);
             p.br();
         }
-
         p.lrtext(tr("Counted cash"), cashbox.value(QStringLiteral("f_amount_fact")).toString());
         p.br();
     }
@@ -845,7 +910,7 @@ void Working::printCloseSessionReport(const QJsonObject &cashbox, bool cashCount
     }
 }
 
-void Working::printDifferenceAct(const QJsonObject &cashbox)
+void Working::printDifferenceAct(const QJsonObject &cashbox, bool opening)
 {
     if (!mWorkStation.isReceiptPrintingConfigured()) {
         return;
@@ -877,9 +942,15 @@ void Working::printDifferenceAct(const QJsonObject &cashbox)
     p.ctext(tr("Session") + " " + QString::number(cashbox.value(QStringLiteral("f_id")).toInt()));
     p.br();
     p.br();
-    p.lrtext(tr("Close"), cashbox.value(QStringLiteral("f_date_close")).toString());
-    p.br();
-    p.rtext(cashbox.value(QStringLiteral("f_user_close_name")).toString());
+    if (opening) {
+        p.lrtext(tr("Open"), cashbox.value(QStringLiteral("f_date_open")).toString());
+        p.br();
+        p.rtext(cashbox.value(QStringLiteral("f_user_open_name")).toString());
+    } else {
+        p.lrtext(tr("Close"), cashbox.value(QStringLiteral("f_date_close")).toString());
+        p.br();
+        p.rtext(cashbox.value(QStringLiteral("f_user_close_name")).toString());
+    }
     p.br();
     p.br();
     const QString expectedCash = cashbox.value(QStringLiteral("f_amount_expected_cash")).toString();
@@ -1327,8 +1398,20 @@ void Working::shortcutF9()
 {
 }
 
+void Working::setRegisterSaleShortcutEnabled(bool enabled)
+{
+    if (mShortcutF12) {
+        mShortcutF12->setEnabled(enabled);
+    }
+}
+
 void Working::shortcutF12()
 {
+    if (auto *pay = qobject_cast<DlgPaymentChoose *>(QApplication::activeModalWidget())) {
+        pay->toggleFiscal();
+        return;
+    }
+
     on_btnWriteOrder_clicked();
 }
 void Working::shortcutDown()
@@ -1605,7 +1688,14 @@ void Working::on_chRegisterCard_clicked()
 
 void Working::on_btnCashout_clicked()
 {
-    DlgCashout(mUser).exec();
+    if (!hasActiveSession()) {
+        C5Message::error(tr("No active cashbox session"));
+        return;
+    }
+
+    if (DlgCashout(mUser).exec() == QDialog::Accepted) {
+        refreshCashboxSession();
+    }
 }
 
 void Working::on_btnBooking_clicked()
@@ -1628,21 +1718,18 @@ void Working::on_btnCloseSession_clicked()
         return;
     }
 
-    double amount_cash = 0;
+    double amountCash = 0;
     const bool cashCounted = mWorkStation.data.value(QStringLiteral("input_cashbox_amount_before_close")).toBool();
-
     if (cashCounted) {
-        amount_cash = DQty::getQty(tr("Cash in drawer"), 0, this);
-
-        if (amount_cash < 0) {
+        amountCash = DQty::getQty(tr("Cash in drawer"), 0, this);
+        if (amountCash < 0) {
             return;
         }
     }
 
     QJsonObject closeParams;
     closeParams[QStringLiteral("cashbox_id")] = mWorkStation.cashboxId();
-    closeParams[QStringLiteral("amount_cash")] = amount_cash;
-
+    closeParams[QStringLiteral("amount_cash")] = amountCash;
     if (cashCounted) {
         closeParams[QStringLiteral("cash_counted")] = true;
     }
@@ -1657,7 +1744,6 @@ void Working::on_btnCloseSession_clicked()
 
                            if (cashCounted) {
                                const double diffRaw = cashbox.value(QStringLiteral("f_amount_difference_raw")).toVariant().toDouble();
-
                                if (qAbs(diffRaw) > 0.009) {
                                    const QString diffLabel = diffRaw > 0
                                        ? tr("Cash Overage")

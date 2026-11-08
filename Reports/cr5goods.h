@@ -2,7 +2,9 @@
 #define CR5GOODS_H
 
 #include "c5reportwidget.h"
+#include <QJsonObject>
 
+class QMenu;
 class CR5GoodsFilter;
 
 class CR5Goods : public C5ReportWidget
@@ -13,6 +15,8 @@ public:
     CR5Goods(QWidget *parent = nullptr);
 
     virtual QToolBar *toolBar();
+
+    QMenu *buildTableViewContextMenu(const QPoint &point) override;
 
 public slots:
     virtual bool on_tblView_doubleClicked(const QModelIndex &index);
@@ -42,6 +46,12 @@ private slots:
     void semiReadyPriceUpdate();
 
     void semiReadyPriceUpdateResponse(const QJsonObject jdoc);
+
+    void assignProperty();
+
+    void undoPropertyAssignment();
+
+    QList<int> selectedGoodsIds() const;
 };
 
 #endif // CR5GOODS_H

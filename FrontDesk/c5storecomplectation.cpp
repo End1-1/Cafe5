@@ -26,10 +26,13 @@ C5StoreComplectation::C5StoreComplectation(C5User *user, const QString &title, Q
     fIcon = icon;
     ui->wOutputStore->selectorCallback = storeItemSelector;
     ui->wInputStore->selectorCallback = storeItemSelector;
-    ui->tblGoods->setColumnWidths(ui->tblGoods->columnCount(), 0, 400, 80, 80, 80);
+    ui->tblGoods->setColumnWidths(ui->tblGoods->columnCount(), 0, 400, 80, 80, 80, 80, 100);
     ui->leComplectationQty->setValidator(new QDoubleValidator(0, 1000000, 4));
     ui->leComplectationQty->fDecimalPlaces = 4;
     ui->leComplectationQty->setDouble(1);
+    ui->leComplectationPrice->fDecimalPlaces = 2;
+    ui->leComplectationAmount->fDecimalPlaces = 2;
+    ui->leTotal->fDecimalPlaces = 2;
     ui->deDate->setEnabled(mUser->check(cp_t1_allow_change_store_doc_date));
 }
 
@@ -61,10 +64,24 @@ void C5StoreComplectation::setDocument(const QJsonObject &docJo)
     ui->tblGoods->setRowCount(0);
     for (const auto &su : mDocData.items) {
         const double baseQty = cq > 0.0001 ? (su.qty / cq) : su.qty;
-        addMaterial(su.item_id, su.item_name, baseQty, su.qty, su.unit_name);
+        addMaterial(su.item_id, su.item_name, baseQty, su.qty, su.unit_name, su.price);
     }
     countTotal();
     setState();
+}
+
+void C5StoreComplectation::fillCommentFromGoods()
+{
+    if (!ui->chGoodsName->isChecked()) {
+        return;
+    }
+    const QString name = ui->leComplectationName->text().trimmed();
+    const QString qty = float_str(ui->leComplectationQty->getDouble(), 4);
+    if (name.isEmpty()) {
+        ui->leComment->setText(qty);
+        return;
+    }
+    ui->leComment->setText(name + QLatin1Char(' ') + qty);
 }
 
 QToolBar *C5StoreComplectation::toolBar()
@@ -170,14 +187,34 @@ void C5StoreComplectation::setState()
 void C5StoreComplectation::countTotal()
 {
     double qty = 0;
+    double amount = 0;
     for (int i = 0; i < ui->tblGoods->rowCount(); i++) {
+        double rowQty = 0;
         if (auto *l = ui->tblGoods->lineEdit(i, col_goods_qty)) {
-            qty += l->getDouble();
+            rowQty = l->getDouble();
         } else {
-            qty += ui->tblGoods->getDouble(i, col_goods_qty);
+            rowQty = ui->tblGoods->getDouble(i, col_goods_qty);
         }
+        qty += rowQty;
+        const double price = ui->tblGoods->getDouble(i, col_price);
+        const double rowTotal = price > 0.0001 ? (rowQty * price) : ui->tblGoods->getDouble(i, col_total);
+        ui->tblGoods->setData(i, col_total, rowTotal);
+        amount += rowTotal;
     }
     ui->leTotalQty->setDouble(qty);
+    ui->leTotal->setDouble(amount);
+    const double cq = ui->leComplectationQty->getDouble();
+    if (amount > 0.0001 && cq > 0.0001) {
+        ui->leComplectationPrice->setDouble(amount / cq);
+        ui->leComplectationAmount->setDouble(amount);
+    } else if (mDocData.sum > 0.0001 && cq > 0.0001) {
+        ui->leComplectationPrice->setDouble(mDocData.sum / cq);
+        ui->leComplectationAmount->setDouble(mDocData.sum);
+        ui->leTotal->setDouble(mDocData.sum);
+    } else {
+        ui->leComplectationPrice->setDouble(0);
+        ui->leComplectationAmount->setDouble(0);
+    }
 }
 
 void C5StoreComplectation::scaleMaterials()
@@ -194,7 +231,8 @@ void C5StoreComplectation::scaleMaterials()
     countTotal();
 }
 
-int C5StoreComplectation::addMaterial(int goodsId, const QString &name, double baseQty, double qty, const QString &unit)
+int C5StoreComplectation::addMaterial(int goodsId, const QString &name, double baseQty, double qty, const QString &unit,
+                                      double price)
 {
     const int row = ui->tblGoods->rowCount();
     ui->tblGoods->setRowCount(row + 1);
@@ -207,6 +245,8 @@ int C5StoreComplectation::addMaterial(int goodsId, const QString &name, double b
     lqty->setDouble(qty);
     connect(lqty, &C5LineEdit::textEdited, this, &C5StoreComplectation::tblQtyChanged);
     ui->tblGoods->setData(row, col_goods_unit, unit);
+    ui->tblGoods->setData(row, col_price, price);
+    ui->tblGoods->setData(row, col_total, qty * price);
     return row;
 }
 
@@ -243,8 +283,34 @@ void C5StoreComplectation::applySaveResult(const QJsonObject &jo, int status)
         mDocData.version++;
     }
     mDocData.status = status;
+    const double cost = jo.value(QStringLiteral("cost")).toVariant().toDouble();
+    const double unitPrice = jo.value(QStringLiteral("unit_price")).toVariant().toDouble();
+    if (cost > 0.0001) {
+        mDocData.sum = cost;
+        ui->leTotal->setDouble(cost);
+        ui->leComplectationAmount->setDouble(cost);
+    }
+    if (unitPrice > 0.0001) {
+        ui->leComplectationPrice->setDouble(unitPrice);
+    }
     setState();
+    if (status == STORE_DOC_STATUS_POSTED && !mDocData.uuid.isEmpty()) {
+        reloadAfterSave();
+        return;
+    }
     C5Message::info(tr("Saved"));
+}
+
+void C5StoreComplectation::reloadAfterSave()
+{
+    NInterface::query1("/engine/v2/common/store-move/open",
+                       mUser->mSessionKey,
+                       this,
+                       {{"id", mDocData.uuid}},
+                       [this](const QJsonObject &jo) {
+                           setDocument(jo.value(QStringLiteral("doc")).toObject());
+                           C5Message::info(tr("Saved"));
+                       });
 }
 
 void C5StoreComplectation::saveDocument()
@@ -301,6 +367,9 @@ void C5StoreComplectation::removeDocument()
                            ui->leComplectationName->clear();
                            ui->leComplectationScancode->clear();
                            ui->leComplectationQty->setDouble(1);
+                           ui->leComplectationPrice->setDouble(0);
+                           ui->leComplectationAmount->setDouble(0);
+                           ui->leTotal->setDouble(0);
                            countTotal();
                            setState();
                        });
@@ -333,6 +402,7 @@ void C5StoreComplectation::on_btnSelectComplect_clicked()
     if (ui->leComplectationQty->getDouble() < 0.0001) {
         ui->leComplectationQty->setDouble(1);
     }
+    fillCommentFromGoods();
     loadRecipe(g.id);
 }
 
@@ -360,4 +430,10 @@ void C5StoreComplectation::on_btnRemoveGoods_clicked()
 void C5StoreComplectation::on_leComplectationQty_textEdited(const QString &)
 {
     scaleMaterials();
+    fillCommentFromGoods();
+}
+
+void C5StoreComplectation::on_chGoodsName_clicked(bool)
+{
+    fillCommentFromGoods();
 }

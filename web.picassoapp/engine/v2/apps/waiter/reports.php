@@ -525,45 +525,26 @@ class Reports extends Auth
         }
 
         $cashboxId = (int)$sessionInfo['f_cashbox_id'];
-        $isSessionOpen = ($sessionInfo['f_date_close'] === null);
 
-        // --- 2. ЧТО ДОЛЖНО БЫТЬ В КАССЕ ВААААБЩЕ ---
-        $sqlTotalInBox = <<<EOD
-        SELECT 
-            co.f_payment_type_id,
-            COALESCE(MAX(NULLIF(cpt.f_name, '')), MAX(d.f_value)) as f_pay_type,
-            SUM(co.f_debit - co.f_credit) as f_balance_raw
-        FROM cash_operations co
-        LEFT JOIN l_dictionary d ON d.f_dict_id = co.f_payment_type_id 
-            AND d.f_dict='cash_payment_types' AND d.f_lang='hy'
-        LEFT JOIN cash_payment_types cpt ON cpt.f_id = co.f_payment_type_id
-        WHERE co.f_cashbox_id = ?
-        GROUP BY co.f_payment_type_id
-EOD;
-        $balancesRaw = $this->select($sqlTotalInBox, "i", [$cashboxId])->fetch_all(MYSQLI_ASSOC);
+        $drawerBalance = cash_ops_cashbox_balance($this, $cashboxId, 1);
 
         // --- 3. ИТОГИ ДНЯ (Движение за текущую смену) ---
         $sqlSummary = <<<EOD
         SELECT 
-            co.f_payment_type_id,
-            COALESCE(MAX(NULLIF(cpt.f_name, '')), MAX(d.f_value)) as f_pay_type,
+            cb.f_id AS f_payment_type_id,
+            COALESCE(MAX(NULLIF(cb.f_name, '')), MAX(d.f_value)) as f_pay_type,
             SUM(co.f_debit) as f_total_debit,
             SUM(co.f_credit) as f_total_credit,
             SUM(co.f_debit - co.f_credit) as f_net_diff
         FROM cash_operations co
-        LEFT JOIN l_dictionary d ON d.f_dict_id = co.f_payment_type_id 
+        LEFT JOIN cash_box cb ON cb.f_id = co.f_cashbox_id
+        LEFT JOIN l_dictionary d ON d.f_dict_id = cb.f_id 
             AND d.f_dict='cash_payment_types' AND d.f_lang='hy'
-        LEFT JOIN cash_payment_types cpt ON cpt.f_id = co.f_payment_type_id
         WHERE co.f_session_id = ?
-        GROUP BY co.f_payment_type_id
+          AND co.f_operation_type NOT IN (8, 9)
+        GROUP BY cb.f_id, cb.f_name
 EOD;
         $summary = $this->select($sqlSummary, "i", [$sessionId])->fetch_all(MYSQLI_ASSOC);
-
-        // Подготавливаем массив итогов сессии для вычитания
-        $sessionDiffs = [];
-        foreach ($summary as $s) {
-            $sessionDiffs[$s['f_payment_type_id']] = (float)$s['f_net_diff'];
-        }
 
         // --- ФОРМИРУЕМ ВЫВОД ---
         $output = [
@@ -579,25 +560,10 @@ EOD;
             ["cmd" => "br"],
         ];
 
-        // ПУНКТ 2: ТЕКУЩИЕ ОСТАТКИ (С КОРРЕКЦИЕЙ НА ОТКРЫТУЮ СМЕНУ)
         $output[] = ["cmd" => "ctext", "text" => Translator::t("CURRENT BALANCES")];
         $output[] = ["cmd" => "br"];
-
-        foreach ($balancesRaw as $b) {
-            $val = (float)$b['f_balance_raw'];
-            $typeId = $b['f_payment_type_id'];
-
-            // Если смена не закрыта, вычитаем её влияние на общий баланс
-            if ($isSessionOpen && isset($sessionDiffs[$typeId])) {
-                $val -= $sessionDiffs[$typeId];
-            }
-
-            // Выводим только если баланс не нулевой после коррекции
-            if (round($val, 2) != 0) {
-                $output[] = ["cmd" => "lrtext", "left" => $b['f_pay_type'], "right" => money_fmt_php($val)];
-                $output[] = ["cmd" => "br"];
-            }
-        }
+        $output[] = ["cmd" => "lrtext", "left" => $sessionInfo['f_name'], "right" => money_fmt_php($drawerBalance)];
+        $output[] = ["cmd" => "br"];
 
         // ПУНКТ 3: ИТОГИ ДНЯ
         $output[] = ["cmd" => "line2", "width" => 1];
@@ -628,15 +594,15 @@ EOD;
             datetime_fmt(co.f_datetime, 0) as f_datetime,
             co.f_comment,
             co.f_operation_type,
-            COALESCE(NULLIF(cpt.f_name, ''), d.f_value) as f_pay_type,
+            COALESCE(NULLIF(cb.f_name, ''), d.f_value) as f_pay_type,
             co.f_debit,
             co.f_credit,
             COALESCE(NULLIF(TRIM(p.f_taxname), ''), NULLIF(TRIM(p.f_name), ''), '') AS partner_name,
             JSON_UNQUOTE(JSON_EXTRACT(sd.f_data, '$.create_date')) AS store_create_date
         FROM cash_operations co
-        LEFT JOIN l_dictionary d ON d.f_dict_id = co.f_payment_type_id 
+        LEFT JOIN cash_box cb ON cb.f_id = co.f_cashbox_id
+        LEFT JOIN l_dictionary d ON d.f_dict_id = cb.f_id 
             AND d.f_dict='cash_payment_types' AND d.f_lang='hy'
-        LEFT JOIN cash_payment_types cpt ON cpt.f_id = co.f_payment_type_id
         LEFT JOIN store_document sd ON sd.f_id = co.f_order_id AND sd.f_doc_type = 1
         LEFT JOIN c_partners p ON p.f_id = sd.f_partner
         WHERE co.f_session_id = ?
@@ -648,6 +614,10 @@ EOD;
         $output[] = ["cmd" => "br"];
 
         foreach ($operations as $op) {
+            $opType = (int)($op['f_operation_type'] ?? 0);
+            if ($opType === CASH_OP_CASH_SHORTAGE || $opType === CASH_OP_CASH_OVERAGE) {
+                continue;
+            }
             $dtRaw = (string)($op['f_datetime_raw'] ?? '');
             $dtShow = (string)($op['f_datetime'] ?? '');
             if (strlen($dtRaw) >= 19 && substr($dtRaw, 11, 8) === '00:00:00') {

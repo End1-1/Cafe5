@@ -1,5 +1,6 @@
 #include "dqty.h"
 #include "ui_dqty.h"
+#include "c5utils.h"
 #include <QDoubleValidator>
 
 DQty::DQty(QWidget *parent) :
@@ -23,7 +24,7 @@ double DQty::getQty(const QString &title, double max, QWidget *parent)
     d->mMax = max;
     double result = 0;
     if (d->exec() == QDialog::Accepted) {
-        result = d->ui->leQty->text().toDouble();
+        result = d->ui->leQty->getDouble();
     } else {
         result = -1;
     }
@@ -38,7 +39,7 @@ void DQty::on_leQty_returnPressed()
 
 void DQty::on_leQty_textChanged(const QString &arg1)
 {
-    if (arg1.toDouble() > mMax && mMax > 0.001) {
+    if (str_table_amount(arg1) > mMax && mMax > 0.001) {
         ui->leQty->setDouble(mMax);
     }
 }

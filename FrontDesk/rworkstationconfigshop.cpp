@@ -1,6 +1,8 @@
 #include "rworkstationconfigshop.h"
 #include "ui_rworkstationconfigshop.h"
 
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QtGlobal>
 
 RWorkstationConfigShop::RWorkstationConfigShop(QWidget *parent)
@@ -20,11 +22,29 @@ RWorkstationConfigShop::~RWorkstationConfigShop()
 void RWorkstationConfigShop::applyLookups(const QJsonObject &jdoc)
 {
     fillFiscalMachineCombo(ui->cbFiscalMachine, jdoc.value(QStringLiteral("fiscal_machines")).toArray());
+    ui->labelCashbox->setText(tr("Cashbox"));
+    ui->cbCashbox->clear();
+    for (const QJsonValue &v : jdoc.value(QStringLiteral("cashboxes")).toArray()) {
+        const QJsonObject row = v.toObject();
+        const int id = row.value(QStringLiteral("f_id")).toInt();
+        if (id <= 0) {
+            continue;
+        }
+        ui->cbCashbox->addItem(row.value(QStringLiteral("f_name")).toString(), id);
+    }
 }
 
 void RWorkstationConfigShop::applyConfig(const QJsonObject &config)
 {
-    ui->leCashboxId->setText(QString::number(config.value(QStringLiteral("f_cashbox_id")).toInt()));
+    const int cashboxId = config.value(QStringLiteral("f_cashbox_id")).toInt();
+    int cashboxIndex = ui->cbCashbox->findData(cashboxId);
+    if (cashboxIndex < 0 && cashboxId > 0) {
+        ui->cbCashbox->addItem(tr("Unknown (%1)").arg(cashboxId), cashboxId);
+        cashboxIndex = ui->cbCashbox->findData(cashboxId);
+    }
+    if (cashboxIndex >= 0) {
+        ui->cbCashbox->setCurrentIndex(cashboxIndex);
+    }
     ui->leHallId->setText(QString::number(config.value(QStringLiteral("f_default_hall_id")).toInt()));
     selectFiscalMachineCombo(ui->cbFiscalMachine, config.value(QStringLiteral("f_fiscal_machine_id")).toInt());
     ui->leStoreId->setText(QString::number(config.value(QStringLiteral("f_default_store_id")).toInt()));
@@ -44,7 +64,7 @@ void RWorkstationConfigShop::applyConfig(const QJsonObject &config)
 QJsonObject RWorkstationConfigShop::collectConfig() const
 {
     QJsonObject jo;
-    jo.insert(QStringLiteral("f_cashbox_id"), ui->leCashboxId->text().trimmed().toInt());
+    jo.insert(QStringLiteral("f_cashbox_id"), ui->cbCashbox->currentData().toInt());
     jo.insert(QStringLiteral("f_default_hall_id"), ui->leHallId->text().trimmed().toInt());
     jo.insert(QStringLiteral("f_fiscal_machine_id"), selectedFiscalMachineId(ui->cbFiscalMachine));
     jo.insert(QStringLiteral("f_default_store_id"), ui->leStoreId->text().trimmed().toInt());

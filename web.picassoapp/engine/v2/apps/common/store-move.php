@@ -385,6 +385,7 @@ class StoreMove extends Auth
         });
 
         $unitPrice = (float)($result["unit_price"] ?? 0);
+        $cost = (float)($result["cost"] ?? 0);
         if ($unitPrice > 0) {
             $this->updateLastInputPrices([["item_id" => $complectGoods, "price" => $unitPrice]]);
             $worker = require __DIR__ . "/../../worker/ws-notify.php";
@@ -396,6 +397,8 @@ class StoreMove extends Auth
         $this->result["complect_qty"] = $complectQty;
         $this->result["complect_row_id"] = $result["complect_row_id"] ?? $complectRowId;
         $this->result["unit_price"] = $unitPrice;
+        $this->result["cost"] = $cost;
+        $this->result["doc_sum"] = $cost;
         $this->result["version"] = (int)($result["version"] ?? 0);
         $this->echoResult();
     }
@@ -450,9 +453,11 @@ class StoreMove extends Auth
             $doc["paid_amount"] = (float)$data["paid_amount"];
         } else {
             $paidRow = $this->select(
-                "select coalesce(sum(f_credit),0) as paid, max(f_cashbox_id) as cashbox_id,
-                        max(f_payment_type_id) as payment_type_id, max(f_currency_id) as currency_id
-                 from cash_operations where f_order_id=?",
+                "select coalesce(sum(op.f_credit),0) as paid, max(op.f_cashbox_id) as cashbox_id,
+                        max(cb.f_id) as payment_type_id, max(op.f_currency_id) as currency_id
+                 from cash_operations op
+                 left join cash_box cb on cb.f_id = op.f_cashbox_id
+                 where op.f_order_id=?",
                 "s",
                 [$params->id]
             )->fetch_assoc();

@@ -25,6 +25,8 @@ public:
 
     QToolBar *toolBar() override;
 
+    void hotKey(const QString &key) override;
+
 protected:
     void showEvent(QShowEvent *e) override;
 
@@ -46,7 +48,6 @@ private:
     RAbstractEditorReport *mFiscalMachinesReport = nullptr;
     RAbstractEditorReport *mServiceValuesReport = nullptr;
     RAbstractEditorReport *mCashboxesReport = nullptr;
-    RAbstractEditorReport *mPaymentTypesReport = nullptr;
     RAbstractEditorReport *mApiKeysReport = nullptr;
     RAbstractEditorReport *mPrintersReport = nullptr;
     RAbstractEditorReport *mPrintAliasesReport = nullptr;

@@ -3,6 +3,8 @@
 
 require_once __DIR__ . "/../../../worker/helper.php";
 require_once __DIR__ . '/../../worker/dict-cash-operation-type.php';
+require_once __DIR__ . "/../../worker/dict-payment.php";
+require_once __DIR__ . "/../../worker/cash-ops-helper.php";
 
 class Revenue
 {
@@ -30,9 +32,9 @@ class Revenue
 
         switch ($viewMode) {
             case 1:
-                return $this->getTotalCash($filter, $currencyId, "cash");
+                return $this->getTotalCash($filter, $currencyId, "cashbox");
             case 2:
-                return $this->getDetailedCash($filter, $currencyId, "cash");
+                return $this->getDetailedCash($filter, $currencyId, "cashbox");
             case 3:
                 return $this->getDetailedCash($filter, $currencyId, "noncash");
             case 4:
@@ -49,6 +51,10 @@ class Revenue
 
     protected function getTotalCash($filter, $currencyId, string $scope = "cash")
     {
+        if ($scope === "cashbox") {
+            return $this->getTotalByMethod($filter, $currencyId);
+        }
+
         $cashboxId = (int)($filter["cashbox"] ?? 0);
         $bindTypes = "i";
         $bindValues = [$currencyId];
@@ -60,26 +66,97 @@ class Revenue
             $bindValues[] = $cashboxId;
         }
 
-        $paymentFilter = $this->paymentScopeSql($scope);
+        $typeUnions = [];
+        foreach ($this->cashboxVisiblePaymentTypeIds($scope) as $pt) {
+            $typeUnions[] = "SELECT " . (int)$pt . " AS f_id";
+        }
+        $typeSql = implode(" UNION ALL ", $typeUnions);
 
         $sql = <<<EOD
     SELECT 
         c.f_id,
         c.f_name AS cashbox_name,
+        COALESCE(NULLIF(c.f_name, ''), lp.f_value, CAST(pt.f_id AS CHAR)) AS payment_type,
         cur.f_name AS currency_name,
         money_fmt(IFNULL(SUM(op.f_debit), 0) - IFNULL(SUM(op.f_credit), 0)) AS balance
     FROM cash_box c
     CROSS JOIN e_currency cur ON cur.f_id = ?
+    CROSS JOIN ($typeSql) pt
     LEFT JOIN cash_operations op ON op.f_cashbox_id = c.f_id
         AND op.f_currency_id = cur.f_id
-        $paymentFilter
+        AND c.f_id = pt.f_id
+    LEFT JOIN l_dictionary lp ON lp.f_dict_id = pt.f_id
+        AND lp.f_dict = 'cash_payment_types' AND lp.f_lang = 'hy'
     WHERE 1=1 $cashFilter
-    GROUP BY c.f_id, c.f_name, cur.f_name
+    GROUP BY c.f_id, c.f_name, pt.f_id, lp.f_value, cur.f_name
+    ORDER BY c.f_name, pt.f_id
     EOD;
 
+        $rows = $this->db->select($sql, $bindTypes, $bindValues)->fetch_all(MYSQLI_NUM);
+        $rows = $this->applyCashDrawerBalance($rows, 0, 4, $currencyId);
         return [
-            "rows" => $this->db->select($sql, $bindTypes, $bindValues)->fetch_all(MYSQLI_NUM),
-            "headers" => ["ID", Translator::t("Cashbox"), Translator::t("Currency"), Translator::t("Balance")],
+            "rows" => $rows,
+            "headers" => [
+                "ID",
+                Translator::t("Cashbox"),
+                Translator::t("Payment type"),
+                Translator::t("Currency"),
+                Translator::t("Balance"),
+            ],
+            "toolbar" => ["reload" => true, "filter" => true, "new" => true],
+            "sum" => [4],
+            "filter" => $this->getFilterConfig()
+        ];
+    }
+
+    /**
+     * One row per cashbox: the balance of operations on that cashbox.
+     * The cashbox is the payment method.
+     */
+    private function getTotalByMethod($filter, $currencyId): array
+    {
+        $cashboxId = (int)($filter["cashbox"] ?? 0);
+        $visible = array_map("intval", $this->cashboxVisiblePaymentTypeIds("cashbox"));
+        if ($visible === []) {
+            $visible = [PAYMENT_TYPE_CASH];
+        }
+        $visibleSql = implode(",", $visible);
+        $bindTypes = "i";
+        $bindValues = [$currencyId];
+        $cashFilter = "";
+        if ($cashboxId > 0) {
+            $visibleSql = (string)$cashboxId;
+        }
+
+        $sql = <<<EOD
+    SELECT
+        c.f_id,
+        COALESCE(NULLIF(TRIM(c.f_name), ''), lp.f_value, CAST(c.f_id AS CHAR)) AS cashbox_name,
+        cur.f_name AS currency_name,
+        money_fmt(IFNULL((
+            SELECT SUM(op.f_debit) - SUM(op.f_credit)
+            FROM cash_operations op
+            WHERE op.f_currency_id = cur.f_id
+              AND op.f_cashbox_id = c.f_id
+        ), 0)) AS balance
+    FROM cash_box c
+    JOIN e_currency cur ON cur.f_id = ?
+    LEFT JOIN l_dictionary lp ON lp.f_dict_id = c.f_id
+        AND lp.f_dict = 'cash_payment_types' AND lp.f_lang = 'hy'
+    WHERE c.f_id IN ($visibleSql) $cashFilter
+    ORDER BY cashbox_name, c.f_id
+    EOD;
+
+        $rows = $this->db->select($sql, $bindTypes, $bindValues)->fetch_all(MYSQLI_NUM);
+        $rows = $this->applyCashDrawerBalance($rows, 0, 3, $currencyId);
+        return [
+            "rows" => $rows,
+            "headers" => [
+                "ID",
+                Translator::t("Cashbox"),
+                Translator::t("Currency"),
+                Translator::t("Balance"),
+            ],
             "toolbar" => ["reload" => true, "filter" => true, "new" => true],
             "sum" => [3],
             "filter" => $this->getFilterConfig()
@@ -88,17 +165,28 @@ class Revenue
 
     public function getDetailedCash($filter, $currencyId, string $scope = "cash")
     {
+        $sessionId = (int)($filter["session_id"] ?? 0);
         $cashboxId = (int)($filter["cashbox"] ?? 0);
         $dateStart = (!empty($filter["date1"])) ? $filter["date1"] : '2000-01-01';
         $dateEnd = (!empty($filter["date2"])) ? $filter["date2"] : date('Y-m-d');
-        $otherExpensesOnly = $scope === "cash" && (int)($filter['other_expenses'] ?? 0) === 1;
+        $otherExpensesOnly = ($scope === "cash" || $scope === "cashbox")
+            && (int)($filter['other_expenses'] ?? 0) === 1;
         $nonCash = $scope === "noncash";
+        $multiType = !$otherExpensesOnly && ($scope === "cashbox" || $nonCash);
 
-        $baseWhere = " op.f_currency_id = ? " . $this->paymentScopeSql($scope);
+        $scopeSql = $this->paymentScopeSql($scope);
+        if ($cashboxId > 0 && $scope === "cashbox") {
+            $scopeSql = "";
+        }
+        $baseWhere = " op.f_currency_id = ? " . $scopeSql;
         $baseParams = [$currencyId];
         $baseTypes = "i";
 
-        if ($cashboxId > 0) {
+        if ($sessionId > 0) {
+            $baseWhere .= " AND op.f_session_id = ? ";
+            $baseParams[] = $sessionId;
+            $baseTypes .= "i";
+        } elseif ($cashboxId > 0) {
             $baseWhere .= " AND op.f_cashbox_id = ? ";
             $baseParams[] = $cashboxId;
             $baseTypes .= "i";
@@ -117,16 +205,38 @@ class Revenue
 
         $openingByType = [];
         $openingTypeName = [];
-        if (!$otherExpensesOnly) {
-            $sqlStart = "SELECT COALESCE(op.f_payment_type_id, 1),
-                    COALESCE(MAX(NULLIF(cpt.f_name, '')), MAX(lp.f_value), ''),
+        $session = null;
+        if ($sessionId > 0) {
+            $session = $this->db->select(
+                "SELECT cs.f_amount_open, cs.f_date_open, cs.f_cashbox_id,
+                    COALESCE(NULLIF(cb.f_name, ''), '') AS cashbox_name
+                 FROM cash_session cs
+                 LEFT JOIN cash_box cb ON cb.f_id = cs.f_cashbox_id
+                 WHERE cs.f_id = ?",
+                "i",
+                [$sessionId]
+            )->fetch_assoc();
+            if ($session && !$otherExpensesOnly) {
+                $pt = (int)$session["f_cashbox_id"];
+                if ($pt <= 0) {
+                    $pt = 1;
+                }
+                $openingByType[$pt] = (float)$session["f_amount_open"];
+                $openingTypeName[$pt] = (string)$session["cashbox_name"];
+                if (!empty($session["f_date_open"])) {
+                    $dateStart = date("Y-m-d", strtotime((string)$session["f_date_open"]));
+                }
+            }
+        } elseif (!$otherExpensesOnly) {
+            $sqlStart = "SELECT COALESCE(cb.f_id, 1),
+                    COALESCE(MAX(NULLIF(cb.f_name, '')), MAX(lp.f_value), ''),
                     SUM(op.f_debit) - SUM(op.f_credit)
                 FROM cash_operations op
-                LEFT JOIN l_dictionary lp ON lp.f_dict_id = op.f_payment_type_id
+                LEFT JOIN cash_box cb ON cb.f_id = op.f_cashbox_id
+                LEFT JOIN l_dictionary lp ON lp.f_dict_id = cb.f_id
                     AND lp.f_dict = 'cash_payment_types' AND lp.f_lang = 'hy'
-                LEFT JOIN cash_payment_types cpt ON cpt.f_id = op.f_payment_type_id
                 WHERE $baseWhere AND op.f_datetime < ?
-                GROUP BY COALESCE(op.f_payment_type_id, 1)";
+                GROUP BY COALESCE(cb.f_id, 1)";
             $paramsStart = $baseParams;
             $paramsStart[] = $dateStart . " 00:00:00";
             $typesStart = $baseTypes . "s";
@@ -138,8 +248,21 @@ class Revenue
                 $openingTypeName[$pt] = (string)$startRow[1];
             }
         }
-        if (!$nonCash && !isset($openingByType[1])) {
+        if (!$nonCash && $sessionId <= 0 && !isset($openingByType[1])) {
             $openingByType[1] = 0.0;
+        }
+        if ($sessionId <= 0) {
+            $beforePeriod = date("Y-m-d H:i:s", strtotime($dateStart . " 00:00:00") - 1);
+            foreach (array_keys($openingByType) as $pt) {
+                if (payment_type_is_cash($this->db, (int)$pt)) {
+                    $openingByType[$pt] = cash_ops_drawer_balance($this->db, (int)$pt, $currencyId, $beforePeriod);
+                }
+            }
+        }
+        foreach ($openingByType as $pt => $_) {
+            if (!isset($openingTypeName[$pt]) || $openingTypeName[$pt] === "") {
+                $openingTypeName[$pt] = payment_type_name($this->db, (int)$pt);
+            }
         }
 
         // 2. Список операций
@@ -151,34 +274,36 @@ class Revenue
         op.f_order_id,               -- index 3 (UUID заказа; пусто = прямая кассовая операция)
         op.f_datetime,               -- index 4
         TRIM(CONCAT(u.f_last, ' ', LEFT(u.f_first, 1), '.')) AS operator_name, -- index 5
-        COALESCE(NULLIF(cpt.f_name, ''), lp.f_value) as payment_type,  -- index 6
+        COALESCE(NULLIF(cb.f_name, ''), lp.f_value) as payment_type,  -- index 6
         money_fmt(op.f_debit) as d_f, -- index 7
         money_fmt(op.f_credit) as c_f, -- index 8
         op.f_comment,                -- index 9
         op.f_debit,                  -- index 10 (raw)
         op.f_credit,                 -- index 11 (raw)
-        COALESCE(op.f_payment_type_id, 1) -- index 12
+        COALESCE(cb.f_id, 1) -- index 12
     FROM cash_operations op
     LEFT JOIN cash_box cb ON cb.f_id = op.f_cashbox_id
     LEFT JOIN l_dictionary lot ON lot.f_dict_id = op.f_operation_type AND lot.f_dict = 'cash_operations_types' AND lot.f_lang = 'hy'
     LEFT JOIN s_user u ON u.f_id = op.f_user
-    LEFT JOIN l_dictionary lp ON lp.f_dict_id = op.f_payment_type_id AND lp.f_dict = 'cash_payment_types' AND lp.f_lang = 'hy'
-    LEFT JOIN cash_payment_types cpt ON cpt.f_id = op.f_payment_type_id
-    WHERE $baseWhere AND op.f_datetime BETWEEN ? AND ?
-    ORDER BY op.f_datetime ASC, op.f_id ASC
+    LEFT JOIN l_dictionary lp ON lp.f_dict_id = cb.f_id AND lp.f_dict = 'cash_payment_types' AND lp.f_lang = 'hy'
+    WHERE $baseWhere
     EOD;
-
         $paramsOps = $baseParams;
-        $paramsOps[] = $dateStart . " 00:00:00";
-        $paramsOps[] = $dateEnd . " 23:59:59";
-        $typesOps = $baseTypes . "ss";
+        $typesOps = $baseTypes;
+        if ($sessionId <= 0) {
+            $sqlOps .= " AND op.f_datetime BETWEEN ? AND ? ";
+            $paramsOps[] = $dateStart . " 00:00:00";
+            $paramsOps[] = $dateEnd . " 23:59:59";
+            $typesOps .= "ss";
+        }
+        $sqlOps .= " ORDER BY op.f_datetime ASC, op.f_id ASC";
 
         $dbRows = $this->db->select($sqlOps, $typesOps, $paramsOps)->fetch_all(MYSQLI_NUM);
 
         $rows = [];
         $balanceByType = $openingByType;
 
-        if (!$otherExpensesOnly && !$nonCash) {
+        if (!$otherExpensesOnly && !$multiType) {
             $rows[] = [
                 "",
                 "",
@@ -192,9 +317,18 @@ class Revenue
                 "",
                 number_format((float)($openingByType[1] ?? 0), 2, '.', ' ')
             ];
-        } elseif ($nonCash) {
-            foreach ($openingByType as $pt => $opening) {
-                if (abs($opening) < 0.0001) {
+        } elseif ($multiType) {
+            if ($cashboxId > 0) {
+                $openingTypes = [$cashboxId];
+            } elseif ($scope === "cashbox") {
+                $openingTypes = $this->cashboxVisiblePaymentTypeIds("cashbox");
+            } else {
+                $openingTypes = array_keys($openingByType);
+            }
+            foreach ($openingTypes as $pt) {
+                $pt = (int)$pt;
+                $opening = (float)($openingByType[$pt] ?? 0);
+                if ($scope === "noncash" && abs($opening) < 0.0001) {
                     continue;
                 }
                 $rows[] = [
@@ -205,7 +339,9 @@ class Revenue
                     $dateStart . " 00:00:00",
                     "",
                     Translator::t("OPENING BALANCE"),
-                    $openingTypeName[$pt] ?? "",
+                    !empty($openingTypeName[$pt])
+                        ? $openingTypeName[$pt]
+                        : payment_type_name($this->db, $pt),
                     "",
                     "",
                     number_format($opening, 2, '.', ' ')
@@ -221,6 +357,21 @@ class Revenue
             $comment     = translate_cash_operation_comment((string)$dbRow[9]);
             $debitRaw    = (float)$dbRow[10];
             $creditRaw   = (float)$dbRow[11];
+
+            $opType = (int)$dbRow[2];
+            if (!$otherExpensesOnly && ($opType === CASH_OP_CASH_SHORTAGE || $opType === CASH_OP_CASH_OVERAGE)) {
+                continue;
+            }
+
+            if (is_array($session) && self::isOpenCountSnapshot($session, [
+                "f_order_id" => (string)$dbRow[3],
+                "f_datetime" => (string)$dbRow[4],
+                "f_comment" => (string)$dbRow[9],
+                "f_debit" => $debitRaw,
+                "f_credit" => $creditRaw,
+            ])) {
+                continue;
+            }
 
             if ($otherExpensesOnly) {
                 $expenseAmt = max($creditRaw, $debitRaw);
@@ -274,42 +425,54 @@ class Revenue
                 Translator::t("DateTime"),
                 Translator::t("Operator"),
                 Translator::t("Comment"),
-                Translator::t("Payment type"),
+                Translator::t("Cashbox"),
                 Translator::t("Income"),
                 Translator::t("Outcome"),
                 Translator::t("Balance")
             ],
             "toolbar" => ["reload" => true, "filter" => true, "new" => true],
             "sum" => $otherExpensesOnly ? [9] : [8, 9, 10],
-            "filter" => $this->getFilterConfig()
+            "filter" => $this->getFilterConfig($nonCash ? 3 : 2)
         ];
     }
 
     protected function getShiftClosings($filter, $currencyId)
     {
+        $sessionId = (int)($filter["session_id"] ?? 0);
         $cashboxId = (int)($filter["cashbox"] ?? 0);
         $dateStart = (!empty($filter["date1"])) ? $filter["date1"] : "2000-01-01";
         $dateEnd = (!empty($filter["date2"])) ? $filter["date2"] : date("Y-m-d");
 
         $sql = <<<SQL
-        SELECT cs.f_id, cb.f_name, cs.f_date_open, cs.f_date_close,
+        SELECT cs.f_id, cs.f_state, cb.f_name, cs.f_date_open, cs.f_date_close,
             cs.f_amount_open, cs.f_amount_fact, cs.f_amount_expected, cs.f_amount_difference,
             COALESCE(cs.f_cash_counted, 0) AS f_cash_counted,
             TRIM(CONCAT(COALESCE(u.f_last, ''), ' ', LEFT(COALESCE(u.f_first, ''), 1), '.')) AS closer
         FROM cash_session cs
         INNER JOIN cash_box cb ON cb.f_id = cs.f_cashbox_id
         LEFT JOIN s_user u ON u.f_id = cs.f_user_close
-        WHERE cs.f_state = 2
-          AND CAST(cs.f_date_close AS DATE) BETWEEN ? AND ?
-          AND COALESCE(cb.f_currency_id, 1) = ?
         SQL;
-        $types = "ssi";
-        $values = [$dateStart, $dateEnd, $currencyId];
-        if ($cashboxId > 0) {
-            $sql .= " AND cs.f_cashbox_id = ? ";
-            $types .= "i";
-            $values[] = $cashboxId;
+        if ($sessionId > 0) {
+            $sql .= " WHERE cs.f_id = ? ";
+            $types = "i";
+            $values = [$sessionId];
+        } else {
+            // Closed shifts by close date; currently open shifts always included.
+            $sql .= " WHERE COALESCE(cb.f_currency_id, 1) = ?
+          AND (
+            cs.f_state = 1
+            OR (cs.f_state = 2 AND CAST(cs.f_date_close AS DATE) BETWEEN ? AND ?)
+          ) ";
+            $types = "iss";
+            $values = [$currencyId, $dateStart, $dateEnd];
+            if ($cashboxId > 0) {
+                $sql .= " AND cs.f_cashbox_id = ? ";
+                $types .= "i";
+                $values[] = $cashboxId;
+            }
         }
+        $stationBoxes = $this->stationCashCashboxIds();
+        $sql .= " AND cs.f_cashbox_id IN (" . implode(",", $stationBoxes) . ") ";
         $sql .= " ORDER BY cs.f_date_open ASC, cs.f_id ASC ";
         $sessions = $this->db->select($sql, $types, $values)->fetch_all(MYSQLI_ASSOC);
 
@@ -320,8 +483,10 @@ class Revenue
                 $ids[] = (int)$session["f_id"];
             }
             $in = implode(",", $ids);
+            $stationBoxIn = implode(",", $stationBoxes);
             $opSql = <<<SQL
             SELECT op.f_id, op.f_session_id, op.f_datetime, op.f_operation_type, op.f_affects_float,
+                COALESCE(op.f_order_id, '') AS f_order_id,
                 COALESCE(lot.f_value, '') AS type_name,
                 op.f_comment, op.f_debit, op.f_credit,
                 TRIM(CONCAT(COALESCE(u.f_last, ''), ' ', LEFT(COALESCE(u.f_first, ''), 1), '.')) AS operator_name,
@@ -329,16 +494,17 @@ class Revenue
                 JSON_UNQUOTE(JSON_EXTRACT(sd.f_data, '$.create_date')) AS store_create_date,
                 sd.f_doc_date AS store_doc_date
             FROM cash_operations op
+            LEFT JOIN cash_box cb ON cb.f_id = op.f_cashbox_id
             LEFT JOIN l_dictionary lot ON lot.f_dict_id = op.f_operation_type
                 AND lot.f_dict = 'cash_operations_types' AND lot.f_lang = 'hy'
             LEFT JOIN s_user u ON u.f_id = op.f_user
             LEFT JOIN store_document sd ON sd.f_id = op.f_order_id AND sd.f_doc_type = 1
             LEFT JOIN c_partners p ON p.f_id = sd.f_partner
             WHERE op.f_session_id IN ($in)
-              AND COALESCE(op.f_payment_type_id, 1) <= 1
-              AND NOT (op.f_operation_type IN (
+              AND op.f_cashbox_id IN ($stationBoxIn)
+              AND op.f_operation_type NOT IN (
             SQL;
-            $opSql .= CASH_OP_CASH_SHORTAGE . "," . CASH_OP_CASH_OVERAGE . ") AND COALESCE(op.f_affects_float, 0) = 0)
+            $opSql .= CASH_OP_CASH_SHORTAGE . "," . CASH_OP_CASH_OVERAGE . ")
             ORDER BY op.f_datetime ASC, op.f_id ASC";
             $ops = $this->db->select($opSql)->fetch_all(MYSQLI_ASSOC);
             foreach ($ops as $op) {
@@ -358,9 +524,10 @@ class Revenue
             }
             $first = false;
             $sid = (int)$session["f_id"];
+            $isOpen = (int)($session["f_state"] ?? 0) === 1;
             $cashbox = (string)$session["f_name"];
             $opened = (string)$session["f_date_open"];
-            $closed = (string)$session["f_date_close"];
+            $closed = $isOpen ? Translator::t("Open") : (string)$session["f_date_close"];
             $closer = trim((string)$session["closer"], " .");
             $title = Translator::t("Shift") . " #" . $sid
                 . "  " . Translator::t("Date open") . " " . $opened
@@ -385,6 +552,9 @@ class Revenue
 
             $currentGroup = null;
             foreach ($opsBySession[$sid] ?? [] as $op) {
+                if (self::isOpenCountSnapshot($session, $op)) {
+                    continue;
+                }
                 $groupKey = self::shiftOpGroupKey((int)$op["f_operation_type"]);
                 if ($groupKey !== $currentGroup) {
                     $currentGroup = $groupKey;
@@ -435,7 +605,9 @@ class Revenue
                 ];
             }
 
-            $expected = (float)$session["f_amount_expected"];
+            $expected = $isOpen
+                ? cash_ops_session_expected_cash($this->db, $sid, $opening)
+                : (float)$session["f_amount_expected"];
             $rows[] = [
                 "",
                 $cashbox,
@@ -446,6 +618,20 @@ class Revenue
                 "",
                 money_fmt_php($expected),
             ];
+
+            if ($isOpen) {
+                $rows[] = [
+                    "",
+                    $cashbox,
+                    $closed,
+                    Translator::t("Shift is open"),
+                    "",
+                    "",
+                    "",
+                    "",
+                ];
+                continue;
+            }
 
             $counted = (int)$session["f_cash_counted"] === 1;
             if (!$counted) {
@@ -511,8 +697,95 @@ class Revenue
             ],
             "toolbar" => ["reload" => true, "filter" => true],
             "sum" => [5, 6],
-            "filter" => $this->getFilterConfig(),
+            "filter" => $this->getFilterConfig(4),
         ];
+    }
+
+    /**
+     * Cashboxes chosen on workstations as the cash drawer (f_cashbox_id).
+     * Card, bank and other payment-method cashboxes are not shift drawers.
+     *
+     * @return list<int>
+     */
+    private function stationCashCashboxIds(): array
+    {
+        $ids = [];
+        $rows = $this->db->select("SELECT f_config FROM workstations")->fetch_all(MYSQLI_ASSOC);
+        foreach ($rows as $row) {
+            $cfg = json_decode((string)($row["f_config"] ?? ""), true);
+            if (!is_array($cfg)) {
+                continue;
+            }
+            $id = (int)($cfg["f_cashbox_id"] ?? 0);
+            if ($id > 0) {
+                $ids[$id] = $id;
+            }
+        }
+        if (!$ids) {
+            try {
+                $fallback = $this->db->select(
+                    "SELECT f_id FROM cash_box WHERE COALESCE(f_is_cash, 0) <> 0"
+                )->fetch_all(MYSQLI_ASSOC);
+            } catch (Throwable $e) {
+                $fallback = [];
+            }
+            foreach ($fallback as $r) {
+                $id = (int)$r["f_id"];
+                if ($id > 0) {
+                    $ids[$id] = $id;
+                }
+            }
+        }
+        if (!$ids) {
+            $ids[1] = 1;
+        }
+        return array_values($ids);
+    }
+
+    /**
+     * Cash drawer balance is the counted float, not the raw sum of every cash row.
+     *
+     * @param list<array<int,mixed>> $rows
+     * @return list<array<int,mixed>>
+     */
+    private function applyCashDrawerBalance(array $rows, int $idIndex, int $balanceIndex, int $currencyId): array
+    {
+        foreach ($rows as &$row) {
+            $id = (int)($row[$idIndex] ?? 0);
+            if ($id > 0 && payment_type_is_cash($this->db, $id)) {
+                $row[$balanceIndex] = money_fmt(cash_ops_drawer_balance($this->db, $id, $currencyId));
+            }
+        }
+        unset($row);
+        return $rows;
+    }
+
+    /**
+     * Amount typed at shift open is a count of cash already in the drawer.
+     * It must not show up as a payment line (the drawer count was stored as a cash operation).
+     *
+     * @param array<string,mixed> $session
+     * @param array<string,mixed> $op
+     */
+    private static function isOpenCountSnapshot(array $session, array $op): bool
+    {
+        $comment = (string)($op["f_comment"] ?? "");
+        if (str_contains($comment, "(book ")
+            || str_contains($comment, "Cashbox open ")
+            || str_contains($comment, "Դրամարկղի բացման")) {
+            return true;
+        }
+        if (trim((string)($op["f_order_id"] ?? "")) !== "") {
+            return false;
+        }
+        $openAt = substr(trim((string)($session["f_date_open"] ?? "")), 0, 19);
+        $opAt = substr(trim((string)($op["f_datetime"] ?? "")), 0, 19);
+        if ($openAt === "" || $opAt !== $openAt) {
+            return false;
+        }
+        $typed = round((float)($session["f_amount_open"] ?? 0), 2);
+        $amt = round(max((float)($op["f_debit"] ?? 0), (float)($op["f_credit"] ?? 0)), 2);
+        return $typed >= 0.01 && abs($amt - $typed) < 0.02;
     }
 
     /**
@@ -587,12 +860,44 @@ class Revenue
         return $raw;
     }
 
+    /**
+     * Cash plus payment types marked "show balance in cashbox".
+     *
+     * @return list<int>
+     */
+    private function cashboxVisiblePaymentTypeIds(string $scope = "cashbox"): array
+    {
+        if ($scope === "cash") {
+            return [PAYMENT_TYPE_CASH];
+        }
+        $ids = [PAYMENT_TYPE_CASH];
+        try {
+            if ($this->db->select("SHOW COLUMNS FROM cash_box LIKE 'f_show_in_cashbox'")->num_rows > 0) {
+                $rows = $this->db->select(
+                    "SELECT f_id FROM cash_box WHERE COALESCE(f_show_in_cashbox, 0) <> 0"
+                )->fetch_all(MYSQLI_ASSOC);
+                foreach ($rows as $r) {
+                    $id = (int)$r["f_id"];
+                    if ($id > 0 && cash_ops_balance_type($id) && !in_array($id, $ids, true)) {
+                        $ids[] = $id;
+                    }
+                }
+            }
+        } catch (Throwable $e) {
+        }
+        return $ids;
+    }
+
     private function paymentScopeSql(string $scope): string
     {
         if ($scope === "noncash") {
-            return " AND COALESCE(op.f_payment_type_id, 0) > 1 ";
+            return " AND COALESCE(cb.f_id, 0) > 1 ";
         }
-        return " AND COALESCE(op.f_payment_type_id, 1) <= 1 ";
+        if ($scope === "cashbox") {
+            $ids = array_map("intval", $this->cashboxVisiblePaymentTypeIds("cashbox"));
+            return " AND COALESCE(cb.f_id, 1) IN (" . implode(",", $ids) . ") ";
+        }
+        return " AND COALESCE(cb.f_id, 1) <= 1 ";
     }
 
     protected function getFilterConfig(int $viewMode = 0)
@@ -610,6 +915,9 @@ class Revenue
             ["type" => "keyvalue", "name" => "currency", "label" => Translator::t("Currency"), "default" => 1, "function" => "currency"],
             ["type" => "keyvalue", "name" => "cashbox", "label" => Translator::t("Cashbox"), "function" => "cashbox"]
         ];
+        if (in_array($viewMode, [2, 3, 4], true)) {
+            $config[] = ["type" => "number", "name" => "session_id", "label" => Translator::t("Session id")];
+        }
         if ($viewMode === 5) {
             $config[] = ["type" => "combobox", "name" => "discrepancy_state", "label" => Translator::t("Status"), "default" => 0, "values" => [
                 ["label" => Translator::t("All"), "value" => 0],

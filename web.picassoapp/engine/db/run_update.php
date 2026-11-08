@@ -2,6 +2,13 @@
 # @2025 Kudryashov Vasili 
 # Created 2025-06-07 23:18:15
 # Last modified 2025-12-12 14:13:54
+#
+# Структура файла простая. Не добавлять ничего другого.
+# 1. Вверху — только пересоздание функций из engine/db/sp.
+# 2. Дальше — версии: $v и $sql[$v]. В блоке версии только SQL этой версии.
+# 3. Цикл выполняет версии новее s_app.f_version и на этом файл заканчивается.
+# Не писать после цикла отдельные try, проверки «если колонки нет» и повтор того же SQL.
+# Если версия уже прошла, правку в неё не дописывать отдельным кодом: она выполняется один раз.
 
 define('APP', true);
 
@@ -803,6 +810,158 @@ CREATE TABLE IF NOT EXISTS b_accumulate_ops (
     INDEX idx_accumulate_ops_order (f_order_id)
 );
 
+DROP TEMPORARY TABLE IF EXISTS tmp_nat_groups;
+CREATE TEMPORARY TABLE tmp_nat_groups (
+    f_nationality_id INT NOT NULL,
+    f_group_id INT NOT NULL,
+    f_sort INT NOT NULL,
+    PRIMARY KEY (f_nationality_id, f_group_id)
+);
+INSERT INTO tmp_nat_groups (f_nationality_id, f_group_id, f_sort) VALUES
+(0, 1, 1), (0, 2, 2), (0, 7, 3), (0, 12, 4), (0, 13, 5),
+(1, 7, 1), (1, 8, 2), (1, 6, 3), (1, 11, 4), (1, 12, 5),
+(2, 3, 1), (2, 6, 2), (2, 11, 3), (2, 12, 4), (2, 13, 5),
+(3, 7, 1), (3, 8, 2), (3, 9, 3), (3, 10, 4), (3, 12, 5),
+(4, 4, 1), (4, 7, 2), (4, 10, 3), (4, 11, 4), (4, 12, 5), (4, 13, 6),
+(5, 2, 1), (5, 7, 2), (5, 10, 3), (5, 12, 4), (5, 13, 5),
+(6, 4, 1), (6, 5, 2), (6, 7, 3), (6, 12, 4), (6, 13, 5),
+(7, 4, 1), (7, 5, 2), (7, 7, 3), (7, 12, 4), (7, 13, 5),
+(8, 8, 1), (8, 10, 2), (8, 11, 3), (8, 12, 4), (8, 13, 5),
+(9, 5, 1), (9, 7, 2), (9, 8, 3), (9, 12, 4), (9, 13, 5),
+(10, 5, 1), (10, 7, 2), (10, 8, 3), (10, 12, 4), (10, 13, 5),
+(11, 4, 1), (11, 7, 2), (11, 10, 3), (11, 12, 4), (11, 13, 5),
+(12, 6, 1), (12, 10, 2), (12, 11, 3), (12, 12, 4), (12, 13, 5),
+(13, 1, 1), (13, 4, 2), (13, 5, 3), (13, 7, 4), (13, 8, 5),
+(14, 1, 1), (14, 5, 2), (14, 7, 3), (14, 8, 4), (14, 12, 5);
+INSERT IGNORE INTO ararix_restaurant_groups (f_restaurant_id, f_group_id, f_sort)
+SELECT r.f_id, t.f_group_id, t.f_sort
+FROM ararix_restaurants r
+INNER JOIN tmp_nat_groups t ON t.f_nationality_id = COALESCE(r.f_nationality_id, 0)
+WHERE NOT EXISTS (
+    SELECT 1 FROM ararix_restaurant_groups rg WHERE rg.f_restaurant_id = r.f_id
+);
+DROP TEMPORARY TABLE IF EXISTS tmp_dishes;
+CREATE TEMPORARY TABLE tmp_dishes (
+    f_group_id INT NOT NULL,
+    f_idx INT NOT NULL,
+    f_name VARCHAR(128) NOT NULL,
+    f_price DECIMAL(12,2) NOT NULL,
+    PRIMARY KEY (f_group_id, f_idx)
+);
+INSERT INTO tmp_dishes (f_group_id, f_idx, f_name, f_price) VALUES
+(1, 1, 'Classic Burger', 2200),
+(1, 2, 'Cheese Burger', 2500),
+(1, 3, 'Double Burger', 3200),
+(1, 4, 'Bacon Burger', 2900),
+(1, 5, 'Chicken Burger', 2400),
+(1, 6, 'Veggie Burger', 2300),
+(1, 7, 'Smash Burger', 2700),
+(2, 1, 'Margherita', 2800),
+(2, 2, 'Pepperoni', 3200),
+(2, 3, 'Quattro Formaggi', 3500),
+(2, 4, 'Capricciosa', 3400),
+(2, 5, 'Hawaiian', 3100),
+(2, 6, 'Diavola', 3300),
+(2, 7, 'Funghi', 3000),
+(3, 1, 'Philadelphia Roll', 4200),
+(3, 2, 'California Roll', 3800),
+(3, 3, 'Salmon Nigiri', 2800),
+(3, 4, 'Tuna Roll', 4000),
+(3, 5, 'Dragon Roll', 4800),
+(3, 6, 'Tempura Roll', 3900),
+(3, 7, 'Eel Roll', 4500),
+(4, 1, 'Ribeye Steak', 8900),
+(4, 2, 'Sirloin Steak', 7500),
+(4, 3, 'Filet Mignon', 9800),
+(4, 4, 'T-Bone Steak', 9200),
+(4, 5, 'Pepper Steak', 8200),
+(4, 6, 'BBQ Steak', 8000),
+(4, 7, 'Steak Frites', 7800),
+(5, 1, 'BBQ Ribs', 6500),
+(5, 2, 'Pulled Pork', 4800),
+(5, 3, 'Smoked Brisket', 7200),
+(5, 4, 'BBQ Chicken', 4200),
+(5, 5, 'BBQ Wings', 3500),
+(5, 6, 'BBQ Platter', 8500),
+(5, 7, 'Sausage Grill', 3900),
+(6, 1, 'Grilled Salmon', 6200),
+(6, 2, 'Shrimp Pasta', 5400),
+(6, 3, 'Fish & Chips', 4200),
+(6, 4, 'Seafood Soup', 3800),
+(6, 5, 'Calamari', 4100),
+(6, 6, 'Lobster Roll', 8900),
+(6, 7, 'Mussels Pot', 4700),
+(7, 1, 'Combo Meal', 2900),
+(7, 2, 'Chicken Nuggets', 2200),
+(7, 3, 'Fries Box', 1200),
+(7, 4, 'Hot Dog', 1800),
+(7, 5, 'Chicken Wrap', 2500),
+(7, 6, 'Onion Rings', 1400),
+(7, 7, 'Kids Meal', 2000),
+(8, 1, 'Shawarma', 2000),
+(8, 2, 'Falafel Wrap', 1800),
+(8, 3, 'Street Tacos', 2400),
+(8, 4, 'Bao Bun', 2200),
+(8, 5, 'Corn Dog', 1500),
+(8, 6, 'Loaded Fries', 1900),
+(8, 7, 'Flatbread', 2100),
+(9, 1, 'Buddha Bowl', 3200),
+(9, 2, 'Vegan Burger', 2800),
+(9, 3, 'Tofu Stir Fry', 3000),
+(9, 4, 'Vegan Pasta', 3100),
+(9, 5, 'Chickpea Salad', 2600),
+(9, 6, 'Avocado Toast', 2400),
+(9, 7, 'Vegan Curry', 2900),
+(10, 1, 'Caprese', 2800),
+(10, 2, 'Veggie Pizza', 3000),
+(10, 3, 'Mushroom Risotto', 3500),
+(10, 4, 'Greek Salad', 2500),
+(10, 5, 'Eggplant Bake', 2900),
+(10, 6, 'Cheese Platter', 4200),
+(10, 7, 'Veggie Wrap', 2300),
+(11, 1, 'Quinoa Bowl', 3200),
+(11, 2, 'Grilled Chicken Salad', 3400),
+(11, 3, 'Poke Bowl', 4500),
+(11, 4, 'Detox Smoothie Bowl', 2800),
+(11, 5, 'Turkey Wrap', 2700),
+(11, 6, 'Steamed Fish', 4800),
+(11, 7, 'Green Salad', 2200),
+(12, 1, 'Cheesecake', 2200),
+(12, 2, 'Brownie', 1800),
+(12, 3, 'Napoleon', 2000),
+(12, 4, 'Baklava', 1600),
+(12, 5, 'Tiramisu', 2400),
+(12, 6, 'Fruit Tart', 2100),
+(12, 7, 'Croissant', 1200),
+(13, 1, 'Cappuccino', 1200),
+(13, 2, 'Latte', 1300),
+(13, 3, 'Americano', 900),
+(13, 4, 'Espresso', 700),
+(13, 5, 'Hot Chocolate', 1400),
+(13, 6, 'Iced Coffee', 1500),
+(13, 7, 'Tea Set', 1100);
+INSERT INTO ararix_menu
+    (f_restaurant_id, f_group_id, f_name, f_description, f_price, f_state, f_sort)
+SELECT
+    rg.f_restaurant_id,
+    rg.f_group_id,
+    d.f_name,
+    '',
+    d.f_price + ((rg.f_restaurant_id * 17 + rg.f_group_id * 13 + d.f_idx * 50) % 400),
+    1,
+    d.f_idx
+FROM ararix_restaurant_groups rg
+INNER JOIN tmp_dishes d ON d.f_group_id = rg.f_group_id
+WHERE d.f_idx <= (3 + ((rg.f_restaurant_id + rg.f_group_id) % 5))
+  AND NOT EXISTS (
+      SELECT 1
+      FROM ararix_menu m
+      WHERE m.f_restaurant_id = rg.f_restaurant_id
+        AND m.f_group_id = rg.f_group_id
+  );
+DROP TEMPORARY TABLE IF EXISTS tmp_dishes;
+DROP TEMPORARY TABLE IF EXISTS tmp_nat_groups;
+
 EOD;
 
 $v = 242;
@@ -1077,6 +1236,225 @@ CREATE TABLE IF NOT EXISTS async_job (
 ) ENGINE=InnoDB;
 EOD;
 
+$v = 252;
+$sql[$v] = <<<EOD
+update s_app set f_version = '$v' where lower(f_app)='db';
+CREATE TABLE IF NOT EXISTS c_goods_prop_log (
+    f_id INT PRIMARY KEY AUTO_INCREMENT,
+    f_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    f_user INT NOT NULL DEFAULT 0,
+    f_rolled TINYINT NOT NULL DEFAULT 0,
+    f_rolled_date DATETIME NULL,
+    f_rolled_user INT NULL,
+    f_data JSON NULL,
+    KEY idx_goods_prop_log_date (f_date),
+    KEY idx_goods_prop_log_rolled (f_rolled)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS guest_order_round (
+    f_id CHAR(36) NOT NULL PRIMARY KEY,
+    f_header CHAR(36) NOT NULL,
+    f_table_id INT NOT NULL DEFAULT 0,
+    f_seq INT NOT NULL,
+    f_public_token CHAR(48) NOT NULL,
+    f_appended TINYINT NOT NULL DEFAULT 0,
+    f_created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_guest_round_token (f_public_token),
+    UNIQUE KEY uq_guest_round_header_seq (f_header, f_seq),
+    KEY idx_guest_round_header (f_header),
+    KEY idx_guest_round_table (f_table_id)
+) ENGINE=InnoDB;
+ALTER TABLE guest_order_idempotency ADD COLUMN IF NOT EXISTS f_round_id CHAR(36) NULL;
+ALTER TABLE cash_payment_types ADD COLUMN IF NOT EXISTS f_show_in_cashbox TINYINT NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS o_goods_serial (
+    f_id INT PRIMARY KEY AUTO_INCREMENT,
+    f_header CHAR(36) NOT NULL,
+    f_row CHAR(36) NOT NULL,
+    f_goods INT NOT NULL,
+    f_serial VARCHAR(128) NOT NULL,
+    f_date DATE NULL,
+    f_partner INT NULL,
+    f_returned TINYINT NOT NULL DEFAULT 0,
+    KEY idx_goods_serial_header (f_header),
+    KEY idx_goods_serial_row (f_row),
+    KEY idx_goods_serial_serial (f_serial)
+) ENGINE=InnoDB;
+ALTER TABLE s_settings_values MODIFY COLUMN f_value TEXT NULL;
+ALTER TABLE cash_payment_types ADD COLUMN IF NOT EXISTS f_is_cash TINYINT NOT NULL DEFAULT 0;
+ALTER TABLE cash_box ADD COLUMN IF NOT EXISTS f_payment_type_id INT NOT NULL DEFAULT 1;
+SET sql_safe_updates = 0;
+ALTER TABLE cash_box ADD COLUMN IF NOT EXISTS f_waiter TINYINT NOT NULL DEFAULT 1;
+ALTER TABLE cash_box ADD COLUMN IF NOT EXISTS f_require_partner TINYINT NOT NULL DEFAULT 1;
+ALTER TABLE cash_box ADD COLUMN IF NOT EXISTS f_show_in_cashbox TINYINT NOT NULL DEFAULT 0;
+ALTER TABLE cash_box ADD COLUMN IF NOT EXISTS f_is_cash TINYINT NOT NULL DEFAULT 0;
+UPDATE cash_payment_types p
+LEFT JOIN cash_payment_types marked ON COALESCE(marked.f_is_cash, 0) <> 0
+SET p.f_is_cash = 1
+WHERE p.f_id = 1 AND marked.f_id IS NULL;
+INSERT INTO cash_box (f_name, f_currency_id, f_payment_type_id)
+SELECT COALESCE(NULLIF(TRIM(p.f_name), ''), (
+    SELECT d.f_value FROM l_dictionary d
+    WHERE d.f_dict = 'cash_payment_types' AND d.f_dict_id = p.f_id AND d.f_lang = 'hy'
+    LIMIT 1
+), ''), 1, p.f_id
+FROM cash_payment_types p
+WHERE NOT EXISTS (SELECT 1 FROM cash_box c WHERE c.f_payment_type_id = p.f_id);
+UPDATE cash_operations SET f_affects_float = 1 WHERE f_payment_type_id = 1 AND f_affects_float = 0;
+UPDATE cash_operations op
+INNER JOIN (
+    SELECT f_payment_type_id, MIN(f_id) AS f_id
+    FROM cash_box
+    GROUP BY f_payment_type_id
+) dst ON dst.f_payment_type_id = IFNULL(op.f_payment_type_id, 1)
+LEFT JOIN cash_box src ON src.f_id = op.f_cashbox_id
+SET op.f_cashbox_id = dst.f_id
+WHERE src.f_id IS NULL OR IFNULL(src.f_payment_type_id, 1) <> IFNULL(op.f_payment_type_id, 1);
+ALTER TABLE cash_operations DROP COLUMN IF EXISTS f_payment_type_id;
+UPDATE cash_operations t
+INNER JOIN cash_box c ON c.f_id = t.f_cashbox_id
+INNER JOIN cash_payment_types p ON p.f_id = c.f_payment_type_id
+SET t.f_cashbox_id = c.f_payment_type_id
+WHERE t.f_cashbox_id > 0 AND t.f_cashbox_id <> c.f_payment_type_id;
+UPDATE cash_session t
+INNER JOIN cash_box c ON c.f_id = t.f_cashbox_id
+INNER JOIN cash_payment_types p ON p.f_id = c.f_payment_type_id
+SET t.f_cashbox_id = c.f_payment_type_id
+WHERE t.f_cashbox_id > 0 AND t.f_cashbox_id <> c.f_payment_type_id;
+UPDATE cash_discrepancy t
+INNER JOIN cash_box c ON c.f_id = t.f_cashbox_id
+INNER JOIN cash_payment_types p ON p.f_id = c.f_payment_type_id
+SET t.f_cashbox_id = c.f_payment_type_id
+WHERE t.f_cashbox_id > 0 AND t.f_cashbox_id <> c.f_payment_type_id;
+UPDATE s_salary_payment_doc t
+INNER JOIN cash_box c ON c.f_id = t.f_cashbox_id
+INNER JOIN cash_payment_types p ON p.f_id = c.f_payment_type_id
+SET t.f_cashbox_id = c.f_payment_type_id
+WHERE t.f_cashbox_id > 0 AND t.f_cashbox_id <> c.f_payment_type_id;
+UPDATE o_header t
+INNER JOIN cash_box c ON c.f_id = t.f_cashbox_id
+INNER JOIN cash_payment_types p ON p.f_id = c.f_payment_type_id
+SET t.f_cashbox_id = c.f_payment_type_id
+WHERE t.f_cashbox_id > 0 AND t.f_cashbox_id <> c.f_payment_type_id;
+UPDATE s_salary_payment_doc SET f_payment_type_id = f_cashbox_id WHERE f_cashbox_id > 0;
+UPDATE workstations w
+INNER JOIN cash_box c ON c.f_id = CAST(JSON_UNQUOTE(JSON_EXTRACT(w.f_config, '$.f_cashbox_id')) AS UNSIGNED)
+INNER JOIN cash_payment_types p ON p.f_id = c.f_payment_type_id
+SET w.f_config = JSON_SET(w.f_config, '$.f_cashbox_id', c.f_payment_type_id)
+WHERE JSON_VALID(w.f_config)
+  AND CAST(JSON_UNQUOTE(JSON_EXTRACT(w.f_config, '$.f_cashbox_id')) AS UNSIGNED) > 0
+  AND CAST(JSON_UNQUOTE(JSON_EXTRACT(w.f_config, '$.f_cashbox_id')) AS UNSIGNED) <> c.f_payment_type_id;
+UPDATE o_header h
+INNER JOIN cash_box c ON c.f_id = CAST(JSON_UNQUOTE(JSON_EXTRACT(h.f_data, '$.f_cashbox_id')) AS UNSIGNED)
+INNER JOIN cash_payment_types p ON p.f_id = c.f_payment_type_id
+SET h.f_data = JSON_SET(h.f_data, '$.f_cashbox_id', c.f_payment_type_id)
+WHERE JSON_VALID(h.f_data)
+  AND CAST(JSON_UNQUOTE(JSON_EXTRACT(h.f_data, '$.f_cashbox_id')) AS UNSIGNED) > 0
+  AND CAST(JSON_UNQUOTE(JSON_EXTRACT(h.f_data, '$.f_cashbox_id')) AS UNSIGNED) <> c.f_payment_type_id;
+UPDATE store_document d
+INNER JOIN cash_box c ON c.f_id = CAST(JSON_UNQUOTE(JSON_EXTRACT(d.f_data, '$.cashbox_id')) AS UNSIGNED)
+INNER JOIN cash_payment_types p ON p.f_id = c.f_payment_type_id
+SET d.f_data = JSON_SET(d.f_data, '$.cashbox_id', c.f_payment_type_id)
+WHERE JSON_VALID(d.f_data)
+  AND CAST(JSON_UNQUOTE(JSON_EXTRACT(d.f_data, '$.cashbox_id')) AS UNSIGNED) > 0
+  AND CAST(JSON_UNQUOTE(JSON_EXTRACT(d.f_data, '$.cashbox_id')) AS UNSIGNED) <> c.f_payment_type_id;
+UPDATE cash_session s
+INNER JOIN (
+    SELECT f_cashbox_id, MAX(f_id) AS keep_id
+    FROM cash_session
+    WHERE f_state = 1
+    GROUP BY f_cashbox_id
+    HAVING COUNT(*) > 1
+) k ON k.f_cashbox_id = s.f_cashbox_id AND s.f_id <> k.keep_id
+SET s.f_state = 2, s.f_date_close = IFNULL(s.f_date_close, NOW())
+WHERE s.f_state = 1;
+DROP TEMPORARY TABLE IF EXISTS tmp_cash_method;
+CREATE TEMPORARY TABLE tmp_cash_method AS
+SELECT p.f_id,
+       COALESCE(NULLIF(TRIM(p.f_name), ''), (
+           SELECT d.f_value FROM l_dictionary d
+           WHERE d.f_dict = 'cash_payment_types' AND d.f_dict_id = p.f_id AND d.f_lang = 'hy'
+           LIMIT 1
+       )) AS f_name,
+       COALESCE(p.f_waiter, 1) AS f_waiter,
+       COALESCE(p.f_require_partner, 1) AS f_require_partner,
+       COALESCE(p.f_show_in_cashbox, 0) AS f_show_in_cashbox,
+       COALESCE(p.f_is_cash, 0) AS f_is_cash,
+       COALESCE((
+           SELECT c.f_currency_id FROM cash_box c
+           WHERE c.f_payment_type_id = p.f_id
+           ORDER BY c.f_id
+           LIMIT 1
+       ), 1) AS f_currency_id
+FROM cash_payment_types p;
+DELETE FROM cash_box WHERE EXISTS (SELECT 1 FROM cash_payment_types);
+INSERT INTO cash_box (f_id, f_name, f_currency_id, f_payment_type_id, f_waiter, f_require_partner, f_show_in_cashbox, f_is_cash)
+SELECT f_id, COALESCE(f_name, ''), f_currency_id, f_id, f_waiter, f_require_partner,
+       IF(f_id = 1, 1, f_show_in_cashbox),
+       IF(f_id = 1, 1, f_is_cash)
+FROM tmp_cash_method;
+DROP TEMPORARY TABLE IF EXISTS tmp_cash_method;
+ALTER TABLE cash_box DROP COLUMN IF EXISTS f_payment_type_id;
+INSERT IGNORE INTO cash_box (f_id, f_name, f_currency_id, f_waiter, f_require_partner, f_show_in_cashbox, f_is_cash) VALUES
+    (1, 'Կանխիկ', 1, 1, 1, 1, 1),
+    (2, 'Քարտ', 1, 1, 1, 0, 0),
+    (3, 'Փոխանցում', 1, 1, 1, 0, 0),
+    (4, 'Իդրամ', 1, 1, 1, 0, 0),
+    (5, '', 1, 1, 1, 0, 0),
+    (6, '', 1, 1, 1, 0, 0),
+    (7, 'ԹելՍել', 1, 1, 1, 0, 0),
+    (8, '', 1, 1, 1, 0, 0),
+    (9, '', 1, 1, 1, 0, 0),
+    (10, 'Փոխանցում 2', 1, 1, 1, 0, 0),
+    (11, 'Փոխանցում 3', 1, 1, 1, 0, 0);
+UPDATE cash_box SET f_is_cash = 1, f_show_in_cashbox = 1 WHERE f_id = 1;
+UPDATE cash_box c
+INNER JOIN l_dictionary d ON d.f_dict = 'cash_payment_types' AND d.f_dict_id = c.f_id AND d.f_lang = 'hy'
+SET c.f_name = d.f_value
+WHERE TRIM(COALESCE(c.f_name, '')) = '';
+ALTER TABLE cash_box AUTO_INCREMENT = 12;
+DROP TABLE IF EXISTS cash_payment_types;
+UPDATE cash_operations op
+INNER JOIN store_document sd ON sd.f_id = op.f_order_id AND sd.f_doc_type = 1
+SET op.f_datetime = TIMESTAMP(
+        DATE(op.f_datetime),
+        TIME(COALESCE(
+            STR_TO_DATE(JSON_UNQUOTE(JSON_EXTRACT(sd.f_data, '$.create_date')), '%d/%m/%Y %H:%i:%s'),
+            STR_TO_DATE(JSON_UNQUOTE(JSON_EXTRACT(sd.f_data, '$.create_date')), '%Y-%m-%d %H:%i:%s'),
+            op.f_datetime
+        ))
+    )
+WHERE op.f_operation_type = 3
+  AND TIME(op.f_datetime) = '00:00:00'
+  AND JSON_EXTRACT(sd.f_data, '$.create_date') IS NOT NULL
+  AND JSON_UNQUOTE(JSON_EXTRACT(sd.f_data, '$.create_date')) <> '';
+CREATE TABLE IF NOT EXISTS guest_table_signal (
+    f_id CHAR(36) NOT NULL PRIMARY KEY,
+    f_table_id INT NOT NULL,
+    f_header CHAR(36) NOT NULL DEFAULT '',
+    f_kind VARCHAR(16) NOT NULL,
+    f_state TINYINT NOT NULL DEFAULT 1,
+    f_created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    f_closed DATETIME NULL,
+    KEY idx_guest_signal_open (f_table_id, f_state, f_kind)
+) ENGINE=InnoDB;
+EOD;
+
+$v = 253;
+$sql[$v] = <<<EOD
+update s_app set f_version = '$v' where lower(f_app)='db';
+ALTER TABLE cash_box ADD COLUMN IF NOT EXISTS f_fiscal_tender TINYINT NOT NULL DEFAULT 0;
+UPDATE cash_box SET f_fiscal_tender = 1 WHERE f_id = 1;
+UPDATE cash_box SET f_fiscal_tender = 2 WHERE f_id = 2;
+UPDATE cash_box SET f_fiscal_tender = 4 WHERE f_id = 4;
+UPDATE cash_box SET f_fiscal_tender = 7 WHERE f_id = 7;
+UPDATE cash_box SET f_fiscal_tender = 9 WHERE f_id = 9;
+ALTER TABLE cash_box ADD COLUMN IF NOT EXISTS f_queue INT NOT NULL DEFAULT 0;
+EOD;
+
+$v = 254;
+$sql[$v] = <<<EOD
+update s_app set f_version = '$v' where lower(f_app)='db';
+EOD;
+
 $update_verision = intval(stmtall("select * from s_app where lower(f_app)='db'")->fetch_assoc()["f_version"]);
 for ($i = $update_verision + 1; $i <= $v; $i++) {
     if (isset($sql[$i])) {
@@ -1092,345 +1470,6 @@ for ($i = $update_verision + 1; $i <= $v; $i++) {
     } else {
         $skippedFiles[] = "Update version $i skipped, no SQL found.<br>";
     }
-}
-
-// Idempotent menu seed (safe if v241 already applied earlier).
-$seedFile = __DIR__ . '/seed_ararix_menu.sql';
-if (is_file($seedFile)) {
-    $seedSql = file_get_contents($seedFile);
-    foreach (explode(';', $seedSql) as $sss) {
-        $sss = preg_replace('/^\s*--.*$/m', '', $sss);
-        $sss = trim($sss);
-        if ($sss === '') {
-            continue;
-        }
-        try {
-            stmtall($sss);
-        } catch (Exception $e) {
-            $errorFiles[] = "Error in seed_ararix_menu.sql: " . $e->getMessage() . "<br>";
-        }
-    }
-    $executedFiles[] = "seed_ararix_menu.sql checked.<br>";
-}
-
-// Loyalty ops journals (v231) — ensure on DBs that skipped/partially applied that version.
-$loyaltyOpsDdl = [
-    <<<SQL
-CREATE TABLE IF NOT EXISTS b_discount_ops (
-    f_id CHAR(36) PRIMARY KEY COLLATE latin1_general_ci,
-    f_order_id CHAR(36) COLLATE latin1_general_ci,
-    f_card_id INT NULL,
-    f_partner_id INT NULL,
-    f_type INT,
-    f_factor FLOAT,
-    f_amount DECIMAL(14,2),
-    f_date DATETIME DEFAULT CURRENT_TIMESTAMP,
-    f_comment VARCHAR(255),
-    INDEX idx_discount_ops_order (f_order_id),
-    INDEX idx_discount_ops_card (f_card_id)
-)
-SQL,
-    <<<SQL
-CREATE TABLE IF NOT EXISTS b_gift_card_ops (
-    f_id CHAR(36) PRIMARY KEY COLLATE latin1_general_ci,
-    f_card_id INT,
-    f_order_id CHAR(36) COLLATE latin1_general_ci NULL,
-    f_amount DECIMAL(14,2),
-    f_op_type VARCHAR(16),
-    f_date DATETIME DEFAULT CURRENT_TIMESTAMP,
-    f_comment VARCHAR(255),
-    INDEX idx_gift_card_ops_card (f_card_id),
-    INDEX idx_gift_card_ops_order (f_order_id)
-)
-SQL,
-    <<<SQL
-CREATE TABLE IF NOT EXISTS b_accumulate_ops (
-    f_id CHAR(36) PRIMARY KEY COLLATE latin1_general_ci,
-    f_card_id INT,
-    f_order_id CHAR(36) COLLATE latin1_general_ci NULL,
-    f_amount DECIMAL(14,2),
-    f_op_type VARCHAR(16),
-    f_percent FLOAT,
-    f_date DATETIME DEFAULT CURRENT_TIMESTAMP,
-    f_comment VARCHAR(255),
-    INDEX idx_accumulate_ops_card (f_card_id),
-    INDEX idx_accumulate_ops_order (f_order_id)
-)
-SQL,
-];
-foreach ($loyaltyOpsDdl as $ddl) {
-    try {
-        stmtall($ddl);
-    } catch (Exception $e) {
-        $errorFiles[] = "Error ensuring loyalty ops table: " . $e->getMessage() . "<br>";
-    }
-}
-$executedFiles[] = "loyalty ops tables checked.<br>";
-
-// e-Mark policy C (v244): unique spent marks — ensure on DBs that skipped the index (empty-string clash).
-try {
-    stmtall("UPDATE o_goods SET f_emarks = NULL WHERE f_emarks IS NOT NULL AND TRIM(f_emarks) = ''");
-    stmtall("CREATE UNIQUE INDEX IF NOT EXISTS uq_o_goods_emarks ON o_goods (f_emarks)");
-    $executedFiles[] = "uq_o_goods_emarks checked.<br>";
-} catch (Exception $e) {
-    $errorFiles[] = "Error ensuring uq_o_goods_emarks: " . $e->getMessage() . "<br>";
-}
-
-// Ararix client addresses (v244) — ensure if version already applied before this DDL landed.
-try {
-    stmtall(<<<SQL
-CREATE TABLE IF NOT EXISTS ararix_clients (
-    f_id INT PRIMARY KEY AUTO_INCREMENT,
-    f_country_code VARCHAR(8) NOT NULL DEFAULT '+374',
-    f_phone VARCHAR(32) NOT NULL,
-    f_name VARCHAR(128) NULL,
-    f_email VARCHAR(128) NULL,
-    f_password_hash VARCHAR(255) NULL,
-    f_locale VARCHAR(8) NOT NULL DEFAULT 'en',
-    f_status INT NOT NULL DEFAULT 1,
-    f_avatar_url VARCHAR(255) NULL,
-    f_created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    f_updated DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    UNIQUE KEY uq_ararix_clients_phone (f_country_code, f_phone)
-) ENGINE=InnoDB
-SQL);
-    stmtall(<<<SQL
-CREATE TABLE IF NOT EXISTS ararix_client_addresses (
-    f_id INT PRIMARY KEY AUTO_INCREMENT,
-    f_client_id INT NOT NULL,
-    f_label VARCHAR(128) NOT NULL DEFAULT '',
-    f_street VARCHAR(255) NOT NULL DEFAULT '',
-    f_lat DOUBLE NOT NULL,
-    f_lng DOUBLE NOT NULL,
-    f_entrance_lat DOUBLE NULL,
-    f_entrance_lng DOUBLE NULL,
-    f_building_type VARCHAR(32) NOT NULL DEFAULT 'house',
-    f_floor VARCHAR(32) NULL,
-    f_door VARCHAR(32) NULL,
-    f_comment VARCHAR(512) NULL,
-    f_is_active TINYINT NOT NULL DEFAULT 0,
-    f_created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    f_updated DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    KEY idx_ararix_addr_client (f_client_id),
-    KEY idx_ararix_addr_active (f_client_id, f_is_active)
-) ENGINE=InnoDB
-SQL);
-    $executedFiles[] = "ararix_client_addresses checked.<br>";
-} catch (Exception $e) {
-    $errorFiles[] = "Error ensuring ararix_client_addresses: " . $e->getMessage() . "<br>";
-}
-
-try {
-    stmtall("ALTER TABLE fiscal_machine ADD COLUMN IF NOT EXISTS f_idram_ext_pos INT NOT NULL DEFAULT 0");
-    $executedFiles[] = "fiscal_machine.f_idram_ext_pos checked.<br>";
-} catch (Exception $e) {
-    $errorFiles[] = "Error ensuring fiscal_machine.f_idram_ext_pos: " . $e->getMessage() . "<br>";
-}
-
-try {
-    stmtall("ALTER TABLE fiscal_machine ADD COLUMN IF NOT EXISTS f_simple_fiscal TINYINT NOT NULL DEFAULT 0");
-    $executedFiles[] = "fiscal_machine.f_simple_fiscal checked.<br>";
-} catch (Exception $e) {
-    $errorFiles[] = "Error ensuring fiscal_machine.f_simple_fiscal: " . $e->getMessage() . "<br>";
-}
-
-try {
-    stmtall("ALTER TABLE fiscal_machine ADD COLUMN IF NOT EXISTS f_auto_fiscal TINYINT NOT NULL DEFAULT 0");
-    $executedFiles[] = "fiscal_machine.f_auto_fiscal checked.<br>";
-} catch (Exception $e) {
-    $errorFiles[] = "Error ensuring fiscal_machine.f_auto_fiscal: " . $e->getMessage() . "<br>";
-}
-
-try {
-    stmtall("ALTER TABLE cash_session ADD COLUMN IF NOT EXISTS f_cash_counted TINYINT NOT NULL DEFAULT 0");
-    stmtall("UPDATE cash_session cs
-        SET f_cash_counted = 1
-        WHERE f_state = 2
-          AND f_cash_counted = 0
-          AND (
-            ABS(COALESCE(cs.f_amount_difference, 0)) > 0.009
-            OR EXISTS (
-              SELECT 1 FROM cash_operations op
-              WHERE op.f_session_id = cs.f_id
-                AND op.f_operation_type IN (8, 9)
-            )
-          )");
-    $executedFiles[] = "cash_session.f_cash_counted checked.<br>";
-} catch (Exception $e) {
-    $errorFiles[] = "Error ensuring cash_session.f_cash_counted: " . $e->getMessage() . "<br>";
-}
-
-try {
-    stmtall("ALTER TABLE s_salary ADD COLUMN IF NOT EXISTS f_fine DECIMAL(14,2) NOT NULL DEFAULT 0 AFTER f_bonus");
-    stmtall("ALTER TABLE cash_session ADD COLUMN IF NOT EXISTS f_open_counted TINYINT NOT NULL DEFAULT 0");
-    $executedFiles[] = "s_salary.f_fine, cash_session.f_open_counted checked.<br>";
-} catch (Exception $e) {
-    $errorFiles[] = "Error ensuring s_salary.f_fine: " . $e->getMessage() . "<br>";
-}
-
-try {
-    stmtall("INSERT INTO cash_operations_types (f_id, f_comment) VALUES (13, 'Cash Collection')
-        ON DUPLICATE KEY UPDATE f_comment = VALUES(f_comment)");
-    stmtall("INSERT INTO l_dictionary (f_dict, f_dict_id, f_lang, f_value) VALUES
-        ('cash_operations_types', 13, 'hy', 'Ինկասացիա'),
-        ('cash_operations_types', 13, 'ru', 'Инкассация')
-        ON DUPLICATE KEY UPDATE f_value = VALUES(f_value)");
-    $executedFiles[] = "cash_operations_types 13 (Cash Collection) checked.<br>";
-    stmtall("ALTER TABLE cash_payment_types ADD COLUMN IF NOT EXISTS f_name VARCHAR(64) NULL");
-    if (stmtall("SHOW COLUMNS FROM cash_payment_types LIKE 'f_waiter'")->num_rows == 0) {
-        stmtall("ALTER TABLE cash_payment_types ADD COLUMN f_waiter TINYINT NOT NULL DEFAULT 1");
-    }
-    if (stmtall("SHOW COLUMNS FROM cash_payment_types LIKE 'f_require_partner'")->num_rows == 0) {
-        stmtall("ALTER TABLE cash_payment_types ADD COLUMN f_require_partner TINYINT NOT NULL DEFAULT 1");
-    }
-    stmtall("INSERT IGNORE INTO cash_payment_types (f_id, f_waiter) VALUES
-        (1,1),(2,1),(3,1),(4,1),(5,1),(6,1),(7,1),(8,1),(9,1),(10,1),(11,1)");
-    stmtall("INSERT INTO l_dictionary (f_dict, f_dict_id, f_lang, f_value) VALUES
-        ('cash_payment_types', 10, 'hy', 'Փոխանցում 2'),
-        ('cash_payment_types', 11, 'hy', 'Փոխանցում 3'),
-        ('cash_payment_types', 10, 'ru', 'Перевод 2'),
-        ('cash_payment_types', 11, 'ru', 'Перевод 3')
-        ON DUPLICATE KEY UPDATE f_value = VALUES(f_value)");
-    $executedFiles[] = "cash_payment_types f_name/f_waiter, Bank 2/3 checked.<br>";
-} catch (Exception $e) {
-    $errorFiles[] = "Error ensuring cash operation type 13: " . $e->getMessage() . "<br>";
-}
-
-try {
-    stmtall(<<<SQL
-CREATE TABLE IF NOT EXISTS cash_discrepancy (
-    f_id INT PRIMARY KEY AUTO_INCREMENT,
-    f_date DATETIME NOT NULL,
-    f_type TINYINT NOT NULL,
-    f_stage TINYINT NOT NULL,
-    f_amount DECIMAL(14,2) NOT NULL DEFAULT 0,
-    f_currency_id INT NOT NULL DEFAULT 1,
-    f_cashbox_id INT NOT NULL DEFAULT 0,
-    f_session_id INT NOT NULL DEFAULT 0,
-    f_user INT NULL,
-    f_user_counted INT NULL,
-    f_resolved TINYINT NOT NULL DEFAULT 0,
-    f_resolved_user INT NULL,
-    f_resolved_date DATETIME NULL,
-    f_comment VARCHAR(1024) NULL,
-    KEY idx_cash_discrepancy_date (f_date),
-    KEY idx_cash_discrepancy_resolved (f_resolved)
-) ENGINE=InnoDB
-SQL);
-    stmtall(<<<SQL
-CREATE TABLE IF NOT EXISTS s_salary_payment_doc (
-    f_date DATE NOT NULL PRIMARY KEY,
-    f_uuid CHAR(36) NOT NULL,
-    f_cashbox_id INT NOT NULL DEFAULT 0,
-    f_payment_type_id INT NOT NULL DEFAULT 1,
-    f_currency_id INT NOT NULL DEFAULT 1,
-    f_user INT NULL,
-    f_updated DATETIME NULL
-) ENGINE=InnoDB
-SQL);
-    $executedFiles[] = "cash_discrepancy, s_salary_payment_doc checked.<br>";
-} catch (Exception $e) {
-    $errorFiles[] = "Error ensuring cash_discrepancy: " . $e->getMessage() . "<br>";
-}
-
-try {
-    if (stmtall("SHOW COLUMNS FROM c_goods LIKE 'f_store_doc'")->num_rows == 0) {
-        stmtall("ALTER TABLE c_goods ADD COLUMN f_store_doc TINYINT NOT NULL DEFAULT 1");
-        stmtall("UPDATE c_goods SET f_store_doc = IF(COALESCE(f_type, 0) = 1, 1, 0)");
-    }
-    $executedFiles[] = "c_goods.f_store_doc checked.<br>";
-} catch (Exception $e) {
-    $errorFiles[] = "Error ensuring c_goods.f_store_doc: " . $e->getMessage() . "<br>";
-}
-
-try {
-    stmtall("ALTER TABLE cash_operations ADD COLUMN IF NOT EXISTS f_affects_float TINYINT NOT NULL DEFAULT 0");
-    stmtall("UPDATE cash_operations SET f_affects_float = 1 WHERE f_payment_type_id = 1 AND f_affects_float = 0");
-    $executedFiles[] = "cash_operations.f_affects_float checked.<br>";
-} catch (Exception $e) {
-    $errorFiles[] = "Error ensuring cash_operations.f_affects_float: " . $e->getMessage() . "<br>";
-}
-
-try {
-    stmtall("ALTER TABLE o_header ADD COLUMN IF NOT EXISTS f_public_token CHAR(48) NULL");
-    stmtall("CREATE UNIQUE INDEX IF NOT EXISTS uq_o_header_public_token ON o_header (f_public_token)");
-    $executedFiles[] = "o_header.f_public_token checked.<br>";
-} catch (Exception $e) {
-    $errorFiles[] = "Error ensuring o_header.f_public_token: " . $e->getMessage() . "<br>";
-}
-
-try {
-    // Purchase cash ops were saved with date-only doc_date → 00:00:00. Restore time from store create_date.
-    stmtall(<<<SQL
-UPDATE cash_operations op
-INNER JOIN store_document sd ON sd.f_id = op.f_order_id AND sd.f_doc_type = 1
-SET op.f_datetime = TIMESTAMP(
-        DATE(op.f_datetime),
-        TIME(COALESCE(
-            STR_TO_DATE(JSON_UNQUOTE(JSON_EXTRACT(sd.f_data, '$.create_date')), '%d/%m/%Y %H:%i:%s'),
-            STR_TO_DATE(JSON_UNQUOTE(JSON_EXTRACT(sd.f_data, '$.create_date')), '%Y-%m-%d %H:%i:%s'),
-            op.f_datetime
-        ))
-    )
-WHERE op.f_operation_type = 3
-  AND TIME(op.f_datetime) = '00:00:00'
-  AND JSON_EXTRACT(sd.f_data, '$.create_date') IS NOT NULL
-  AND JSON_UNQUOTE(JSON_EXTRACT(sd.f_data, '$.create_date')) <> ''
-SQL);
-    $executedFiles[] = "cash_operations purchase times from store create_date checked.<br>";
-} catch (Exception $e) {
-    $errorFiles[] = "Error fixing purchase cash_operations times: " . $e->getMessage() . "<br>";
-}
-
-try {
-    if (stmtall("SHOW COLUMNS FROM h_halls LIKE 'f_receipt_footer'")->num_rows == 0) {
-        stmtall("ALTER TABLE h_halls ADD COLUMN f_receipt_footer TEXT NULL");
-        $executedFiles[] = "h_halls.f_receipt_footer added.<br>";
-    } else {
-        $executedFiles[] = "h_halls.f_receipt_footer checked.<br>";
-    }
-} catch (Exception $e) {
-    $errorFiles[] = "Error ensuring h_halls.f_receipt_footer: " . $e->getMessage() . "<br>";
-}
-
-try {
-    stmtall(<<<SQL
-CREATE TABLE IF NOT EXISTS external_api_key (
-    f_id INT PRIMARY KEY AUTO_INCREMENT,
-    f_partner VARCHAR(64) NOT NULL,
-    f_token_hash CHAR(64) NOT NULL,
-    f_enabled TINYINT NOT NULL DEFAULT 1,
-    f_created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY uq_external_api_partner (f_partner)
-) ENGINE=InnoDB
-SQL);
-    stmtall(<<<SQL
-CREATE TABLE IF NOT EXISTS order_tracking_poll (
-    f_token CHAR(48) NOT NULL PRIMARY KEY,
-    f_last_poll DATETIME NOT NULL
-) ENGINE=InnoDB
-SQL);
-    stmtall("ALTER TABLE external_api_key ADD COLUMN IF NOT EXISTS f_token VARCHAR(64) NULL");
-    stmtall("ALTER TABLE external_api_key ADD COLUMN IF NOT EXISTS f_table_id INT NOT NULL DEFAULT 0");
-    try {
-        stmtall("ALTER TABLE external_api_key DROP INDEX uq_external_api_partner");
-    } catch (Exception $eDrop) {
-        // index may already be gone
-    }
-    stmtall("CREATE UNIQUE INDEX IF NOT EXISTS uq_external_api_partner_table ON external_api_key (f_partner, f_table_id)");
-    stmtall(<<<SQL
-CREATE TABLE IF NOT EXISTS guest_order_idempotency (
-    f_key_hash CHAR(64) NOT NULL PRIMARY KEY,
-    f_order_id CHAR(36) NOT NULL,
-    f_table_id INT NOT NULL DEFAULT 0,
-    f_api_key_id INT NULL,
-    f_created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    KEY idx_guest_idem_order (f_order_id)
-) ENGINE=InnoDB
-SQL);
-    $executedFiles[] = "order tracking tables checked.<br>";
-} catch (Exception $e) {
-    $errorFiles[] = "Error ensuring order tracking tables: " . $e->getMessage() . "<br>";
 }
 
 echo json_encode([

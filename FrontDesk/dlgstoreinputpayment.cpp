@@ -1,18 +1,53 @@
 #include "dlgstoreinputpayment.h"
 #include "ui_dlgstoreinputpayment.h"
-#include "c5codenameselectorfunctions.h"
+#include "c5database.h"
 #include "c5message.h"
 #include "dict_payment_type.h"
 #include "paymenttypenames.h"
 #include <QCheckBox>
 #include <QCoreApplication>
 #include <QDialogButtonBox>
-#include <QListWidgetItem>
+#include <QHash>
 #include <QSettings>
-#include <QSet>
 
 namespace {
 
+QHash<int, QPair<int, QString>> methodCashboxes()
+{
+    QHash<int, QPair<int, QString>> out;
+    C5Database db;
+    if (!db.exec(QStringLiteral(
+            "select c.f_id as f_payment_type_id, c.f_id, c.f_name from cash_box c"))) {
+        return out;
+    }
+    while (db.nextRow()) {
+        const int paymentTypeId = db.getInt(QStringLiteral("f_payment_type_id"));
+        const int cashboxId = db.getInt(QStringLiteral("f_id"));
+        if (paymentTypeId > 0 && cashboxId > 0) {
+            out.insert(paymentTypeId, {cashboxId, db.getString(QStringLiteral("f_name"))});
+        }
+    }
+    return out;
+}
+
+bool resolveMethodCashbox(const QHash<int, QPair<int, QString>> &cashboxes, int paymentTypeId,
+                          int fallbackId, const QString &fallbackName, int &cashboxId, QString &cashboxName)
+{
+    const auto it = cashboxes.constFind(paymentTypeId);
+    if (it != cashboxes.cend() && it->first > 0) {
+        cashboxId = it->first;
+        cashboxName = it->second;
+        return true;
+    }
+    if (fallbackId > 0) {
+        cashboxId = fallbackId;
+        cashboxName = fallbackName;
+        return true;
+    }
+    cashboxId = 0;
+    cashboxName.clear();
+    return false;
+}
 QString paymentTypeTitle(int pt)
 {
     return PaymentTypeNames::title(pt);
@@ -29,9 +64,6 @@ QString StorePaymentPreset::label() const
 {
     if (isUnpaid()) {
         return QCoreApplication::translate("C5StoreInput", "Unpaid");
-    }
-    if (paymentTypeId == PAYMENT_TYPE_CASH) {
-        return cashboxName.isEmpty() ? paymentTypeTitle(PAYMENT_TYPE_CASH) : cashboxName;
     }
     return paymentTypeTitle(paymentTypeId);
 }
@@ -105,64 +137,43 @@ void StorePaymentOptions::save() const
 QVector<StorePaymentPreset> StorePaymentOptions::buildPresets(const QVector<QPair<int, QString>> &cashboxes) const
 {
     QVector<StorePaymentPreset> out;
-    // Currency is chosen elsewhere later; keep AMD as backend default for now.
     constexpr int curId = 1;
-
-    QSet<int> allowed;
-    if (!cashboxesConfigured) {
-        for (const auto &cb : cashboxes) {
-            if (cb.first > 0) {
-                allowed.insert(cb.first);
-            }
-        }
-    } else {
-        for (int id : enabledCashboxIds) {
-            if (id > 0) {
-                allowed.insert(id);
-            }
-        }
-    }
-
+    const bool cashOn = !cashboxesConfigured || !enabledCashboxIds.isEmpty();
+    int cashFallbackId = enabledCashboxIds.isEmpty() ? 0 : enabledCashboxIds.first();
+    QString cashFallbackName;
     for (const auto &cb : cashboxes) {
-        if (cb.first <= 0 || !allowed.contains(cb.first)) {
-            continue;
+        if (cb.first == cashFallbackId) {
+            cashFallbackName = cb.second;
         }
-        StorePaymentPreset p;
-        p.cashboxId = cb.first;
-        p.cashboxName = cb.second;
-        p.paymentTypeId = PAYMENT_TYPE_CASH;
-        p.paymentTypeName = paymentTypeTitle(PAYMENT_TYPE_CASH);
-        p.currencyId = curId;
-        out.append(p);
-    }
-    if (cardEnabled && cardCashboxId > 0) {
-        StorePaymentPreset p;
-        p.cashboxId = cardCashboxId;
-        p.cashboxName = cardCashboxName;
-        p.paymentTypeId = PAYMENT_TYPE_CARD;
-        p.paymentTypeName = paymentTypeTitle(PAYMENT_TYPE_CARD);
-        p.currencyId = curId;
-        out.append(p);
     }
     const struct {
         bool enabled;
-        int cashboxId;
-        const QString &cashboxName;
         int paymentTypeId;
-    } banks[] = {
-        {bankEnabled, bankCashboxId, bankCashboxName, PAYMENT_TYPE_BANK},
-        {bank2Enabled, bank2CashboxId, bank2CashboxName, PAYMENT_TYPE_BANK2},
-        {bank3Enabled, bank3CashboxId, bank3CashboxName, PAYMENT_TYPE_BANK3},
+        int fallbackId;
+        QString fallbackName;
+    } methods[] = {
+        {cashOn, PAYMENT_TYPE_CASH, cashFallbackId, cashFallbackName},
+        {cardEnabled, PAYMENT_TYPE_CARD, cardCashboxId, cardCashboxName},
+        {bankEnabled, PAYMENT_TYPE_BANK, bankCashboxId, bankCashboxName},
+        {bank2Enabled, PAYMENT_TYPE_BANK2, bank2CashboxId, bank2CashboxName},
+        {bank3Enabled, PAYMENT_TYPE_BANK3, bank3CashboxId, bank3CashboxName},
     };
-    for (const auto &b : banks) {
-        if (!b.enabled || b.cashboxId <= 0) {
+    const auto cashboxesByMethod = methodCashboxes();
+    for (const auto &m : methods) {
+        if (!m.enabled) {
+            continue;
+        }
+        int cashboxId = 0;
+        QString cashboxName;
+        if (!resolveMethodCashbox(cashboxesByMethod, m.paymentTypeId, m.fallbackId, m.fallbackName,
+                                  cashboxId, cashboxName)) {
             continue;
         }
         StorePaymentPreset p;
-        p.cashboxId = b.cashboxId;
-        p.cashboxName = b.cashboxName;
-        p.paymentTypeId = b.paymentTypeId;
-        p.paymentTypeName = paymentTypeTitle(b.paymentTypeId);
+        p.cashboxId = cashboxId;
+        p.cashboxName = cashboxName;
+        p.paymentTypeId = m.paymentTypeId;
+        p.paymentTypeName = paymentTypeTitle(m.paymentTypeId);
         p.currencyId = curId;
         out.append(p);
     }
@@ -174,21 +185,13 @@ DlgStoreInputPayment::DlgStoreInputPayment(QWidget *parent)
     , ui(new Ui::DlgStoreInputPayment)
 {
     ui->setupUi(this);
-    ui->wCardCashbox->selectorCallback = cashboxItemSelector;
-    ui->wBankCashbox->selectorCallback = cashboxItemSelector;
-    ui->wBank2Cashbox->selectorCallback = cashboxItemSelector;
-    ui->wBank3Cashbox->selectorCallback = cashboxItemSelector;
+    ui->chkCash->setText(paymentTypeTitle(PAYMENT_TYPE_CASH));
     ui->chkCard->setText(paymentTypeTitle(PAYMENT_TYPE_CARD));
     ui->chkBank->setText(paymentTypeTitle(PAYMENT_TYPE_BANK));
     ui->chkBank2->setText(paymentTypeTitle(PAYMENT_TYPE_BANK2));
     ui->chkBank3->setText(paymentTypeTitle(PAYMENT_TYPE_BANK3));
 
     connect(ui->buttonBox, &QDialogButtonBox::accepted, this, &DlgStoreInputPayment::tryAccept);
-    connect(ui->chkCard, &QCheckBox::toggled, this, &DlgStoreInputPayment::syncCashboxEnabled);
-    connect(ui->chkBank, &QCheckBox::toggled, this, &DlgStoreInputPayment::syncCashboxEnabled);
-    connect(ui->chkBank2, &QCheckBox::toggled, this, &DlgStoreInputPayment::syncCashboxEnabled);
-    connect(ui->chkBank3, &QCheckBox::toggled, this, &DlgStoreInputPayment::syncCashboxEnabled);
-    syncCashboxEnabled();
 }
 
 DlgStoreInputPayment::~DlgStoreInputPayment()
@@ -196,61 +199,14 @@ DlgStoreInputPayment::~DlgStoreInputPayment()
     delete ui;
 }
 
-void DlgStoreInputPayment::setCashboxes(const QVector<QPair<int, QString>> &cashboxes)
-{
-    fillCashboxList(cashboxes, {}, true);
-}
-
-void DlgStoreInputPayment::fillCashboxList(const QVector<QPair<int, QString>> &cashboxes,
-                                          const QVector<int> &checkedIds,
-                                          bool checkAllIfEmpty)
-{
-    ui->lwCashboxes->clear();
-    const QSet<int> checked(checkedIds.begin(), checkedIds.end());
-    const bool selectAll = checkAllIfEmpty && checkedIds.isEmpty();
-    for (const auto &cb : cashboxes) {
-        if (cb.first <= 0) {
-            continue;
-        }
-        auto *item = new QListWidgetItem(cb.second, ui->lwCashboxes);
-        item->setData(Qt::UserRole, cb.first);
-        item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
-        const bool on = selectAll || checked.contains(cb.first);
-        item->setCheckState(on ? Qt::Checked : Qt::Unchecked);
-    }
-}
-
 void DlgStoreInputPayment::setOptions(const StorePaymentOptions &options)
 {
     ui->chkUnpaid->setChecked(options.unpaidEnabled);
+    ui->chkCash->setChecked(!options.cashboxesConfigured || !options.enabledCashboxIds.isEmpty());
     ui->chkCard->setChecked(options.cardEnabled);
     ui->chkBank->setChecked(options.bankEnabled);
-    if (options.cardCashboxId > 0) {
-        ui->wCardCashbox->setCodeAndName(options.cardCashboxId, options.cardCashboxName);
-    } else {
-        ui->wCardCashbox->setCodeAndName(0, QString());
-    }
-    if (options.bankCashboxId > 0) {
-        ui->wBankCashbox->setCodeAndName(options.bankCashboxId, options.bankCashboxName);
-    } else {
-        ui->wBankCashbox->setCodeAndName(0, QString());
-    }
     ui->chkBank2->setChecked(options.bank2Enabled);
-    ui->wBank2Cashbox->setCodeAndName(options.bank2CashboxId > 0 ? options.bank2CashboxId : 0,
-                                      options.bank2CashboxId > 0 ? options.bank2CashboxName : QString());
     ui->chkBank3->setChecked(options.bank3Enabled);
-    ui->wBank3Cashbox->setCodeAndName(options.bank3CashboxId > 0 ? options.bank3CashboxId : 0,
-                                      options.bank3CashboxId > 0 ? options.bank3CashboxName : QString());
-
-    QVector<QPair<int, QString>> existing;
-    for (int i = 0; i < ui->lwCashboxes->count(); ++i) {
-        QListWidgetItem *item = ui->lwCashboxes->item(i);
-        existing.append({item->data(Qt::UserRole).toInt(), item->text()});
-    }
-    fillCashboxList(existing,
-                    options.enabledCashboxIds,
-                    !options.cashboxesConfigured);
-    syncCashboxEnabled();
 }
 
 StorePaymentOptions DlgStoreInputPayment::options() const
@@ -259,23 +215,29 @@ StorePaymentOptions DlgStoreInputPayment::options() const
     o.unpaidEnabled = ui->chkUnpaid->isChecked();
     o.cardEnabled = ui->chkCard->isChecked();
     o.bankEnabled = ui->chkBank->isChecked();
-    o.cardCashboxId = ui->wCardCashbox->value();
-    o.cardCashboxName = ui->wCardCashbox->name();
-    o.bankCashboxId = ui->wBankCashbox->value();
-    o.bankCashboxName = ui->wBankCashbox->name();
     o.bank2Enabled = ui->chkBank2->isChecked();
-    o.bank2CashboxId = ui->wBank2Cashbox->value();
-    o.bank2CashboxName = ui->wBank2Cashbox->name();
     o.bank3Enabled = ui->chkBank3->isChecked();
-    o.bank3CashboxId = ui->wBank3Cashbox->value();
-    o.bank3CashboxName = ui->wBank3Cashbox->name();
     o.cashboxesConfigured = true;
-    for (int i = 0; i < ui->lwCashboxes->count(); ++i) {
-        QListWidgetItem *item = ui->lwCashboxes->item(i);
-        if (item->checkState() == Qt::Checked) {
-            o.enabledCashboxIds.append(item->data(Qt::UserRole).toInt());
+    const auto cashboxesByMethod = methodCashboxes();
+    if (ui->chkCash->isChecked()) {
+        int cashboxId = 0;
+        QString cashboxName;
+        if (resolveMethodCashbox(cashboxesByMethod, PAYMENT_TYPE_CASH, 0, QString(), cashboxId, cashboxName)) {
+            o.enabledCashboxIds.append(cashboxId);
         }
     }
+    auto keep = [&cashboxesByMethod](bool enabled, int paymentTypeId, int &id, QString &name) {
+        id = 0;
+        name.clear();
+        if (!enabled) {
+            return;
+        }
+        resolveMethodCashbox(cashboxesByMethod, paymentTypeId, 0, QString(), id, name);
+    };
+    keep(o.cardEnabled, PAYMENT_TYPE_CARD, o.cardCashboxId, o.cardCashboxName);
+    keep(o.bankEnabled, PAYMENT_TYPE_BANK, o.bankCashboxId, o.bankCashboxName);
+    keep(o.bank2Enabled, PAYMENT_TYPE_BANK2, o.bank2CashboxId, o.bank2CashboxName);
+    keep(o.bank3Enabled, PAYMENT_TYPE_BANK3, o.bank3CashboxId, o.bank3CashboxName);
     return o;
 }
 
@@ -292,7 +254,7 @@ bool DlgStoreInputPayment::configure(StorePaymentOptions &options,
     if (!hintText.isEmpty()) {
         dlg.ui->lbHint->setText(hintText);
     }
-    dlg.setCashboxes(cashboxes);
+    Q_UNUSED(cashboxes);
     dlg.setOptions(options);
     if (dlg.exec() != QDialog::Accepted) {
         return false;
@@ -304,36 +266,34 @@ bool DlgStoreInputPayment::configure(StorePaymentOptions &options,
     return true;
 }
 
-void DlgStoreInputPayment::syncCashboxEnabled()
-{
-    ui->wCardCashbox->setEnabled(ui->chkCard->isChecked());
-    ui->wBankCashbox->setEnabled(ui->chkBank->isChecked());
-    ui->wBank2Cashbox->setEnabled(ui->chkBank2->isChecked());
-    ui->wBank3Cashbox->setEnabled(ui->chkBank3->isChecked());
-}
-
 void DlgStoreInputPayment::tryAccept()
 {
-    int checkedCash = 0;
-    for (int i = 0; i < ui->lwCashboxes->count(); ++i) {
-        if (ui->lwCashboxes->item(i)->checkState() == Qt::Checked) {
-            ++checkedCash;
+    const struct {
+        bool enabled;
+        int paymentTypeId;
+    } methods[] = {
+        {ui->chkCash->isChecked(), PAYMENT_TYPE_CASH},
+        {ui->chkCard->isChecked(), PAYMENT_TYPE_CARD},
+        {ui->chkBank->isChecked(), PAYMENT_TYPE_BANK},
+        {ui->chkBank2->isChecked(), PAYMENT_TYPE_BANK2},
+        {ui->chkBank3->isChecked(), PAYMENT_TYPE_BANK3},
+    };
+    bool any = ui->chkUnpaid->isChecked();
+    const auto cashboxesByMethod = methodCashboxes();
+    for (const auto &m : methods) {
+        if (!m.enabled) {
+            continue;
+        }
+        any = true;
+        int cashboxId = 0;
+        QString cashboxName;
+        if (!resolveMethodCashbox(cashboxesByMethod, m.paymentTypeId, 0, QString(), cashboxId, cashboxName)) {
+            C5Message::error(tr("No cashbox for this payment method"));
+            return;
         }
     }
-    if (!ui->chkUnpaid->isChecked()
-        && checkedCash == 0
-        && !ui->chkCard->isChecked()
-        && !ui->chkBank->isChecked()
-        && !ui->chkBank2->isChecked()
-        && !ui->chkBank3->isChecked()) {
+    if (!any) {
         C5Message::error(tr("Enable at least one payment method"));
-        return;
-    }
-    if ((ui->chkCard->isChecked() && ui->wCardCashbox->value() <= 0)
-        || (ui->chkBank->isChecked() && ui->wBankCashbox->value() <= 0)
-        || (ui->chkBank2->isChecked() && ui->wBank2Cashbox->value() <= 0)
-        || (ui->chkBank3->isChecked() && ui->wBank3Cashbox->value() <= 0)) {
-        C5Message::error(tr("Cashbox not selected"));
         return;
     }
     accept();

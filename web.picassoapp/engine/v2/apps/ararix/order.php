@@ -1,12 +1,15 @@
 <?php
 # Guest order from the table booklet.
 # POST /engine/v2/ararix/order/create
+# POST /engine/v2/ararix/order/add
 # POST /engine/v2/ararix/order/validate
 # Table comes from the booklet key (one key per table).
+# While that table has an open order, create appends a round instead of a second header.
 
 require_once __DIR__ . "/../../worker/auth.php";
 require_once __DIR__ . "/../../worker/selfboard-menu.php";
 require_once __DIR__ . "/guestkey.php";
+require_once __DIR__ . "/guest-session.php";
 require_once __DIR__ . "/../waiter/order.php";
 
 function guest_attr_part($dyn, string $key): array
@@ -99,6 +102,8 @@ function guest_selected_modifiers(array $catalog, array $wantedIds): array
 
 class GuestOrder extends Auth
 {
+    private ?string $guestTableLock = null;
+
     public function auth()
     {
         guest_require_table_key($this);
@@ -116,87 +121,130 @@ class GuestOrder extends Auth
         if ($idemKey === "" || strlen($idemKey) < 8 || strlen($idemKey) > 64) {
             guest_fail(400, "VALIDATION_FAILED", "idempotency_key is required (8..64 chars)");
         }
-        $idemHash = hash("sha256", (int)$keyRow["f_id"] . "|" . $idemKey);
-        $existingIdem = $this->select(
-            "SELECT f_order_id FROM guest_order_idempotency WHERE f_key_hash = ? LIMIT 1",
-            "s",
-            [$idemHash]
-        )->fetch_assoc();
-        if ($existingIdem) {
-            $this->echoExistingOrder((string)$existingIdem["f_order_id"], true);
-            return;
+        if (!guest_table_exists($this, "guest_order_round")) {
+            guest_fail(500, "VALIDATION_FAILED", "Database update is required");
         }
-
+        $idemHash = hash("sha256", (int)$keyRow["f_id"] . "|" . $idemKey);
         $built = $this->buildCart($params, true);
         $place = $this->guestPlace($keyRow);
 
-        $ord = new Order();
-        $ord->bindSessionUser($place["staff_id"]);
-        $header = $ord->CreateOrder((object)[
-            "table" => $place["table_id"],
-            "cashbox_id" => $place["cashbox_id"],
-            "staff_id" => $place["staff_id"],
-        ]);
-        $orderId = (string)($header["f_id"] ?? "");
-        if ($orderId === "") {
-            guest_fail(500, "VALIDATION_FAILED", Translator::t("Order not exists"));
-        }
-        $headerData = json_decode($header["f_data"] ?? "{}", true);
-        if (!is_array($headerData)) {
-            $headerData = [];
-        }
-        $serviceFactor = (float)($headerData["f_service_factor"] ?? 0);
-
-        foreach ($built["lines"] as $line) {
-            $ord->AddDish((object)[
-                "silent" => true,
-                "order_id" => $orderId,
-                "order_source" => "guest",
-                "create_process" => true,
-                "dish" => $line["dish"],
-                "dish_name" => $line["name"],
-                "qty" => $line["qty"],
-                "type" => $line["type"],
-                "price" => $line["price"],
-                "store" => $line["store"],
-                "print1" => $line["print1"],
-                "print2" => $line["print2"],
-                "count_service" => $line["count_service"],
-                "count_discount" => $line["count_discount"],
-                "service_factor" => $serviceFactor,
-                "table" => $place["table_id"],
-                "cashbox_id" => $place["cashbox_id"],
-                "row" => 0,
-                "f_data" => (object)$line["f_data"],
-            ]);
-        }
-
-        $ord->printServiceCheckSilent((object)["header_id" => $orderId]);
-
-        $token = bin2hex(random_bytes(24));
-        $ord->update("o_header", ["f_public_token" => $token], $orderId);
-
+        $this->lockGuestTable($place["table_id"]);
         try {
-            $this->insert("guest_order_idempotency", [
-                "f_key_hash" => $idemHash,
-                "f_order_id" => $orderId,
-                "f_table_id" => $place["table_id"],
-                "f_api_key_id" => (int)$keyRow["f_id"],
-            ]);
-        } catch (Exception $e) {
-            // Race: another request stored the same key — return that order.
-            $again = $this->select(
-                "SELECT f_order_id FROM guest_order_idempotency WHERE f_key_hash = ? LIMIT 1",
+            $existingIdem = $this->select(
+                "SELECT f_order_id, f_round_id FROM guest_order_idempotency WHERE f_key_hash = ? LIMIT 1",
                 "s",
                 [$idemHash]
             )->fetch_assoc();
-            if ($again && (string)$again["f_order_id"] !== $orderId) {
-                $this->echoExistingOrder((string)$again["f_order_id"], true);
+            if ($existingIdem) {
+                $this->echoIdempotent($existingIdem);
                 return;
             }
-        }
 
-        $this->echoExistingOrder($orderId, false);
+            $openId = guest_open_header_id($this, $place["table_id"]);
+            $ord = new Order();
+            $ord->bindSessionUser($place["staff_id"]);
+            $appended = $openId !== null;
+            if ($appended) {
+                $header = $ord->GetHeader($openId);
+                $orderId = $openId;
+            } else {
+                $header = $ord->CreateOrder((object)[
+                    "table" => $place["table_id"],
+                    "cashbox_id" => $place["cashbox_id"],
+                    "staff_id" => $place["staff_id"],
+                ]);
+                $orderId = (string)($header["f_id"] ?? "");
+            }
+            if (!$header || $orderId === "") {
+                guest_fail(500, "VALIDATION_FAILED", Translator::t("Order not exists"));
+            }
+            $headerData = json_decode($header["f_data"] ?? "{}", true);
+            if (!is_array($headerData)) {
+                $headerData = [];
+            }
+            $serviceFactor = (float)($headerData["f_service_factor"] ?? 0);
+
+            $seqRow = $this->select(
+                "SELECT COALESCE(MAX(f_seq), 0) AS f_seq FROM guest_order_round WHERE f_header = ?",
+                "s",
+                [$orderId]
+            )->fetch_assoc();
+            $seq = (int)($seqRow["f_seq"] ?? 0) + 1;
+            $roundId = uuid_v4();
+            $token = bin2hex(random_bytes(24));
+
+            foreach ($built["lines"] as $line) {
+                $lineData = $line["f_data"];
+                $lineData["f_guest_round_id"] = $roundId;
+                $dish = [
+                    "silent" => true,
+                    "order_id" => $orderId,
+                    "create_process" => true,
+                    "dish" => $line["dish"],
+                    "dish_name" => $line["name"],
+                    "qty" => $line["qty"],
+                    "type" => $line["type"],
+                    "price" => $line["price"],
+                    "store" => $line["store"],
+                    "print1" => $line["print1"],
+                    "print2" => $line["print2"],
+                    "count_service" => $line["count_service"],
+                    "count_discount" => $line["count_discount"],
+                    "service_factor" => $serviceFactor,
+                    "table" => $place["table_id"],
+                    "cashbox_id" => $place["cashbox_id"],
+                    "row" => 0,
+                    "f_data" => (object)$lineData,
+                ];
+                if (!$appended) {
+                    $dish["order_source"] = "guest";
+                }
+                $ord->AddDish((object)$dish);
+            }
+
+            if (!$appended) {
+                $ord->update("o_header", ["f_public_token" => $token], $orderId);
+            }
+            $this->insert("guest_order_round", [
+                "f_id" => $roundId,
+                "f_header" => $orderId,
+                "f_table_id" => $place["table_id"],
+                "f_seq" => $seq,
+                "f_public_token" => $token,
+                "f_appended" => $appended ? 1 : 0,
+            ]);
+            $ord->printServiceCheckSilent((object)["header_id" => $orderId]);
+
+            try {
+                $this->insert("guest_order_idempotency", [
+                    "f_key_hash" => $idemHash,
+                    "f_order_id" => $orderId,
+                    "f_round_id" => $roundId,
+                    "f_table_id" => $place["table_id"],
+                    "f_api_key_id" => (int)$keyRow["f_id"],
+                ]);
+            } catch (Exception $e) {
+                $again = $this->select(
+                    "SELECT f_order_id, f_round_id FROM guest_order_idempotency WHERE f_key_hash = ? LIMIT 1",
+                    "s",
+                    [$idemHash]
+                )->fetch_assoc();
+                if ($again && (string)($again["f_round_id"] ?? "") !== "" && (string)$again["f_round_id"] !== $roundId) {
+                    $this->echoIdempotent($again);
+                    return;
+                }
+            }
+
+            $this->echoRound($orderId, $roundId, false);
+        } finally {
+            $this->unlockGuestTable();
+        }
+    }
+
+    /** Same as create: first call opens the sitting, the next one appends a round. */
+    public function Add($params)
+    {
+        $this->Create($params);
     }
 
     public function Validate($params)
@@ -212,6 +260,91 @@ class GuestOrder extends Auth
                 "message" => Translator::t("Price has changed"),
                 "details" => ["lines" => $built["price_changed"]],
             ];
+        }
+        $this->echoResult();
+    }
+
+    private function lockGuestTable(int $tableId): void
+    {
+        $name = "guest_table_" . $tableId;
+        $row = $this->select("SELECT GET_LOCK(?, 15) AS lck", "s", [$name])->fetch_assoc();
+        if ((int)($row["lck"] ?? 0) !== 1) {
+            guest_fail(409, "TABLE_BUSY", Translator::t("Table is busy, try again"));
+        }
+        $this->guestTableLock = $name;
+    }
+
+    private function unlockGuestTable(): void
+    {
+        if ($this->guestTableLock === null) {
+            return;
+        }
+        $name = $this->guestTableLock;
+        $this->guestTableLock = null;
+        $this->select("SELECT RELEASE_LOCK(?) AS lck", "s", [$name]);
+    }
+
+    private function echoIdempotent(array $row): void
+    {
+        $roundId = trim((string)($row["f_round_id"] ?? ""));
+        if ($roundId !== "") {
+            $this->echoRound((string)$row["f_order_id"], $roundId, true);
+            return;
+        }
+        $this->echoExistingOrder((string)$row["f_order_id"], true);
+    }
+
+    private function echoRound(string $orderId, string $roundId, bool $replay): void
+    {
+        $payload = guest_session_payload($this, $orderId, Translator::$locale ?? "hy");
+        if (!$payload) {
+            guest_fail(404, "VALIDATION_FAILED", Translator::t("Order not found"));
+        }
+        $round = null;
+        foreach ($payload["orders"] as $order) {
+            if (($order["f_round_id"] ?? "") === $roundId) {
+                $round = $order;
+                break;
+            }
+        }
+        if (!$round) {
+            guest_fail(404, "VALIDATION_FAILED", Translator::t("Order not found"));
+        }
+        $dishes = [];
+        foreach ($round["items"] as $item) {
+            $dishes[] = [
+                "f_dish" => (int)$item["f_dish"],
+                "f_goods" => (int)$item["f_goods"],
+                "f_name" => (string)$item["name"],
+                "qty" => (float)$item["qty"],
+                "f_price" => (float)$item["price"],
+                "f_total" => (float)$item["total"],
+                "f_comment" => (string)$item["comment"],
+                "f_modificators" => $item["f_modificators"],
+                "f_package_id" => (int)$item["f_package_id"],
+                "f_package_name" => (string)$item["f_package_name"],
+                "kitchen_status" => (int)$item["kitchen_status"],
+                "kitchen_status_code" => (string)$item["kitchen_status_code"],
+            ];
+        }
+        $this->result["order"] = [
+            "f_id" => (string)$payload["f_id"],
+            "f_round_id" => $roundId,
+            "seq" => (int)$round["seq"],
+            "f_prefix" => (string)$payload["number"],
+            "f_state" => (int)$payload["state"],
+            "f_amounttotal" => (float)$round["amount_total"],
+            "f_public_token" => (string)$round["f_public_token"],
+            "table" => $payload["table"],
+            "hall" => $payload["hall"],
+            "dishes" => $dishes,
+        ];
+        $this->result["appended"] = !empty($round["appended"]);
+        if ((int)$payload["state"] === 1) {
+            $this->result["session"] = guest_session_brief($payload);
+        }
+        if ($replay) {
+            $this->result["idempotent_replay"] = true;
         }
         $this->echoResult();
     }
@@ -265,6 +398,10 @@ class GuestOrder extends Auth
             ],
             "dishes" => $dishes,
         ];
+        $payload = guest_session_payload($this, $orderId, Translator::$locale ?? "hy");
+        if ($payload && (int)$payload["state"] === 1) {
+            $this->result["session"] = guest_session_brief($payload);
+        }
         if ($replay) {
             $this->result["idempotent_replay"] = true;
         }
@@ -357,6 +494,10 @@ class GuestOrder extends Auth
             $cfg = [];
         }
         $cashboxId = (int)($cfg["f_cashbox_id"] ?? 0);
+        if ($cashboxId <= 0) {
+            require_once __DIR__ . "/../worker/cash-ops-helper.php";
+            $cashboxId = cashbox_for_payment_type($this, PAYMENT_TYPE_CASH);
+        }
         if ($cashboxId <= 0) {
             guest_fail(500, "VALIDATION_FAILED", Translator::t("Guest order workstation is not configured"));
         }

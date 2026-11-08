@@ -1,22 +1,22 @@
 #include "c5cashtransfer.h"
 
+#include <QAction>
 #include <QDoubleSpinBox>
-#include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
+#include <QPoint>
 #include <QPushButton>
 #include <QToolButton>
 #include <QVBoxLayout>
-#include "c5codenameselectorfunctions.h"
 #include "c5message.h"
 #include "c5user.h"
 #include "c5utils.h"
 #include "ninterface.h"
-#include "struct_cashbox.h"
 
 C5CashTransfer::C5CashTransfer(C5User *user, QWidget *parent)
     : C5Dialog(user, parent)
@@ -36,33 +36,30 @@ C5CashTransfer::C5CashTransfer(C5User *user, QWidget *parent)
     btnSource->setText(QStringLiteral("..."));
     grid->addWidget(btnSource, 0, 2);
 
-    grid->addWidget(new QLabel(tr("Destination cashbox")), 1, 0);
+    grid->addWidget(new QLabel(tr("Balance")), 1, 0);
+    mLbBalance = new QLabel(QStringLiteral("—"));
+    grid->addWidget(mLbBalance, 1, 1, 1, 2);
+
+    grid->addWidget(new QLabel(tr("Destination cashbox")), 2, 0);
     mLeDest = new QLineEdit();
     mLeDest->setReadOnly(true);
-    grid->addWidget(mLeDest, 1, 1);
+    grid->addWidget(mLeDest, 2, 1);
     auto *btnDest = new QToolButton();
     btnDest->setText(QStringLiteral("..."));
-    grid->addWidget(btnDest, 1, 2);
+    grid->addWidget(btnDest, 2, 2);
 
-    grid->addWidget(new QLabel(tr("Comment")), 2, 0);
+    grid->addWidget(new QLabel(tr("Amount")), 3, 0);
+    mAmount = new QDoubleSpinBox();
+    mAmount->setDecimals(2);
+    mAmount->setMinimum(0.0);
+    mAmount->setMaximum(999999999.0);
+    grid->addWidget(mAmount, 3, 1, 1, 2);
+
+    grid->addWidget(new QLabel(tr("Comment")), 4, 0);
     mLeComment = new QLineEdit();
-    grid->addWidget(mLeComment, 2, 1, 1, 2);
+    grid->addWidget(mLeComment, 4, 1, 1, 2);
 
     root->addLayout(grid);
-
-    auto *line = new QFrame();
-    line->setFrameShape(QFrame::HLine);
-    line->setFrameShadow(QFrame::Sunken);
-    root->addWidget(line);
-
-    mFundsHint = new QLabel(tr("Select source cashbox to load available funds"));
-    mFundsHint->setWordWrap(true);
-    root->addWidget(mFundsHint);
-
-    mFundsGrid = new QGridLayout();
-    mFundsGrid->setColumnStretch(1, 1);
-    root->addLayout(mFundsGrid);
-
     root->addStretch(1);
 
     auto *btnRow = new QHBoxLayout();
@@ -78,7 +75,7 @@ C5CashTransfer::C5CashTransfer(C5User *user, QWidget *parent)
     connect(btnSave, &QPushButton::clicked, this, &C5CashTransfer::on_btnSave_clicked);
     connect(btnCancel, &QPushButton::clicked, this, &C5CashTransfer::on_btnCancel_clicked);
 
-    resize(520, 360);
+    resize(480, 220);
 }
 
 C5CashTransfer::~C5CashTransfer()
@@ -88,166 +85,128 @@ C5CashTransfer::~C5CashTransfer()
 void C5CashTransfer::setSourceCashbox(int cashboxId, const QString &name)
 {
     mSourceId = cashboxId;
+    mSourcePaymentTypeId = 0;
     mLeSource->setText(name);
-    loadSourceFunds();
+    loadSourceBalance();
 }
 
 void C5CashTransfer::setCurrencyId(int currencyId)
 {
     mCurrencyId = currencyId > 0 ? currencyId : 1;
-    if(mSourceId > 0) {
-        loadSourceFunds();
+    if (mSourceId > 0 || mSourcePaymentTypeId > 0) {
+        loadSourceBalance();
     }
 }
 
-void C5CashTransfer::on_btnSource_clicked()
+void C5CashTransfer::loadSourceBalance()
 {
-    const auto r = selectItem<StructCashbox>(true, false, mapPointToGlobal(mLeSource));
-    if(r.isEmpty()) {
+    if (mSourceId <= 0 && mSourcePaymentTypeId <= 0) {
+        mLbBalance->setText(QStringLiteral("—"));
         return;
     }
-    const auto &cb = r.first();
-    mSourceId = cb.id;
-    mLeSource->setText(cb.name);
-    loadSourceFunds();
-}
-
-void C5CashTransfer::on_btnDest_clicked()
-{
-    const auto r = selectItem<StructCashbox>(true, false, mapPointToGlobal(mLeDest));
-    if(r.isEmpty()) {
-        return;
-    }
-    const auto &cb = r.first();
-    mDestId = cb.id;
-    mLeDest->setText(cb.name);
-}
-
-void C5CashTransfer::clearFundRows()
-{
-    mRows.clear();
-
-    while(QLayoutItem *item = mFundsGrid->takeAt(0)) {
-        if(QWidget *w = item->widget()) {
-            w->deleteLater();
-        }
-        delete item;
-    }
-}
-
-void C5CashTransfer::rebuildFundRows(const QJsonArray &funds)
-{
-    clearFundRows();
-
-    if(funds.isEmpty()) {
-        mFundsHint->setText(tr("No available funds in this cashbox"));
-        return;
-    }
-
-    mFundsHint->setText(tr("Enter amount to move or click Available to fill"));
-
-    auto *hName = new QLabel(tr("Funds"));
-    auto *hAmount = new QLabel(tr("Amount"));
-    auto *hAvailable = new QLabel(tr("Available"));
-    QFont bold = hName->font();
-    bold.setBold(true);
-    hName->setFont(bold);
-    hAmount->setFont(bold);
-    hAvailable->setFont(bold);
-    mFundsGrid->addWidget(hName, 0, 0);
-    mFundsGrid->addWidget(hAmount, 0, 1);
-    mFundsGrid->addWidget(hAvailable, 0, 2);
-
-    int row = 1;
-    for(const QJsonValue &fv : funds) {
-        const QJsonObject fo = fv.toObject();
-        FundRow fr;
-        fr.paymentTypeId = fo.value(QStringLiteral("f_payment_type_id")).toInt();
-        fr.available = fo.value(QStringLiteral("f_available")).toDouble();
-
-        mFundsGrid->addWidget(new QLabel(fo.value(QStringLiteral("f_name")).toString()), row, 0);
-
-        fr.amount = new QDoubleSpinBox();
-        fr.amount->setDecimals(2);
-        fr.amount->setMinimum(0.0);
-        fr.amount->setMaximum(fr.available);
-        fr.amount->setValue(0.0);
-        mFundsGrid->addWidget(fr.amount, row, 1);
-
-        auto *lbAvailable = new QLabel(
-            QStringLiteral("<a href=\"fill\" style=\"color:#4895d0;\">%1</a>").arg(float_str(fr.available, 2)));
-        lbAvailable->setTextFormat(Qt::RichText);
-        lbAvailable->setTextInteractionFlags(Qt::TextBrowserInteraction);
-        lbAvailable->setCursor(Qt::PointingHandCursor);
-        lbAvailable->setToolTip(tr("Click to fill amount"));
-        connect(lbAvailable, &QLabel::linkActivated, fr.amount, [fr](const QString &) {
-            fr.amount->setValue(fr.available);
-            fr.amount->setFocus();
-        });
-        mFundsGrid->addWidget(lbAvailable, row, 2);
-
-        mRows.append(fr);
-        ++row;
-    }
-}
-
-void C5CashTransfer::loadSourceFunds()
-{
-    if(mSourceId <= 0) {
-        return;
-    }
-
     NInterface::query1(QStringLiteral("/engine/v2/waiter/cashbox/get-cashbox-funds"),
                        mUser->mSessionKey,
                        this,
                        {
                            {QStringLiteral("cashbox_id"), mSourceId},
+                           {QStringLiteral("payment_type_id"), mSourcePaymentTypeId},
                            {QStringLiteral("currency_id"), mCurrencyId},
                        },
                        [this](const QJsonObject &jo) {
-                           rebuildFundRows(jo.value(QStringLiteral("funds")).toArray());
+                           mLbBalance->setText(float_str(jo.value(QStringLiteral("balance")).toDouble(), 2));
                        });
+}
+
+void C5CashTransfer::choosePayment(bool source)
+{
+    NInterface::query(QStringLiteral("/engine/v2/officen/editors/get-all"),
+                      mUser->mSessionKey,
+                      this,
+                      {{QStringLiteral("editor"), QStringLiteral("form_payment_types")}},
+                      [this, source](const QJsonObject &jdoc) {
+                          QMenu menu;
+                          const QJsonArray rows = jdoc.value(QStringLiteral("rows")).toArray();
+                          for (const QJsonValue &v : rows) {
+                              const QJsonArray r = v.toArray();
+                              if (r.size() < 4) {
+                                  continue;
+                              }
+                              const int pt = r.at(0).toVariant().toInt();
+                              QString label = r.at(3).toString().trimmed();
+                              if (label.isEmpty()) {
+                                  label = r.at(1).toString().trimmed();
+                              }
+                              if (pt <= 0 || label.isEmpty()) {
+                                  continue;
+                              }
+                              QAction *a = menu.addAction(label);
+                              a->setData(pt);
+                          }
+                          if (menu.actions().isEmpty()) {
+                              return;
+                          }
+                          QLineEdit *edit = source ? mLeSource : mLeDest;
+                          QAction *picked = menu.exec(edit->mapToGlobal(QPoint(0, edit->height())));
+                          if (!picked) {
+                              return;
+                          }
+                          if (source) {
+                              mSourceId = 0;
+                              mSourcePaymentTypeId = picked->data().toInt();
+                          } else {
+                              mDestId = 0;
+                              mDestPaymentTypeId = picked->data().toInt();
+                          }
+                          edit->setText(picked->text());
+                          if (source) {
+                              loadSourceBalance();
+                          }
+                      },
+                      [](const QJsonObject &) { return true; },
+                      false);
+}
+
+void C5CashTransfer::on_btnSource_clicked()
+{
+    choosePayment(true);
+}
+
+void C5CashTransfer::on_btnDest_clicked()
+{
+    choosePayment(false);
 }
 
 void C5CashTransfer::on_btnSave_clicked()
 {
-    if(mSourceId <= 0) {
+    if (mSourcePaymentTypeId <= 0 && mSourceId <= 0) {
         C5Message::error(tr("Source cashbox is required"));
         return;
     }
-    if(mDestId <= 0) {
+    if (mDestPaymentTypeId <= 0 && mDestId <= 0) {
         C5Message::error(tr("Destination cashbox is required"));
         return;
     }
-    if(mSourceId == mDestId) {
+    if (mSourcePaymentTypeId > 0 && mSourcePaymentTypeId == mDestPaymentTypeId) {
         C5Message::error(tr("Source and destination must differ"));
         return;
     }
 
-    QJsonArray items;
-    for(const FundRow &fr : mRows) {
-        const double amount = fr.amount->value();
-        if(amount <= 0.009) {
-            continue;
-        }
-        if(amount - fr.available > 0.009) {
-            C5Message::error(tr("Amount exceeds available funds"));
-            return;
-        }
-        items.append(QJsonObject{
-            {"f_payment_type_id", fr.paymentTypeId},
-            {"amount", amount},
-        });
-    }
-
-    if(items.isEmpty()) {
+    const double amount = mAmount->value();
+    if (amount <= 0.009) {
         C5Message::error(tr("Amount must be greater than zero"));
         return;
     }
 
+    const QJsonArray items{QJsonObject{
+        {QStringLiteral("f_payment_type_id"), mSourcePaymentTypeId},
+        {QStringLiteral("amount"), amount},
+    }};
+
     QJsonObject params{
         {QStringLiteral("source_cashbox_id"), mSourceId},
         {QStringLiteral("dest_cashbox_id"), mDestId},
+        {QStringLiteral("source_payment_type_id"), mSourcePaymentTypeId},
+        {QStringLiteral("dest_payment_type_id"), mDestPaymentTypeId},
         {QStringLiteral("currency_id"), mCurrencyId},
         {QStringLiteral("comment"), mLeComment->text().trimmed()},
         {QStringLiteral("items"), items},

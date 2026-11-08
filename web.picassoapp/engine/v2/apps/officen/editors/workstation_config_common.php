@@ -22,7 +22,6 @@ class WorkstationConfigCommon extends WorkstationConfigBase
             'print_server',
             'print_paper_width',
             'bistro',
-            'f_auto_fiscal',
             'dont_allow_negative_remains',
         ];
     }
@@ -41,7 +40,6 @@ class WorkstationConfigCommon extends WorkstationConfigBase
             'print_server' => '',
             'print_paper_width' => 0,
             'bistro' => false,
-            'f_auto_fiscal' => false,
             'dont_allow_negative_remains' => false,
         ];
     }

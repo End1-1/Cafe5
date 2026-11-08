@@ -548,7 +548,7 @@ void C5SalaryPaymentEditor::selectPayment(const StorePaymentPreset &preset)
     mCurrentPayment = StorePaymentPreset();
     if (!preset.isUnpaid()) {
         for (const StorePaymentPreset &p : mPaymentPresets) {
-            if (p.cashboxId == preset.cashboxId && p.paymentTypeId == preset.paymentTypeId) {
+            if (preset.paymentTypeId > 0 && p.paymentTypeId == preset.paymentTypeId) {
                 mCurrentPayment = p;
                 break;
             }
@@ -615,7 +615,11 @@ void C5SalaryPaymentEditor::on_cbPayment_currentIndexChanged(int index)
 
 void C5SalaryPaymentEditor::on_btnPaymentConfig_clicked()
 {
-    if (!DlgStoreInputPayment::configure(mPaymentOptions, loadCashboxList(), this, tr("Not from cashbox"))) {
+    if (!DlgStoreInputPayment::configure(mPaymentOptions,
+                                         loadCashboxList(),
+                                         this,
+                                         tr("Not from cashbox"),
+                                         tr("Enable payment methods available for salary payment"))) {
         return;
     }
     selectPayment(mCurrentPayment);

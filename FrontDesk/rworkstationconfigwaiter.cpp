@@ -3,6 +3,7 @@
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QScrollArea>
+#include <QSizePolicy>
 
 namespace {
 
@@ -55,9 +56,15 @@ RWorkstationConfigWaiter::RWorkstationConfigWaiter(QWidget *parent)
     mForm = new QWidget(this);
     ui->setupUi(mForm);
     buildSetupButtons();
-    addFormWidget(mForm);
+
+    auto *scroll = new QScrollArea(this);
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setWidget(mForm);
+    scroll->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    addFormWidget(scroll);
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     setMinimumWidth(720);
-    setMinimumHeight(560);
 }
 
 RWorkstationConfigWaiter::~RWorkstationConfigWaiter()
@@ -67,15 +74,13 @@ RWorkstationConfigWaiter::~RWorkstationConfigWaiter()
 
 void RWorkstationConfigWaiter::buildSetupButtons()
 {
-    auto *scroll = new QScrollArea(ui->gbSetupButtons);
-    scroll->setWidgetResizable(true);
-    auto *inner = new QWidget(scroll);
-    auto *grid = new QGridLayout(inner);
+    auto *grid = new QGridLayout(ui->gbSetupButtons);
+    grid->setContentsMargins(8, 8, 8, 8);
     int row = 0;
     int col = 0;
 
     for(const QString &key : kSetupButtonKeys) {
-        auto *ch = new QCheckBox(key, inner);
+        auto *ch = new QCheckBox(key, ui->gbSetupButtons);
         ch->setToolTip(tr("Disable button when checked"));
         mSetupButtons.insert(key, ch);
         grid->addWidget(ch, row, col);
@@ -85,21 +90,28 @@ void RWorkstationConfigWaiter::buildSetupButtons()
             row++;
         }
     }
-
-    scroll->setWidget(inner);
-    auto *boxLayout = new QVBoxLayout(ui->gbSetupButtons);
-    boxLayout->setContentsMargins(4, 4, 4, 4);
-    boxLayout->addWidget(scroll);
 }
 
 void RWorkstationConfigWaiter::applyLookups(const QJsonObject &jdoc)
 {
     fillFiscalMachineCombo(ui->cbFiscalMachine, jdoc.value(QStringLiteral("fiscal_machines")).toArray());
+    ui->gbCashboxes->setTitle(tr("Cashboxes"));
+    QJsonArray cashboxes;
+    for (const QJsonValue &v : jdoc.value(QStringLiteral("cashboxes")).toArray()) {
+        QJsonObject row = v.toObject();
+        const int id = row.value(QStringLiteral("f_id")).toInt();
+        if (id <= 0) {
+            continue;
+        }
+        row.insert(QStringLiteral("f_cashbox_id"), id);
+        cashboxes.append(row);
+    }
+    mountPaymentMethods(ui->gridCashboxes, ui->gbCashboxes, cashboxes, 3);
 }
 
 void RWorkstationConfigWaiter::applyConfig(const QJsonObject &config)
 {
-    ui->leCashboxId->setText(QString::number(config.value(QStringLiteral("f_cashbox_id")).toInt()));
+    applyPaymentMethodChecks(config);
     ui->leHallId->setText(QString::number(config.value(QStringLiteral("f_default_hall_id")).toInt()));
     selectFiscalMachineCombo(ui->cbFiscalMachine, config.value(QStringLiteral("f_fiscal_machine_id")).toInt());
     ui->leStoreId->setText(QString::number(config.value(QStringLiteral("f_default_store_id")).toInt()));
@@ -142,7 +154,7 @@ QJsonObject RWorkstationConfigWaiter::collectConfig() const
     jo.insert(u"do_not_print_customer_on_receipt", ui->chDoNotPrintCustomerOnReceipt->isChecked());
     jo.insert(QStringLiteral("customer_notification"), ui->leCostumerNotification->isChecked());
     jo.insert(QStringLiteral("allow_mix_all_payments"), ui->chAllowMixAllPayments->isChecked());
-    jo.insert(QStringLiteral("f_cashbox_id"), ui->leCashboxId->text().trimmed().toInt());
+    jo.insert(QStringLiteral("f_payment_types"), checkedPaymentTypeIds());
     jo.insert(QStringLiteral("f_default_hall_id"), ui->leHallId->text().trimmed().toInt());
     jo.insert(QStringLiteral("f_fiscal_machine_id"), selectedFiscalMachineId(ui->cbFiscalMachine));
     jo.insert(QStringLiteral("f_default_store_id"), ui->leStoreId->text().trimmed().toInt());

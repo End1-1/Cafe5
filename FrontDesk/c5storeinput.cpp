@@ -58,6 +58,7 @@
 #include "dlgstoreinputxmlinvoicepick.h"
 #include "dlgstoreinputxmlpartnerupdate.h"
 #include "storeinputxmlimport.h"
+#include "store_barcode.h"
 #include "struct_goods_item.h"
 #include "ui_c5storeinput.h"
 #include "dlginventorysemireadylist.h"
@@ -67,52 +68,6 @@
 #include <QEventLoop>
 #include <QMouseEvent>
 #include <xlsxdocument.h>
-
-namespace {
-
-QString normalizeStoreBarcode(QString code)
-{
-    code = code.trimmed();
-    if (code.startsWith(QLatin1Char(';'))) {
-        code.remove(0, 1);
-    }
-    if (code.endsWith(QLatin1Char('?'))) {
-        code.chop(1);
-    }
-    return code.trimmed();
-}
-
-bool lookupStoreGoodsByBarcode(const QString &barcode, GoodsItem &g)
-{
-    if (barcode.isEmpty()) {
-        return false;
-    }
-
-    C5Database db;
-    db[":barcode"] = barcode;
-    db.exec("select g.f_id, g.f_name, u.f_name as f_unit_name, g.f_lastinputprice, "
-            "if(length(coalesce(g.f_adg, '')) > 0, g.f_adg, gr.f_adgcode) as f_adgt "
-            "from c_goods g "
-            "left join c_units u on u.f_id = g.f_unit "
-            "left join c_groups gr on gr.f_id = g.f_group "
-            "left join c_goods_multiscancode m on m.f_goods = g.f_id "
-            "where g.f_scancode = :barcode or m.f_id = :barcode "
-            "limit 1");
-    if (!db.nextRow()) {
-        return false;
-    }
-
-    g = GoodsItem();
-    g.id = db.getInt("f_id");
-    g.name = db.getString("f_name");
-    g.unitName = db.getString("f_unit_name");
-    g.lastInputPrice = db.getDouble("f_lastinputprice");
-    g.adgt = db.getString("f_adgt");
-    g.barcode = barcode;
-    return g.id > 0;
-}
-
-} // namespace
 
 C5StoreInput::C5StoreInput(C5User *user, const QString &title, QIcon icon, QWidget *parent)
     : C5Widget(parent)
@@ -386,7 +341,7 @@ bool C5StoreInput::priceAllowZero() const
 
 bool C5StoreInput::priceDeviationExceeded(int row, double price) const
 {
-    const double oldPrice = str_float(ui->tblGoods->lineEdit(row, col_price)->placeholderText());
+    const double oldPrice = str_table_amount(ui->tblGoods->lineEdit(row, col_price)->placeholderText());
     if (oldPrice <= 0.001) {
         return false;
     }
@@ -402,7 +357,7 @@ bool C5StoreInput::acceptPriceDeviation(int row, double price) const
     if (!priceDeviationExceeded(row, price)) {
         return true;
     }
-    const double oldPrice = str_float(ui->tblGoods->lineEdit(row, col_price)->placeholderText());
+    const double oldPrice = str_table_amount(ui->tblGoods->lineEdit(row, col_price)->placeholderText());
     const QString msg = tr("Price difference for %1 is more than %2%. Current: %3, Old: %4. Accept?")
                             .arg(ui->tblGoods->getString(row, col_goods_name))
                             .arg(priceWarnPercent())
@@ -696,9 +651,6 @@ bool C5StoreInput::buildDoc()
         err += tr("Paid amount cannot exceed document total") + "<br>";
     }
     if (mDocData.paid_amount > 0.001) {
-        if (mCurrentPayment.cashboxId <= 0) {
-            err += tr("Cashbox not selected") + "<br>";
-        }
         if (mCurrentPayment.paymentTypeId <= 0) {
             err += tr("Payment type not specified") + "<br>";
         }
@@ -2235,7 +2187,7 @@ void C5StoreInput::on_cbPayment_currentIndexChanged(int index)
 
 double C5StoreInput::paidAmountFromUi() const
 {
-    return str_float(ui->leParialPaymentAmount->text());
+    return str_table_amount(ui->leParialPaymentAmount->text());
 }
 
 void C5StoreInput::setPaidAmountUi(double amount, bool markUserEdited)
@@ -2292,7 +2244,7 @@ void C5StoreInput::editPostedPaidAmount()
         return;
     }
     if (value > 0.001) {
-        if (mCurrentPayment.cashboxId <= 0 || mCurrentPayment.paymentTypeId <= 0) {
+        if (mCurrentPayment.paymentTypeId <= 0) {
             C5Message::error(tr("Select payment method first"));
             return;
         }

@@ -323,9 +323,12 @@ void C5Dialog::paintEvent(QPaintEvent *e)
 
 void C5Dialog::setupButton(QAbstractButton *btn)
 {
-    bool enabled = !mWorkStation.data.value("setup_buttons").toObject().value(btn->property("setup_key").toString()).toBool();
-    btn->setEnabled(btn->isEnabled() && enabled);
+    const bool enabled = !mWorkStation.data.value("setup_buttons").toObject().value(btn->property("setup_key").toString()).toBool();
+    /* Only hide by workstation config. Do not AND with isEnabled(): while a parent
+     * (wqty / wappmenu) is disabled, isEnabled() is false and setEnabled(false)
+     * would pin the child off after the parent is turned back on. */
     if (!enabled) {
+        btn->setEnabled(false);
         btn->setText("X");
         btn->setIcon(QIcon());
     }

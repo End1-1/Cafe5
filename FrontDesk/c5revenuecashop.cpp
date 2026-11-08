@@ -3,12 +3,14 @@
 
 #include <QCoreApplication>
 #include <QDateTime>
+#include <QSet>
 #include <QtGlobal>
-#include "format_date.h"
 #include "c5cache.h"
 #include "c5cashoperationtypes.h"
 #include "c5message.h"
+#include "c5user.h"
 #include "dict_payment_type.h"
+#include "format_date.h"
 #include "ninterface.h"
 
 namespace {
@@ -44,6 +46,7 @@ C5RevenueCashOp::C5RevenueCashOp(C5User *user, QWidget *parent)
     ui->dsAmount->setMinimum(0.00);
     ui->dsAmount->setMaximum(999999999.00);
     ui->deDateTime->setDateTime(QDateTime::currentDateTime());
+    ui->btnDelete->setVisible(false);
     refillCashOperationTypeCombo();
     connect(ui->cbExpenseType, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int) {
         syncOperationFromExpenseType();
@@ -91,47 +94,51 @@ void C5RevenueCashOp::syncOperationFromExpenseType()
 void C5RevenueCashOp::fillPaymentCombo()
 {
     ui->cbPayment->clear();
+    QSet<int> seen;
     C5Cache *cache = C5Cache::cache(cache_cash_names);
     if(cache) {
         for(int r = 0; r < cache->rowCount(); ++r) {
             const int id = cache->getInt(r, 0);
-            const QString name = cache->getString(r, 1).trimmed();
-            if(id <= 0 || name.isEmpty()) {
+            QString name = cache->getString(r, 1).trimmed();
+            if(id <= 0) {
                 continue;
+            }
+            if(name.isEmpty()) {
+                const char *nm = payment_names.value(id, nullptr);
+                name = nm ? QCoreApplication::translate("PaymentType", nm) : QString::number(id);
             }
             const int idx = ui->cbPayment->count();
             ui->cbPayment->addItem(name);
-            ui->cbPayment->setItemData(idx, PAYMENT_TYPE_CASH, Qt::UserRole);
+            ui->cbPayment->setItemData(idx, id, Qt::UserRole);
             ui->cbPayment->setItemData(idx, id, Qt::UserRole + 1);
+            seen.insert(id);
         }
     }
     for(int pt : payment_types) {
-        if(pt == PAYMENT_TYPE_CASH) {
+        if(seen.contains(pt)) {
             continue;
         }
-        const char *nm = payment_names.value(pt);
+        const char *nm = payment_names.value(pt, nullptr);
         const QString title = nm
             ? QCoreApplication::translate("PaymentType", nm)
             : QString::number(pt);
         const int idx = ui->cbPayment->count();
         ui->cbPayment->addItem(title);
         ui->cbPayment->setItemData(idx, pt, Qt::UserRole);
-        ui->cbPayment->setItemData(idx, 0, Qt::UserRole + 1);
+        ui->cbPayment->setItemData(idx, pt, Qt::UserRole + 1);
     }
 }
 
 void C5RevenueCashOp::selectPayment(int paymentTypeId, int cashboxId)
 {
-    const int wantType = paymentTypeId > 0 ? paymentTypeId : PAYMENT_TYPE_CASH;
+    const int wantBox = cashboxId > 0 ? cashboxId : paymentTypeId;
+    if(wantBox <= 0) {
+        return;
+    }
     for(int i = 0; i < ui->cbPayment->count(); ++i) {
         const int pt = ui->cbPayment->itemData(i, Qt::UserRole).toInt();
         const int cb = ui->cbPayment->itemData(i, Qt::UserRole + 1).toInt();
-        if(wantType == PAYMENT_TYPE_CASH) {
-            if(pt == PAYMENT_TYPE_CASH && cb == cashboxId) {
-                ui->cbPayment->setCurrentIndex(i);
-                return;
-            }
-        } else if(pt == wantType) {
+        if(cb == wantBox || pt == wantBox) {
             ui->cbPayment->setCurrentIndex(i);
             return;
         }
@@ -151,14 +158,13 @@ int C5RevenueCashOp::selectedCashboxId() const
 {
     const int idx = ui->cbPayment->currentIndex();
     if(idx < 0) {
-        return mCashboxId;
+        return 0;
     }
-    const int pt = ui->cbPayment->itemData(idx, Qt::UserRole).toInt();
     const int cb = ui->cbPayment->itemData(idx, Qt::UserRole + 1).toInt();
-    if(pt == PAYMENT_TYPE_CASH && cb > 0) {
+    if(cb > 0) {
         return cb;
     }
-    return mCashboxId;
+    return ui->cbPayment->itemData(idx, Qt::UserRole).toInt();
 }
 
 int C5RevenueCashOp::selectedOperationType() const
@@ -186,6 +192,7 @@ void C5RevenueCashOp::setCashboxAndCurrency(int cashboxId, int currencyId)
 void C5RevenueCashOp::applyOperationForEdit(const QJsonObject &operation)
 {
     mOperationId = operation.value(QStringLiteral("f_id")).toVariant().toInt();
+    ui->btnDelete->setVisible(mOperationId > 0);
     mCashboxId = operation.value(QStringLiteral("f_cashbox_id")).toVariant().toInt();
     mCurrencyId = operation.value(QStringLiteral("f_currency_id")).toVariant().toInt();
     if(mCurrencyId <= 0) {
@@ -278,6 +285,7 @@ void C5RevenueCashOp::on_btnSave_clicked()
                        this,
                        {
                            {"cashbox_id", cashboxId},
+                           {"without_session", 1},
                            {"f_order_id", ""},
                            {"f_operation_type", operationType},
                            {"f_payment_type_id", paymentTypeId},
@@ -287,6 +295,23 @@ void C5RevenueCashOp::on_btnSave_clicked()
                            {"f_currency_id", mCurrencyId},
                            {"f_comment", comment}
                        },
+                       [this](const QJsonObject &) {
+                           accept();
+                       });
+}
+
+void C5RevenueCashOp::on_btnDelete_clicked()
+{
+    if (mOperationId <= 0) {
+        return;
+    }
+    if (C5Message::question(tr("Do you want to delete the selected document?")) != QDialog::Accepted) {
+        return;
+    }
+    NInterface::query1("/engine/v2/waiter/cashbox/delete-cash-operation",
+                       mUser->mSessionKey,
+                       this,
+                       {{"id", mOperationId}},
                        [this](const QJsonObject &) {
                            accept();
                        });

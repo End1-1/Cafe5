@@ -5,6 +5,8 @@
 #include "c5mainwindow.h"
 #include "c5user.h"
 #include "cr5goodsfilter.h"
+#include "dlggoodsassignprop.h"
+#include "dlggoodsproplog.h"
 #include "c5changepriceofgroup.h"
 #include "c5goodspricing.h"
 #include "goodsasmap.h"
@@ -23,6 +25,9 @@
 #include "appwebsocket.h"
 #include <math.h>
 #include <QDir>
+#include <QJsonArray>
+#include <QMenu>
+#include <QSet>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -180,6 +185,20 @@ QToolBar* CR5Goods::toolBar()
     }
 
     return fToolBar;
+}
+
+QMenu *CR5Goods::buildTableViewContextMenu(const QPoint &point)
+{
+    const QModelIndex index = fTableView->indexAt(point);
+    if (index.isValid() && !fTableView->selectionModel()->isRowSelected(index.row(), index.parent())) {
+        fTableView->selectRow(index.row());
+    }
+
+    QMenu *menu = C5ReportWidget::buildTableViewContextMenu(point);
+    menu->addSeparator();
+    menu->addAction(tr("Assign property"), this, SLOT(assignProperty()));
+    menu->addAction(tr("Undo property assignment"), this, SLOT(undoPropertyAssignment()));
+    return menu;
 }
 
 bool CR5Goods::on_tblView_doubleClicked(const QModelIndex &index)
@@ -576,4 +595,100 @@ void CR5Goods::semiReadyPriceUpdateResponse(const QJsonObject jdoc)
 {
     fHttp->httpQueryFinished(sender());
     C5Message::info(tr("Done"));
+}
+
+QList<int> CR5Goods::selectedGoodsIds() const
+{
+    QList<int> ids;
+    const int colId = fModel->indexForColumnName(QStringLiteral("f_id"));
+    if (colId < 0 || !fTableView->selectionModel()) {
+        return ids;
+    }
+    QSet<int> unique;
+    const QModelIndexList rows = fTableView->selectionModel()->selectedRows();
+    for (const QModelIndex &index : rows) {
+        const int id = fModel->data(index.row(), colId, Qt::EditRole).toInt();
+        if (id > 0) {
+            unique.insert(id);
+        }
+    }
+    for (int id : unique) {
+        ids.append(id);
+    }
+    return ids;
+}
+
+void CR5Goods::assignProperty()
+{
+    const int colId = fModel->indexForColumnName(QStringLiteral("f_id"));
+    if (colId < 0) {
+        C5Message::info(tr("ID Column must be included in report"));
+        return;
+    }
+    const QList<int> ids = selectedGoodsIds();
+    if (ids.isEmpty()) {
+        C5Message::info(tr("Nothing was selected"));
+        return;
+    }
+
+    DlgGoodsAssignProp dlg(ids.size(), this);
+    if (dlg.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    QJsonArray goods;
+    for (int id : ids) {
+        goods.append(id);
+    }
+    QPointer<CR5Goods> self(this);
+    NInterface::query1(QStringLiteral("/engine/v2/officen/goods-props/assign"),
+                       mUser->mSessionKey,
+                       this,
+                       {{QStringLiteral("goods"), goods}, {QStringLiteral("fields"), dlg.fields()}},
+                       [self](const QJsonObject &) {
+                           if (!self) {
+                               return;
+                           }
+                           C5Message::info(tr("Properties assigned"));
+                           self->refreshData();
+                       });
+}
+
+void CR5Goods::undoPropertyAssignment()
+{
+    if (!mUser || mUser->mSessionKey.isEmpty()) {
+        return;
+    }
+    QPointer<CR5Goods> self(this);
+    const QString sessionKey = mUser->mSessionKey;
+    NInterface::query1(QStringLiteral("/engine/v2/officen/goods-props/log"),
+                       sessionKey,
+                       this,
+                       QJsonObject(),
+                       [self, sessionKey](const QJsonObject &jdoc) {
+                           if (!self) {
+                               return;
+                           }
+                           const QJsonArray rows = jdoc.value(QStringLiteral("rows")).toArray();
+                           if (rows.isEmpty()) {
+                               C5Message::info(tr("No property assignments"));
+                               return;
+                           }
+                           DlgGoodsPropLog dlg(self);
+                           dlg.setRows(rows);
+                           if (dlg.exec() != QDialog::Accepted || dlg.selectedId() <= 0) {
+                               return;
+                           }
+                           NInterface::query1(QStringLiteral("/engine/v2/officen/goods-props/rollback"),
+                                              sessionKey,
+                                              self,
+                                              {{QStringLiteral("id"), dlg.selectedId()}},
+                                              [self](const QJsonObject &) {
+                                                  if (!self) {
+                                                      return;
+                                                  }
+                                                  C5Message::info(tr("Assignment rolled back"));
+                                                  self->refreshData();
+                                              });
+                       });
 }

@@ -10,3 +10,4 @@ While this rule is active, **all new SQL schema/data changes** go into **`$v = 2
 - Do **not** create `$v = 253` (or higher) unless the user explicitly says to switch version.
 - Append new statements to the existing v252 `$sql[$v]` block (and mirror in `ararix.sql` / other SQL sources as needed). Create the `$v = 252` block if it does not exist yet.
 - When the user says to switch version, bump to the next `$v` and update or remove this rule accordingly.
+- `run_update.php` stays a version list. The only code outside `$sql[$v]` is the stored-procedure reload from `engine/db/sp` at the top and the version loop. Do not add try/catch blocks, “if column missing” checks, or a second copy of the same SQL after the loop. A passed version runs once; do not re-apply it from PHP.

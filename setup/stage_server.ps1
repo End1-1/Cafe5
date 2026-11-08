@@ -182,6 +182,19 @@ Rewrite-XamppPaths (Join-Path $Stage "php")
 $phpIni = Join-Path $Stage "php\php.ini"
 $phpIniText = [IO.File]::ReadAllText($phpIni)
 $phpIniText = [regex]::Replace($phpIniText, '(?m)^browscap\s*=.*$', ';browscap is not shipped')
+$phpIniText = [regex]::Replace($phpIniText, '(?m)^;?\s*zend_extension\s*=\s*opcache\s*$', 'zend_extension=opcache')
+if ($phpIniText -notmatch '(?m)^zend_extension\s*=\s*opcache\s*$') {
+    $phpIniText += "`r`nzend_extension=opcache`r`n"
+}
+$phpIniText = [regex]::Replace($phpIniText, '(?m)^;?\s*opcache\.enable\s*=.*$', 'opcache.enable=1')
+if ($phpIniText -notmatch '(?m)^opcache\.enable\s*=') {
+    $phpIniText += "`r`nopcache.enable=1`r`n"
+}
+$phpIniText = [regex]::Replace($phpIniText, '(?m)^;?\s*opcache\.memory_consumption\s*=.*$', 'opcache.memory_consumption=128')
+$phpIniText = [regex]::Replace($phpIniText, '(?m)^;?\s*opcache\.max_accelerated_files\s*=.*$', 'opcache.max_accelerated_files=10000')
+$phpIniText = [regex]::Replace($phpIniText, '(?m)^;?\s*opcache\.revalidate_freq\s*=.*$', 'opcache.revalidate_freq=2')
+$phpIniText = [regex]::Replace($phpIniText, '(?m)^;?\s*realpath_cache_size\s*=.*$', 'realpath_cache_size=4096k')
+$phpIniText = [regex]::Replace($phpIniText, '(?m)^;?\s*realpath_cache_ttl\s*=.*$', 'realpath_cache_ttl=120')
 [IO.File]::WriteAllText($phpIni, $phpIniText)
 New-Item -ItemType Directory -Force -Path (Join-Path $Stage "php\logs") | Out-Null
 

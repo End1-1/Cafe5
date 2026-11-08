@@ -122,6 +122,49 @@ void C5Database::setDatabase(const QString &host, const QString &db, const QStri
     configureDatabase(fDb, host, db, user, password);
 }
 
+static QString bindLiteral(const QVariant &value)
+{
+    if(!value.isValid() || value.isNull()) {
+        return QStringLiteral("null");
+    }
+
+    switch(value.typeId()) {
+    case QMetaType::QString: {
+        QString s = value.toString();
+        s.replace(QLatin1Char('\\'), QLatin1String("\\\\"));
+        s.replace(QLatin1Char('\''), QLatin1String("''"));
+        return QLatin1Char('\'') + s + QLatin1Char('\'');
+    }
+
+    case QMetaType::QDate:
+        return value.toDate().isValid()
+            ? QStringLiteral("'%1'").arg(value.toDate().toString(QStringLiteral("yyyy-MM-dd")))
+            : QStringLiteral("null");
+
+    case QMetaType::QDateTime:
+        return value.toDateTime().isValid()
+            ? QStringLiteral("'%1'").arg(value.toDateTime().toString(QStringLiteral("yyyy-MM-dd HH:mm:ss")))
+            : QStringLiteral("null");
+
+    case QMetaType::Double:
+        return QString::number(value.toDouble(), 'f', 4);
+
+    case QMetaType::Int:
+        return QString::number(value.toInt());
+
+    case QMetaType::QTime:
+        return value.toTime().isValid()
+            ? QStringLiteral("'%1'").arg(value.toTime().toString(QStringLiteral("HH:mm:ss")))
+            : QStringLiteral("null");
+
+    case QMetaType::QByteArray:
+        return QStringLiteral("'%1'").arg(QString::fromLatin1(value.toByteArray().toHex()));
+
+    default:
+        return value.toString();
+    }
+}
+
 QString C5Database::execDry(const QString &sqlQuery)
 {
     QString sql = sqlQuery;
@@ -129,62 +172,27 @@ QString C5Database::execDry(const QString &sqlQuery)
 
     while(it.hasNext()) {
         it.next();
-        QVariant value = it.value();
+        const QString literal = bindLiteral(it.value());
+        const QString token = it.key();
+        int pos = 0;
 
-        if(!it.value().isValid()) {
-            value = "null";
-        } else {
-            switch(it.value().typeId()) {
-            case QMetaType::QString:
-                // Escape \ first — MySQL treats \t \n etc. inside quotes unless NO_BACKSLASH_ESCAPES.
-                value = QString("'%1'").arg(value.toString().replace("\\", "\\\\").replace("'", "''"));
-                break;
+        // Splice the literal. QString::replace(QRegularExpression) treats '\' in the
+        // replacement as a backreference, so a Windows path never reached MySQL intact.
+        while((pos = sql.indexOf(token, pos, Qt::CaseSensitive)) != -1) {
+            const int end = pos + token.size();
 
-            case QMetaType::QDate:
-                if(value.toDate().isValid()) {
-                    value = QString("'%1'").arg(value.toDate().toString("yyyy-MM-dd"));
-                } else {
-                    value = "null";
+            if(end < sql.size()) {
+                const QChar n = sql.at(end);
+
+                if(n.isLetterOrNumber() || n == QLatin1Char('_')) {
+                    pos = end;
+                    continue;
                 }
-
-                break;
-
-            case QMetaType::QDateTime:
-                if(value.toDateTime().isValid()) {
-                    value = QString("'%1'").arg(value.toDateTime().toString("yyyy-MM-dd HH:mm:ss"));
-                } else {
-                    value = "null";
-                }
-
-                break;
-
-            case QMetaType::Double:
-                value = QString("%1").arg(QString::number(value.toDouble(), 'f', 4));
-                break;
-
-            case QMetaType::Int:
-                value = QString("%1").arg(value.toInt());
-                break;
-
-            case QMetaType::QTime:
-                if(value.toTime().isValid()) {
-                    value = QString("'%1'").arg(value.toTime().toString("HH:mm:ss"));
-                } else {
-                    value = "null";
-                }
-
-                break;
-
-            case QMetaType::QByteArray:
-                value = QString("'%1'").arg(QString(value.toByteArray().toHex()));
-                break;
-
-            default:
-                break;
             }
-        }
 
-        sql.replace(QRegularExpression(it.key() + "\\b"), value.toString());
+            sql.replace(pos, token.size(), literal);
+            pos += literal.size();
+        }
     }
 
     fBindValues.clear();

@@ -147,10 +147,31 @@ $phpIni = Join-Path $Root "php\php.ini"
 if (Test-Path $phpIni) {
     $phpIniText = [IO.File]::ReadAllText($phpIni)
     $phpIniNext = [regex]::Replace($phpIniText, '(?m)^browscap\s*=.*$', ';browscap is not shipped')
+    # XAMPP ships with OPcache commented out; without it every request recompiles PHP
+    # and Windows Defender often makes that painfully slow on a fresh install path.
+    $phpIniNext = [regex]::Replace($phpIniNext, '(?m)^;?\s*zend_extension\s*=\s*opcache\s*$', 'zend_extension=opcache')
+    if ($phpIniNext -notmatch '(?m)^zend_extension\s*=\s*opcache\s*$') {
+        $phpIniNext += "`r`nzend_extension=opcache`r`n"
+    }
+    $phpIniNext = [regex]::Replace($phpIniNext, '(?m)^;?\s*opcache\.enable\s*=.*$', 'opcache.enable=1')
+    if ($phpIniNext -notmatch '(?m)^opcache\.enable\s*=') {
+        $phpIniNext += "`r`nopcache.enable=1`r`n"
+    }
+    $phpIniNext = [regex]::Replace($phpIniNext, '(?m)^;?\s*opcache\.memory_consumption\s*=.*$', 'opcache.memory_consumption=128')
+    $phpIniNext = [regex]::Replace($phpIniNext, '(?m)^;?\s*opcache\.max_accelerated_files\s*=.*$', 'opcache.max_accelerated_files=10000')
+    $phpIniNext = [regex]::Replace($phpIniNext, '(?m)^;?\s*opcache\.revalidate_freq\s*=.*$', 'opcache.revalidate_freq=2')
+    $phpIniNext = [regex]::Replace($phpIniNext, '(?m)^;?\s*realpath_cache_size\s*=.*$', 'realpath_cache_size=4096k')
+    $phpIniNext = [regex]::Replace($phpIniNext, '(?m)^;?\s*realpath_cache_ttl\s*=.*$', 'realpath_cache_ttl=120')
     if ($phpIniNext -ne $phpIniText) {
         [IO.File]::WriteAllText($phpIni, $phpIniNext)
-        Log "disabled php browscap"
+        Log "tuned php.ini (browscap off, opcache on, realpath_cache)"
     }
+}
+try {
+    Add-MpPreference -ExclusionPath $Root -ErrorAction Stop
+    Log "Defender exclusion $Root"
+} catch {
+    Log "Defender exclusion skipped: $($_.Exception.Message)"
 }
 $apacheName = "Apache2.4"
 $apacheBin = "`"$httpd`" -k runservice"

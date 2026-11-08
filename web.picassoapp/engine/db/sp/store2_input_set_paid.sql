@@ -21,6 +21,7 @@ BEGIN
     DECLARE debt_amount decimal(14, 2) DEFAULT 0;
     DECLARE doc_data longtext;
     DECLARE session_id int DEFAULT 0;
+    DECLARE method_is_cash int DEFAULT 0;
     DECLARE old_session_id int DEFAULT 0;
     DECLARE old_float_credit decimal(14, 2) DEFAULT 0;
     DECLARE cash_op_dt datetime DEFAULT NULL;
@@ -52,7 +53,7 @@ BEGIN
     END IF;
     SET debt_amount = doc_sum - paid_amount;
 
-    IF (paid_amount > 0 AND (IFNULL(cashbox_id, 0) <= 0 OR IFNULL(payment_type_id, 0) <= 0)) THEN
+    IF (paid_amount > 0 AND IFNULL(payment_type_id, 0) <= 0) THEN
         RETURN JSON_OBJECT('status', 1, 'msg', 'cashbox_required_for_paid');
     END IF;
     IF (debt_amount > 0 AND IFNULL(partner_id, 0) <= 0) THEN
@@ -86,20 +87,24 @@ BEGIN
     DELETE FROM cash_debts WHERE f_doc_uuid = doc_uuid;
 
     IF (paid_amount > 0) THEN
+        SET cashbox_id = payment_type_id;
         SET session_id = IFNULL((SELECT f_id
                                  FROM cash_session
                                  WHERE f_state = 1
                                    AND f_cashbox_id = cashbox_id
                                  ORDER BY f_id DESC
                                  LIMIT 1), 0);
+        SET method_is_cash = IFNULL((SELECT f_is_cash
+                                     FROM cash_box
+                                     WHERE f_id = payment_type_id), IF(payment_type_id = 1, 1, 0));
         SET cash_op_dt = IF(TIME(IFNULL(doc_date, NOW())) = '00:00:00',
                             TIMESTAMP(DATE(IFNULL(doc_date, NOW())), CURTIME()),
                             doc_date);
         INSERT INTO cash_operations (f_cashbox_id, f_session_id, f_order_id, f_user, f_operation_type,
-                                     f_payment_type_id, f_datetime, f_credit, f_currency_id, f_affects_float)
-        VALUES (cashbox_id, NULLIF(session_id, 0), doc_uuid, create_user, 3, payment_type_id, cash_op_dt,
-                paid_amount, IFNULL(currency_id, 1), IF(payment_type_id = 1, 1, 0));
-        IF (payment_type_id = 1 AND IFNULL(session_id, 0) > 0) THEN
+                                     f_datetime, f_credit, f_currency_id, f_affects_float)
+        VALUES (cashbox_id, NULLIF(session_id, 0), doc_uuid, create_user, 3, cash_op_dt,
+                paid_amount, IFNULL(currency_id, 1), IF(method_is_cash = 1, 1, 0));
+        IF (method_is_cash = 1 AND IFNULL(session_id, 0) > 0) THEN
             UPDATE cash_session
             SET f_amount_expected = f_amount_expected - paid_amount
             WHERE f_id = session_id;

@@ -26,6 +26,7 @@ bool C5FilterValues::filterValues(QStringList &values, C5User *user)
         lv->setItemWidget(item, c);
     }
 
+    fv->ui->leFilter->setFocus();
     bool result = false;
 
     if(fv->exec() == QDialog::Accepted) {
@@ -52,7 +53,7 @@ void C5FilterValues::on_leFilter_textChanged(const QString &arg1)
 
     for(int i = 0, count = l->count(); i < count; i++) {
         QCheckBox *c = static_cast<QCheckBox*>(ui->lst->itemWidget(ui->lst->item(i)));
-        bool hidden = !c->text().contains(arg1, Qt::CaseInsensitive);
+        bool hidden = !arg1.isEmpty() && !c->text().contains(arg1, Qt::CaseInsensitive);
         l->item(i)->setHidden(hidden);
     }
 }
@@ -77,15 +78,13 @@ void C5FilterValues::on_lst_itemSelectionChanged()
 
 void C5FilterValues::on_chAll_clicked(bool checked)
 {
-    if(checked) {
-        ui->lst->selectAll();
-        on_chSelected_clicked(true);
-    } else {
-        ui->lst->clearSelection();
-
-        for(int i = 0; i < ui->lst->count(); i++) {
-            static_cast<QCheckBox*>(ui->lst->itemWidget(ui->lst->item(i)))->setChecked(false);
+    for(int i = 0; i < ui->lst->count(); i++) {
+        QListWidgetItem *item = ui->lst->item(i);
+        if(item->isHidden()) {
+            continue;
         }
+        item->setSelected(checked);
+        static_cast<QCheckBox*>(ui->lst->itemWidget(item))->setChecked(checked);
     }
 }
 
@@ -94,6 +93,9 @@ void C5FilterValues::on_chSelected_clicked(bool checked)
     QList<QListWidgetItem*> l = ui->lst->selectedItems();
 
     for(QListWidgetItem *i : l) {
+        if(i->isHidden()) {
+            continue;
+        }
         static_cast<QCheckBox*>(ui->lst->itemWidget(i))->setChecked(checked);
     }
 }

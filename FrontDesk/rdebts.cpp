@@ -1,15 +1,18 @@
 #include "rdebts.h"
+#include <QAbstractProxyModel>
 #include <QAction>
 #include <QDate>
 #include <QDialog>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMenu>
 #include <QPointer>
 #include <QTableView>
 #include <QToolBar>
 #include "c5config.h"
 #include "c5message.h"
 #include "c5user.h"
+#include "c5utils.h"
 #include "dlgdebtsredeem.h"
 #include "ninterface.h"
 #include "ui_rabstracteditorreport.h"
@@ -20,6 +23,8 @@ RDebts::RDebts(const QString &title, QIcon icon, const QString &editorName)
     // Auto-connect to base slot may skip the override; wire explicitly.
     disconnect(ui->tbl, &QTableView::doubleClicked, this, nullptr);
     connect(ui->tbl, &QTableView::doubleClicked, this, &RDebts::handleDebtsDoubleClick);
+    ui->tbl->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(ui->tbl, &QWidget::customContextMenuRequested, this, &RDebts::showDebtContextMenu);
 }
 
 void RDebts::reloadDebts()
@@ -118,6 +123,90 @@ void RDebts::openPartnerMonthDetail(const QModelIndex &srcIndex, int viewMode)
 
 void RDebts::redeemDebt()
 {
+    openRedeemDialog(0, QString(), 0);
+}
+
+void RDebts::showDebtContextMenu(const QPoint &pos)
+{
+    const QModelIndex index = ui->tbl->indexAt(pos);
+    if(!index.isValid()) {
+        return;
+    }
+    ui->tbl->setCurrentIndex(index);
+
+    int partnerId = 0;
+    QString partnerName;
+    double amount = 0;
+    if(!selectedDebtPartner(&partnerId, &partnerName, &amount)) {
+        return;
+    }
+
+    QMenu menu(this);
+    QAction *act = menu.addAction(tr("Pay debt"));
+    connect(act, &QAction::triggered, this, [this, partnerId, partnerName, amount]() {
+        openRedeemDialog(partnerId, partnerName, amount);
+    });
+    menu.exec(ui->tbl->viewport()->mapToGlobal(pos));
+}
+
+bool RDebts::selectedDebtPartner(int *partnerId, QString *partnerName, double *amount) const
+{
+    const QModelIndex viewIndex = ui->tbl->currentIndex();
+    if(!viewIndex.isValid()) {
+        return false;
+    }
+    const QModelIndex srcIndex = reportMapViewIndexToSource(viewIndex);
+    if(!srcIndex.isValid()) {
+        return false;
+    }
+
+    const int viewMode = filterObject(QStringLiteral("viewmode")).value(QStringLiteral("viewmode")).toInt(1);
+    const bool detailed = viewMode == 2 || viewMode == 4;
+    const int idCol = detailed ? 11 : 0;
+    const int nameCol = detailed ? 4 : 1;
+    const int balanceCol = detailed ? 10 : 6;
+    const int pid = reportSourceCellData(srcIndex.row(), idCol).toInt();
+    if(pid <= 0) {
+        return false;
+    }
+
+    const double balance = detailed
+        ? partnerClosingBalance(pid, idCol, balanceCol)
+        : str_money_mysql_format(reportSourceCellData(srcIndex.row(), balanceCol).toString());
+    if(partnerId) {
+        *partnerId = pid;
+    }
+    if(partnerName) {
+        *partnerName = reportSourceCellData(srcIndex.row(), nameCol).toString().trimmed();
+    }
+    if(amount) {
+        *amount = balance > 0.00001 ? balance : 0;
+    }
+    return true;
+}
+
+double RDebts::partnerClosingBalance(int partnerId, int partnerCol, int balanceCol) const
+{
+    QAbstractItemModel *model = ui->tbl->model();
+    if(auto *proxy = qobject_cast<QAbstractProxyModel *>(model)) {
+        model = proxy->sourceModel();
+    }
+    if(!model || partnerId <= 0) {
+        return 0;
+    }
+
+    double balance = 0;
+    for(int row = 0; row < model->rowCount(); ++row) {
+        if(reportSourceCellData(row, partnerCol).toInt() != partnerId) {
+            continue;
+        }
+        balance = str_money_mysql_format(reportSourceCellData(row, balanceCol).toString());
+    }
+    return balance;
+}
+
+void RDebts::openRedeemDialog(int partnerId, const QString &partnerName, double amount)
+{
     const QJsonObject vm = filterObject(QStringLiteral("viewmode"));
     const int viewMode = vm.value(QStringLiteral("viewmode")).toInt(1);
     const int docType = (viewMode == 1 || viewMode == 2) ? 1 : 2;
@@ -129,19 +218,22 @@ void RDebts::redeemDebt()
     }
 
     DlgDebtsRedeem dlg(mUser, this, docType, currencyId);
+    if(partnerId > 0) {
+        dlg.setPartnerAndAmount(partnerId, partnerName, amount);
+    }
     if(dlg.exec() != QDialog::Accepted) {
         return;
     }
 
-    const int partnerId = dlg.partnerId();
-    if(partnerId <= 0) {
+    const int selectedPartnerId = dlg.partnerId();
+    if(selectedPartnerId <= 0) {
         return;
     }
 
     QPointer<RDebts> self(this);
     QJsonObject params;
     params.insert(QStringLiteral("doc_type"), docType);
-    params.insert(QStringLiteral("partner_id"), partnerId);
+    params.insert(QStringLiteral("partner_id"), selectedPartnerId);
     params.insert(QStringLiteral("currency_id"), currencyId);
     params.insert(QStringLiteral("amount"), dlg.amount());
     params.insert(QStringLiteral("cashbox_id"), dlg.cashboxId());

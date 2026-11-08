@@ -67,8 +67,6 @@ public:
 
     ~DlgStoreInputPayment() override;
 
-    void setCashboxes(const QVector<QPair<int, QString>> &cashboxes);
-
     void setOptions(const StorePaymentOptions &options);
 
     StorePaymentOptions options() const;
@@ -82,14 +80,9 @@ public:
 
 private slots:
     void tryAccept();
-    void syncCashboxEnabled();
 
 private:
     Ui::DlgStoreInputPayment *ui;
-
-    void fillCashboxList(const QVector<QPair<int, QString>> &cashboxes,
-                         const QVector<int> &checkedIds,
-                         bool checkAllIfEmpty);
 };
 
 #endif // DLGSTOREINPUTPAYMENT_H

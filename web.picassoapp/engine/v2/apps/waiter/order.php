@@ -4,6 +4,7 @@
 # Last Modified: 2026-03-29 17:04:12
 
 require_once __DIR__ . "/index.php";
+require_once __DIR__ . "/../ararix/guest-session.php";
 require_once __DIR__ . "/../../worker/uuid.php";
 require_once __DIR__ . "/../../worker/helper.php";
 require_once __DIR__ . "/../worker/dict-cash-operation-type.php";
@@ -397,10 +398,22 @@ class Order extends Auth
             "f_discount_factor" => $params->discount_factor ?? 0,
             "f_append_time" => date("Y-m-d H:i:s"),
             "f_append_user" => $this->fullName(),
-            "f_print1" => $params->print1,
-            "f_print2" => $params->print2,
         ];
+        // Client f_data must not wipe print1/print2 (array_merge overwrites earlier keys).
         $data = array_merge($data, (array)($params->f_data ?? []));
+        $print1 = trim((string)($params->print1 ?? ""));
+        if ($print1 === "") {
+            $print1 = trim((string)($data["f_service_print"] ?? $data["f_print1"] ?? ""));
+        }
+        $print2 = trim((string)($params->print2 ?? ""));
+        if ($print2 === "") {
+            $print2 = trim((string)($data["f_print2"] ?? ""));
+        }
+        $data["f_print1"] = $print1;
+        $data["f_print2"] = $print2;
+        if ($print1 !== "" && trim((string)($data["f_service_print"] ?? "")) === "") {
+            $data["f_service_print"] = $print1;
+        }
         $emarks = normalize_emarks((string)($data["f_emarks"] ?? $params->emarks ?? ""));
         if ($emarks !== "") {
             // Only active lines block reuse; after void/remove f_emarks is cleared.
@@ -1803,6 +1816,7 @@ EOD;
     public function OpenTable($params)
     {
         $this->TryLock($params->table, $params->locksrc);
+        guest_signal_close($this, (int)$params->table, ["waiter", "assistance"]);
         if (!empty($params->create_as_preorder)) {
             $row = $this->select(
                 "select t.f_id as f_table, t.f_name as f_table_name, h.f_name as f_hall_name from h_tables t left join h_halls h on h.f_id=t.f_hall where t.f_id=?",
@@ -2016,11 +2030,7 @@ EOD;
 
         require_once __DIR__ . "/../worker/cash-ops-helper.php";
         $registerId = (int)($params->cashbox_id ?? $cashboxId);
-        $debitsByPt = [];
-        foreach ($payment["types"] as $pt) {
-            $pn = $payment["fields"][$pt];
-            $debitsByPt[(int)$pt] = (float)($paymentDebits[$pn] ?? 0);
-        }
+        $debitsByPt = $this->saleDebitsByPaymentType($odata, $paymentDebits);
         cash_ops_post_sale_payments(
             $this,
             $registerId,
@@ -2093,6 +2103,7 @@ EOD;
         $this->result["order"] = $this->GetOrder($params->id);
         $this->result["order"]["precheck_dishes"] = $this->GetPrecheckDishes($params->id);
         $this->result["order"]["f_public_token"] = $publicToken;
+        guest_signal_close($this, (int)($row["f_table"] ?? 0), ["waiter", "bill", "assistance"]);
         return $this->result["order"];
     }
 
@@ -2475,11 +2486,7 @@ EOD;
             [$params->id, CASH_OP_SALES_REVENUE],
             true
         );
-        $debitsByPt = [];
-        foreach ($payment["types"] as $pt) {
-            $pn = $payment["fields"][$pt];
-            $debitsByPt[(int)$pt] = (float)($paymentDebits[$pn] ?? 0);
-        }
+        $debitsByPt = $this->saleDebitsByPaymentType($odata, $paymentDebits);
         cash_ops_post_sale_payments(
             $this,
             (int)$cash_session["f_cashbox_id"],
@@ -2549,7 +2556,7 @@ EOD;
      * Common workstation (type 5): dont_allow_negative_remains.
      * Default false = allow stock to go negative on sale.
      */
-    private function shouldBlockNegativeRemains(): bool
+    protected function shouldBlockNegativeRemains(): bool
     {
         $row = $this->select(
             "SELECT f_config FROM workstations WHERE f_type = 5 ORDER BY f_id ASC LIMIT 1"
@@ -2652,7 +2659,7 @@ EOD;
      * Refuse to close/change a sale when any warehouse line needs more qty than available on stock.
      * Same recipe expansion as CalculationOutput; lines with store_id=0 are skipped (no WH).
      */
-    private function assertStockAvailableForSale(string $orderId): void
+    protected function assertStockAvailableForSale(string $orderId): void
     {
         $parts = $this->stockShortagesForSale($orderId);
         if (empty($parts)) {
@@ -2811,7 +2818,7 @@ SQL;
     }
 
     /** Cancel posted store write-offs for a closed sale (reopen order). */
-    private function rollbackStoreOutputForOrder(string $orderId, array $header): array
+    protected function rollbackStoreOutputForOrder(string $orderId, array $header): array
     {
         $docRows = $this->select(
             "SELECT DISTINCT f_doc_store_out_id AS doc_id
@@ -3096,8 +3103,11 @@ SQL;
         $sql = <<<EOD
     select og.f_id, og.f_type, g.f_name as f_dish_name, og.f_qty,
     coalesce(json_value(og.f_data, '$.f_printed'), false) as f_printed,
-    json_value(og.f_data, '$.f_print1') as f_print1,
-    json_value(og.f_data ,'$.f_print2') as f_print2,
+    coalesce(
+        nullif(trim(json_unquote(json_extract(og.f_data, '$.f_print1'))), ''),
+        nullif(trim(json_unquote(json_extract(og.f_data, '$.f_service_print'))), '')
+    ) as f_print1,
+    nullif(trim(json_unquote(json_extract(og.f_data, '$.f_print2'))), '') as f_print2,
     json_value(og.f_data, '$.f_comment') as f_comment,
     og.f_data
     from o_goods og
@@ -3135,8 +3145,11 @@ SQL;
                 $sqlCh = <<<EOD
     select og.f_id, g.f_name as f_dish_name, og.f_qty,
     coalesce(json_value(og.f_data, '$.f_printed'), false) as f_printed,
-    json_value(og.f_data, '$.f_print1') as f_print1,
-    json_value(og.f_data, '$.f_print2') as f_print2,
+    coalesce(
+        nullif(trim(json_unquote(json_extract(og.f_data, '$.f_print1'))), ''),
+        nullif(trim(json_unquote(json_extract(og.f_data, '$.f_service_print'))), '')
+    ) as f_print1,
+    nullif(trim(json_unquote(json_extract(og.f_data, '$.f_print2'))), '') as f_print2,
     json_value(og.f_data, '$.f_comment') as f_comment,
     og.f_data
     from o_goods og
@@ -3373,6 +3386,9 @@ SQL;
                 break;
             }
         }
+        if ($typeId <= 0 && preg_match('/^f_cb_(\d+)$/', $paymentField, $m)) {
+            $typeId = (int)$m[1];
+        }
         if ($typeId <= 0) {
             return;
         }
@@ -3384,11 +3400,11 @@ SQL;
     private function isPaymentTypeEnabledForWaiter(int $typeId): bool
     {
         try {
-            if ($this->select("SHOW COLUMNS FROM cash_payment_types LIKE 'f_waiter'")->num_rows == 0) {
+            if ($this->select("SHOW COLUMNS FROM cash_box LIKE 'f_waiter'")->num_rows == 0) {
                 return true;
             }
             $row = $this->select(
-                "SELECT COALESCE(f_waiter, 1) AS f_waiter FROM cash_payment_types WHERE f_id = ?",
+                "SELECT COALESCE(f_waiter, 1) AS f_waiter FROM cash_box WHERE f_id = ?",
                 "i",
                 [$typeId]
             )->fetch_assoc();
@@ -3416,9 +3432,34 @@ SQL;
             $pn = $payment["fields"][$pt];
             $totalPaid += (float)($data[$pn] ?? 0);
         }
+        require_once __DIR__ . "/../worker/cash-ops-helper.php";
+        foreach (order_custom_cashbox_amounts($data) as $amount) {
+            $totalPaid += (float)$amount;
+        }
 
         $data["f_amount_paid"] = $totalPaid;
         $data["f_amount_change"] = ($totalPaid > $totalDue) ? ($totalPaid - $totalDue) : 0;
+    }
+
+    /**
+     * @param array<string,mixed> $odata
+     * @param array<string,float> $paymentDebits
+     * @return array<int,float>
+     */
+    private function saleDebitsByPaymentType(array $odata, array $paymentDebits): array
+    {
+        $payment = $this->paymentDict();
+        $debitsByPt = [];
+        foreach ($payment["types"] as $pt) {
+            $pn = $payment["fields"][$pt];
+            $debitsByPt[(int)$pt] = (float)($paymentDebits[$pn] ?? 0);
+        }
+        require_once __DIR__ . "/../worker/cash-ops-helper.php";
+        foreach (order_custom_cashbox_amounts($odata) as $id => $amount) {
+            $field = order_custom_cashbox_field((int)$id);
+            $debitsByPt[(int)$id] = (float)($paymentDebits[$field] ?? $amount);
+        }
+        return $debitsByPt;
     }
 
     /**
@@ -3434,6 +3475,10 @@ SQL;
         foreach ($payment["types"] as $pt) {
             $pn = $payment["fields"][$pt];
             $debits[$pn] = (float)($odata[$pn] ?? 0);
+        }
+        require_once __DIR__ . "/../worker/cash-ops-helper.php";
+        foreach (order_custom_cashbox_amounts($odata) as $id => $amount) {
+            $debits[order_custom_cashbox_field((int)$id)] = (float)$amount;
         }
 
         $change = (float)($odata["f_amount_change"] ?? 0);
@@ -3495,6 +3540,16 @@ SQL;
             $odata[$pn] = $net;
             $paidNet += $net;
         }
+        require_once __DIR__ . "/../worker/cash-ops-helper.php";
+        foreach (order_custom_cashbox_amounts($odata) as $id => $amount) {
+            $field = order_custom_cashbox_field((int)$id);
+            $net = (float)($paymentDebits[$field] ?? $amount);
+            if ($net < 0.00001) {
+                $net = 0.0;
+            }
+            $odata[$field] = $net;
+            $paidNet += $net;
+        }
         $odata["f_amount_paid"] = $paidNet;
         // Keep f_amount_change for receipts; do not clear — cashier still needs to see сдача.
     }
@@ -3535,7 +3590,7 @@ SQL;
         // Не забудь после цикла вызвать пересчет всего заказа
         $this->CountAmounts($params->id);
 
-        $row = $this->select("select f_data, f_amounttotal from o_header where f_id=?", "s", [$params->id])->fetch_assoc();
+        $row = $this->select("select f_data, f_amounttotal, f_table from o_header where f_id=?", "s", [$params->id])->fetch_assoc();
         if (!$row) {
             dieWithCode(Translator::t("Wrong order id"));
         }
@@ -3549,6 +3604,7 @@ SQL;
         $data["f_print_count"] = $printcount;
         $this->AppendLog("print precheck", $data);
         $this->update("o_header", ["f_data" => json_encode($data, JSON_UNESCAPED_UNICODE)], $params->id);
+        guest_signal_close($this, (int)($row["f_table"] ?? 0), ["bill"]);
         $this->result["order"] = $this->GetOrder($params->id);
 
         $this->result["order"]["precheck_dishes"] = $this->GetPrecheckDishes($params->id);
@@ -3561,7 +3617,7 @@ SQL;
         // For preorder we do not mark rows as printed; allow unlimited printing.
         $this->CountAmountsOfPreorder($params->id);
 
-        $row = $this->select("select f_data, f_amounttotal from o_header where f_id=?", "s", [$params->id])->fetch_assoc();
+        $row = $this->select("select f_data, f_amounttotal, f_table from o_header where f_id=?", "s", [$params->id])->fetch_assoc();
         if (!$row) {
             dieWithCode(Translator::t("Wrong order id"));
         }
@@ -3575,6 +3631,7 @@ SQL;
         $data["f_print_count"] = $printcount;
         $this->AppendLog("print preorder", $data);
         $this->update("o_header", ["f_data" => json_encode($data, JSON_UNESCAPED_UNICODE)], $params->id);
+        guest_signal_close($this, (int)($row["f_table"] ?? 0), ["bill"]);
 
         $this->result["order"] = $this->GetOrder($params->id);
         $this->result["order"]["precheck_dishes"] = $this->GetPrecheckDishes($params->id);

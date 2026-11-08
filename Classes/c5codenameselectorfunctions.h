@@ -18,6 +18,26 @@
 #include "struct_employee_group.h"
 #include "dict_goods_types.h"
 
+inline auto hallItemSelector = [](C5CodeNameSelector *s) {
+    C5Database db;
+    QMenu menu;
+    if (db.exec("select f_id, f_name from h_halls order by f_name")) {
+        while (db.nextRow()) {
+            QAction *const a = menu.addAction(db.getString(1));
+            a->setData(db.getInt(0));
+        }
+    }
+    if (menu.actions().isEmpty()) {
+        QAction *const empty = menu.addAction(QCoreApplication::translate("Hall", "No halls"));
+        empty->setEnabled(false);
+    }
+    QAction *const picked = menu.exec(s->getPosition());
+    if (!picked || !picked->isEnabled()) {
+        return;
+    }
+    s->setCodeAndName(picked->data().toInt(), picked->text());
+};
+
 template<typename T>
 [[nodiscard]] inline QVector<T> selectItem(bool loadFirst = false, bool multiSelect = false, const QPoint &position = {-1, -1})
 {

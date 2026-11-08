@@ -25,7 +25,9 @@ private:
         col_goods_name,
         col_base_qty,
         col_goods_qty,
-        col_goods_unit
+        col_goods_unit,
+        col_price,
+        col_total
     };
 
     Ui::C5StoreComplectation *ui;
@@ -40,8 +42,10 @@ private:
     void countTotal();
     void scaleMaterials();
     void loadRecipe(int complectId);
-    int addMaterial(int goodsId, const QString &name, double baseQty, double qty, const QString &unit);
+    void reloadAfterSave();
+    int addMaterial(int goodsId, const QString &name, double baseQty, double qty, const QString &unit, double price = 0);
     void applySaveResult(const QJsonObject &jo, int status);
+    void fillCommentFromGoods();
 
 private slots:
     void saveDocument();
@@ -52,4 +56,5 @@ private slots:
     void on_btnAddGoods_clicked();
     void on_btnRemoveGoods_clicked();
     void on_leComplectationQty_textEdited(const QString &arg1);
+    void on_chGoodsName_clicked(bool checked);
 };

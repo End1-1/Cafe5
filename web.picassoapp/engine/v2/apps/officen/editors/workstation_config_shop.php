@@ -12,6 +12,7 @@ class WorkstationConfigShop extends WorkstationConfigBase
     {
         return [
             'f_cashbox_id',
+            'f_payment_types',
             'f_default_hall_id',
             'f_default_table_id',
             'f_fiscal_machine_id',
@@ -34,6 +35,7 @@ class WorkstationConfigShop extends WorkstationConfigBase
     {
         return [
             'f_cashbox_id' => 1,
+            'f_payment_types' => [],
             'f_default_hall_id' => 1,
             'f_default_table_id' => 1,
             'f_fiscal_machine_id' => 1,

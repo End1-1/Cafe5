@@ -4,12 +4,12 @@
 <context>
     <name>Ararix</name>
     <message>
-        <location filename="../Classes/c5codenameselectorfunctions.h" line="199"/>
+        <location filename="../Classes/c5codenameselectorfunctions.h" line="227"/>
         <source>No Ararix groups</source>
         <translation>Нет групп Ararix</translation>
     </message>
     <message>
-        <location filename="../Classes/c5codenameselectorfunctions.h" line="219"/>
+        <location filename="../Classes/c5codenameselectorfunctions.h" line="247"/>
         <source>No cuisine countries</source>
         <translation>Нет стран кухни</translation>
     </message>
@@ -86,34 +86,34 @@
         <location filename="../Classes/c5cache.cpp" line="66"/>
         <location filename="../Classes/c5cache.cpp" line="68"/>
         <location filename="../Classes/c5cache.cpp" line="71"/>
-        <location filename="../Classes/c5cache.cpp" line="73"/>
-        <location filename="../Classes/c5cache.cpp" line="75"/>
-        <location filename="../Classes/c5cache.cpp" line="77"/>
         <location filename="../Classes/c5cache.cpp" line="79"/>
-        <location filename="../Classes/c5cache.cpp" line="90"/>
-        <location filename="../Classes/c5cache.cpp" line="94"/>
-        <location filename="../Classes/c5cache.cpp" line="97"/>
+        <location filename="../Classes/c5cache.cpp" line="81"/>
+        <location filename="../Classes/c5cache.cpp" line="83"/>
+        <location filename="../Classes/c5cache.cpp" line="85"/>
+        <location filename="../Classes/c5cache.cpp" line="96"/>
         <location filename="../Classes/c5cache.cpp" line="100"/>
         <location filename="../Classes/c5cache.cpp" line="103"/>
+        <location filename="../Classes/c5cache.cpp" line="106"/>
         <location filename="../Classes/c5cache.cpp" line="109"/>
-        <location filename="../Classes/c5cache.cpp" line="113"/>
-        <location filename="../Classes/c5cache.cpp" line="116"/>
-        <location filename="../Classes/c5cache.cpp" line="118"/>
-        <location filename="../Classes/c5cache.cpp" line="120"/>
-        <location filename="../Classes/c5cache.cpp" line="123"/>
-        <location filename="../Classes/c5cache.cpp" line="132"/>
-        <location filename="../Classes/c5cache.cpp" line="144"/>
+        <location filename="../Classes/c5cache.cpp" line="115"/>
+        <location filename="../Classes/c5cache.cpp" line="119"/>
+        <location filename="../Classes/c5cache.cpp" line="122"/>
+        <location filename="../Classes/c5cache.cpp" line="124"/>
+        <location filename="../Classes/c5cache.cpp" line="126"/>
+        <location filename="../Classes/c5cache.cpp" line="129"/>
+        <location filename="../Classes/c5cache.cpp" line="138"/>
         <location filename="../Classes/c5cache.cpp" line="150"/>
-        <location filename="../Classes/c5cache.cpp" line="158"/>
-        <location filename="../Classes/c5cache.cpp" line="173"/>
-        <location filename="../Classes/c5cache.cpp" line="189"/>
-        <location filename="../Classes/c5cache.cpp" line="388"/>
+        <location filename="../Classes/c5cache.cpp" line="156"/>
+        <location filename="../Classes/c5cache.cpp" line="164"/>
+        <location filename="../Classes/c5cache.cpp" line="179"/>
+        <location filename="../Classes/c5cache.cpp" line="195"/>
+        <location filename="../Classes/c5cache.cpp" line="394"/>
         <source>Code</source>
         <translation>Код</translation>
     </message>
     <message>
         <location filename="../Classes/c5cache.cpp" line="38"/>
-        <location filename="../Classes/c5cache.cpp" line="174"/>
+        <location filename="../Classes/c5cache.cpp" line="180"/>
         <source>Group</source>
         <translation>Группа</translation>
     </message>
@@ -128,24 +128,24 @@
         <location filename="../Classes/c5cache.cpp" line="66"/>
         <location filename="../Classes/c5cache.cpp" line="68"/>
         <location filename="../Classes/c5cache.cpp" line="71"/>
-        <location filename="../Classes/c5cache.cpp" line="73"/>
-        <location filename="../Classes/c5cache.cpp" line="75"/>
-        <location filename="../Classes/c5cache.cpp" line="77"/>
         <location filename="../Classes/c5cache.cpp" line="79"/>
-        <location filename="../Classes/c5cache.cpp" line="91"/>
-        <location filename="../Classes/c5cache.cpp" line="95"/>
-        <location filename="../Classes/c5cache.cpp" line="98"/>
+        <location filename="../Classes/c5cache.cpp" line="81"/>
+        <location filename="../Classes/c5cache.cpp" line="83"/>
+        <location filename="../Classes/c5cache.cpp" line="85"/>
+        <location filename="../Classes/c5cache.cpp" line="97"/>
         <location filename="../Classes/c5cache.cpp" line="101"/>
         <location filename="../Classes/c5cache.cpp" line="104"/>
+        <location filename="../Classes/c5cache.cpp" line="107"/>
         <location filename="../Classes/c5cache.cpp" line="110"/>
-        <location filename="../Classes/c5cache.cpp" line="114"/>
         <location filename="../Classes/c5cache.cpp" line="116"/>
-        <location filename="../Classes/c5cache.cpp" line="118"/>
         <location filename="../Classes/c5cache.cpp" line="120"/>
-        <location filename="../Classes/c5cache.cpp" line="123"/>
-        <location filename="../Classes/c5cache.cpp" line="144"/>
-        <location filename="../Classes/c5cache.cpp" line="175"/>
-        <location filename="../Classes/c5cache.cpp" line="388"/>
+        <location filename="../Classes/c5cache.cpp" line="122"/>
+        <location filename="../Classes/c5cache.cpp" line="124"/>
+        <location filename="../Classes/c5cache.cpp" line="126"/>
+        <location filename="../Classes/c5cache.cpp" line="129"/>
+        <location filename="../Classes/c5cache.cpp" line="150"/>
+        <location filename="../Classes/c5cache.cpp" line="181"/>
+        <location filename="../Classes/c5cache.cpp" line="394"/>
         <source>Name</source>
         <translation>Наименование</translation>
     </message>
@@ -161,37 +161,37 @@
     </message>
     <message>
         <location filename="../Classes/c5cache.cpp" line="40"/>
-        <location filename="../Classes/c5cache.cpp" line="176"/>
+        <location filename="../Classes/c5cache.cpp" line="182"/>
         <source>Unit</source>
         <translation>Ед. изм.</translation>
     </message>
     <message>
         <location filename="../Classes/c5cache.cpp" line="41"/>
-        <location filename="../Classes/c5cache.cpp" line="177"/>
+        <location filename="../Classes/c5cache.cpp" line="183"/>
         <source>Scancode</source>
         <translation>Штрихкод</translation>
     </message>
     <message>
         <location filename="../Classes/c5cache.cpp" line="43"/>
-        <location filename="../Classes/c5cache.cpp" line="179"/>
+        <location filename="../Classes/c5cache.cpp" line="185"/>
         <source>Complect output</source>
         <translation>Выход комплекта</translation>
     </message>
     <message>
         <location filename="../Classes/c5cache.cpp" line="44"/>
-        <location filename="../Classes/c5cache.cpp" line="180"/>
+        <location filename="../Classes/c5cache.cpp" line="186"/>
         <source>Qty in box</source>
         <translation>Кол-во в коробке</translation>
     </message>
     <message>
         <location filename="../Classes/c5cache.cpp" line="45"/>
-        <location filename="../Classes/c5cache.cpp" line="181"/>
+        <location filename="../Classes/c5cache.cpp" line="187"/>
         <source>Retail price</source>
         <translation>Розничная цена</translation>
     </message>
     <message>
         <location filename="../Classes/c5cache.cpp" line="46"/>
-        <location filename="../Classes/c5cache.cpp" line="182"/>
+        <location filename="../Classes/c5cache.cpp" line="188"/>
         <source>Whosale price</source>
         <translation>Оптовая цена</translation>
     </message>
@@ -241,7 +241,7 @@
         <translation>Бригадир</translation>
     </message>
     <message>
-        <location filename="../Classes/c5cache.cpp" line="79"/>
+        <location filename="../Classes/c5cache.cpp" line="85"/>
         <source>Description</source>
         <translation>Описание</translation>
     </message>
@@ -250,92 +250,92 @@
         <translation type="vanished">Код валюты</translation>
     </message>
     <message>
-        <location filename="../Classes/c5cache.cpp" line="132"/>
+        <location filename="../Classes/c5cache.cpp" line="138"/>
         <source>Row</source>
         <translation>Строка</translation>
     </message>
     <message>
-        <location filename="../Classes/c5cache.cpp" line="132"/>
+        <location filename="../Classes/c5cache.cpp" line="138"/>
         <source>Product code</source>
         <translation>Код изделия</translation>
     </message>
     <message>
-        <location filename="../Classes/c5cache.cpp" line="132"/>
-        <location filename="../Classes/c5cache.cpp" line="192"/>
+        <location filename="../Classes/c5cache.cpp" line="138"/>
+        <location filename="../Classes/c5cache.cpp" line="198"/>
         <source>Product</source>
         <translation>Изделие</translation>
     </message>
     <message>
-        <location filename="../Classes/c5cache.cpp" line="132"/>
+        <location filename="../Classes/c5cache.cpp" line="138"/>
         <source>Process code</source>
         <translation>Код процесса</translation>
     </message>
     <message>
-        <location filename="../Classes/c5cache.cpp" line="132"/>
+        <location filename="../Classes/c5cache.cpp" line="138"/>
         <source>Process</source>
         <translation>Процесс</translation>
     </message>
     <message>
-        <location filename="../Classes/c5cache.cpp" line="132"/>
+        <location filename="../Classes/c5cache.cpp" line="138"/>
         <source>Duration</source>
         <translation>Длительность</translation>
     </message>
     <message>
-        <location filename="../Classes/c5cache.cpp" line="144"/>
-        <location filename="../Classes/c5cache.cpp" line="151"/>
-        <location filename="../Classes/c5cache.cpp" line="159"/>
+        <location filename="../Classes/c5cache.cpp" line="150"/>
+        <location filename="../Classes/c5cache.cpp" line="157"/>
+        <location filename="../Classes/c5cache.cpp" line="165"/>
         <source>Rate</source>
         <translation>Курс</translation>
     </message>
     <message>
-        <location filename="../Classes/c5cache.cpp" line="144"/>
+        <location filename="../Classes/c5cache.cpp" line="150"/>
         <source>Symbol</source>
         <translation>Символ</translation>
     </message>
     <message>
-        <location filename="../Classes/c5cache.cpp" line="150"/>
-        <location filename="../Classes/c5cache.cpp" line="158"/>
+        <location filename="../Classes/c5cache.cpp" line="156"/>
+        <location filename="../Classes/c5cache.cpp" line="164"/>
         <source>Currency code1</source>
         <translation>Код валюты 1</translation>
     </message>
     <message>
-        <location filename="../Classes/c5cache.cpp" line="150"/>
-        <location filename="../Classes/c5cache.cpp" line="158"/>
+        <location filename="../Classes/c5cache.cpp" line="156"/>
+        <location filename="../Classes/c5cache.cpp" line="164"/>
         <source>Currency name 1</source>
         <translation>Название валюты 1</translation>
     </message>
     <message>
-        <location filename="../Classes/c5cache.cpp" line="151"/>
-        <location filename="../Classes/c5cache.cpp" line="159"/>
+        <location filename="../Classes/c5cache.cpp" line="157"/>
+        <location filename="../Classes/c5cache.cpp" line="165"/>
         <source>Currency code 2</source>
         <translation>Код валюты 2</translation>
     </message>
     <message>
-        <location filename="../Classes/c5cache.cpp" line="151"/>
-        <location filename="../Classes/c5cache.cpp" line="159"/>
+        <location filename="../Classes/c5cache.cpp" line="157"/>
+        <location filename="../Classes/c5cache.cpp" line="165"/>
         <source>Currency name 2</source>
         <translation>Название валюты 2</translation>
     </message>
     <message>
-        <location filename="../Classes/c5cache.cpp" line="190"/>
+        <location filename="../Classes/c5cache.cpp" line="196"/>
         <source>Date</source>
         <translation>Дата</translation>
     </message>
     <message>
-        <location filename="../Classes/c5cache.cpp" line="191"/>
+        <location filename="../Classes/c5cache.cpp" line="197"/>
         <source>Status</source>
         <translation>Статус</translation>
     </message>
     <message>
         <location filename="../Classes/c5cache.cpp" line="42"/>
-        <location filename="../Classes/c5cache.cpp" line="92"/>
-        <location filename="../Classes/c5cache.cpp" line="133"/>
-        <location filename="../Classes/c5cache.cpp" line="178"/>
+        <location filename="../Classes/c5cache.cpp" line="98"/>
+        <location filename="../Classes/c5cache.cpp" line="139"/>
+        <location filename="../Classes/c5cache.cpp" line="184"/>
         <source>Price</source>
         <translation>Цена</translation>
     </message>
     <message>
-        <location filename="../Classes/c5cache.cpp" line="111"/>
+        <location filename="../Classes/c5cache.cpp" line="117"/>
         <source>Type</source>
         <translation>Тип</translation>
     </message>
@@ -410,81 +410,79 @@
     </message>
     <message>
         <location filename="c5cashtransfer.cpp" line="39"/>
+        <source>Balance</source>
+        <translation>Остаток</translation>
+    </message>
+    <message>
+        <location filename="c5cashtransfer.cpp" line="43"/>
         <source>Destination cashbox</source>
         <translation>Касса-получатель</translation>
     </message>
     <message>
-        <location filename="c5cashtransfer.cpp" line="47"/>
+        <location filename="c5cashtransfer.cpp" line="58"/>
         <source>Comment</source>
         <translation>Комментарий</translation>
     </message>
     <message>
-        <location filename="c5cashtransfer.cpp" line="58"/>
         <source>Select source cashbox to load available funds</source>
-        <translation>Выберите кассу-источник, чтобы загрузить доступные средства</translation>
+        <translation type="vanished">Выберите кассу-источник, чтобы загрузить доступные средства</translation>
     </message>
     <message>
-        <location filename="c5cashtransfer.cpp" line="70"/>
+        <location filename="c5cashtransfer.cpp" line="67"/>
         <source>Save</source>
         <translation>Сохранить</translation>
     </message>
     <message>
-        <location filename="c5cashtransfer.cpp" line="71"/>
+        <location filename="c5cashtransfer.cpp" line="68"/>
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
     <message>
-        <location filename="c5cashtransfer.cpp" line="143"/>
         <source>No available funds in this cashbox</source>
-        <translation>В этой кассе нет доступных средств</translation>
+        <translation type="vanished">В этой кассе нет доступных средств</translation>
     </message>
     <message>
-        <location filename="c5cashtransfer.cpp" line="147"/>
         <source>Enter amount to move or click Available to fill</source>
-        <translation>Введите сумму перевода или нажмите «Доступно»</translation>
+        <translation type="vanished">Введите сумму перевода или нажмите «Доступно»</translation>
     </message>
     <message>
-        <location filename="c5cashtransfer.cpp" line="149"/>
         <source>Funds</source>
-        <translation>Средства</translation>
+        <translation type="vanished">Средства</translation>
     </message>
     <message>
-        <location filename="c5cashtransfer.cpp" line="150"/>
+        <location filename="c5cashtransfer.cpp" line="51"/>
         <source>Amount</source>
         <translation>Сумма</translation>
     </message>
     <message>
-        <location filename="c5cashtransfer.cpp" line="151"/>
         <source>Available</source>
-        <translation>Доступно</translation>
+        <translation type="vanished">Доступно</translation>
+    </message>
+    <message>
+        <source>Click to fill amount</source>
+        <translation type="vanished">Нажмите, чтобы заполнить сумму</translation>
     </message>
     <message>
         <location filename="c5cashtransfer.cpp" line="182"/>
-        <source>Click to fill amount</source>
-        <translation>Нажмите, чтобы заполнить сумму</translation>
-    </message>
-    <message>
-        <location filename="c5cashtransfer.cpp" line="215"/>
         <source>Source cashbox is required</source>
         <translation>Укажите кассу-источник</translation>
     </message>
     <message>
-        <location filename="c5cashtransfer.cpp" line="219"/>
+        <location filename="c5cashtransfer.cpp" line="186"/>
         <source>Destination cashbox is required</source>
         <translation>Укажите кассу-получатель</translation>
     </message>
     <message>
-        <location filename="c5cashtransfer.cpp" line="223"/>
+        <location filename="c5cashtransfer.cpp" line="190"/>
         <source>Source and destination must differ</source>
         <translation>Касса-источник и касса-получатель должны отличаться</translation>
     </message>
     <message>
-        <location filename="c5cashtransfer.cpp" line="234"/>
         <source>Amount exceeds available funds</source>
-        <translation>Сумма превышает доступные средства</translation>
+        <translation type="vanished">Сумма превышает доступные средства</translation>
     </message>
     <message>
-        <location filename="c5cashtransfer.cpp" line="244"/>
+        <location filename="c5cashtransfer.cpp" line="196"/>
         <source>Amount must be greater than zero</source>
         <translation>Сумма должна быть больше нуля</translation>
     </message>
@@ -1690,12 +1688,17 @@
         <translation>Фильтр</translation>
     </message>
     <message>
-        <location filename="../Forms/c5filtervalues.ui" line="41"/>
+        <location filename="../Forms/c5filtervalues.ui" line="20"/>
+        <source>Search...</source>
+        <translation>Поиск...</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5filtervalues.ui" line="48"/>
         <source>Check/Uncheck all</source>
         <translation>Отметить/снять все</translation>
     </message>
     <message>
-        <location filename="../Forms/c5filtervalues.ui" line="58"/>
+        <location filename="../Forms/c5filtervalues.ui" line="65"/>
         <source>Check/Uncheck selected</source>
         <translation>Отметить/снять выбранные</translation>
     </message>
@@ -2166,13 +2169,6 @@
     </message>
 </context>
 <context>
-    <name>C5TableView</name>
-    <message>
-        <source>Copy</source>
-        <translation>Копировать</translation>
-    </message>
-</context>
-<context>
     <name>C5Grid</name>
     <message>
         <location filename="../Classes/c5grid.ui" line="14"/>
@@ -2187,12 +2183,12 @@
     <message>
         <location filename="../Classes/c5grid.cpp" line="340"/>
         <location filename="../Classes/c5grid.cpp" line="352"/>
-        <location filename="../Classes/c5grid.cpp" line="726"/>
+        <location filename="../Classes/c5grid.cpp" line="695"/>
         <source>Nothing was selected</source>
         <translation>Ничего не выбрано</translation>
     </message>
     <message>
-        <location filename="../Classes/c5grid.cpp" line="859"/>
+        <location filename="../Classes/c5grid.cpp" line="828"/>
         <source>Empty report!</source>
         <translation>Пустой отчёт!</translation>
     </message>
@@ -2217,17 +2213,17 @@
         <translation>Копировать всё</translation>
     </message>
     <message>
-        <location filename="../Classes/c5grid.cpp" line="995"/>
+        <location filename="../Classes/c5grid.cpp" line="964"/>
         <source>Set filter</source>
         <translation>Установить фильтр</translation>
     </message>
     <message>
-        <location filename="../Classes/c5grid.cpp" line="997"/>
+        <location filename="../Classes/c5grid.cpp" line="966"/>
         <source>Remove filter</source>
         <translation>Снять фильтр</translation>
     </message>
     <message>
-        <location filename="../Classes/c5grid.cpp" line="999"/>
+        <location filename="../Classes/c5grid.cpp" line="968"/>
         <source>Autofit columns widths</source>
         <translation>Автоширина столбцов</translation>
     </message>
@@ -2274,7 +2270,7 @@
     </message>
     <message>
         <location filename="../Forms/c5grouppermissionseditor.ui" line="146"/>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="965"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="975"/>
         <source>All actions</source>
         <translation>Все действия</translation>
     </message>
@@ -2340,17 +2336,17 @@
     </message>
     <message>
         <location filename="../Forms/c5grouppermissionseditor.ui" line="198"/>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="604"/>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="658"/>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="915"/>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1165"/>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1182"/>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1322"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="614"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="668"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="925"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1175"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1192"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1332"/>
         <source>All items</source>
         <translation>Все позиции</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="417"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="427"/>
         <source>Show sales of all users</source>
         <translation>Показывать продажи всех пользователей</translation>
     </message>
@@ -2370,274 +2366,274 @@
         <translation>Печать пречека</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="495"/>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="501"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="505"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="511"/>
         <source>Goods</source>
         <translation>Товары</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="511"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="521"/>
         <source>Quantity reminder</source>
         <translation>Напоминание о количестве</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="521"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="531"/>
         <source>Auto waste</source>
         <translation>Автосписание</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="544"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="554"/>
         <source>Complectations</source>
         <translation>Комплектации</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="554"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="564"/>
         <source>Classes</source>
         <translation>Классы</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="564"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="574"/>
         <source>Images</source>
         <translation>Изображения</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="574"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="584"/>
         <source>Units</source>
         <translation>Ед. изм.</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="584"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="594"/>
         <source>Storages</source>
         <translation>Склады</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="594"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="604"/>
         <source>Only price edit</source>
         <translation>Только изменение цены</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="614"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="624"/>
         <source>Groups</source>
         <translation>Группы</translation>
     </message>
     <message>
         <location filename="../Forms/c5grouppermissionseditor.ui" line="328"/>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="625"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="635"/>
         <source>Reports</source>
         <translation>Отчёты</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="768"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="778"/>
         <source>Sales, expert mode</source>
         <translation>Продажи, экспертный режим</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="798"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="808"/>
         <source>Sales from store</source>
         <translation>Продажи со склада</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="668"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="678"/>
         <source>Documents</source>
         <translation>Документы</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="708"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="718"/>
         <source>Goods consuption, draft</source>
         <translation>Расход товаров, черновик</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="758"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="768"/>
         <source>Detailed movement in the storage</source>
         <translation>Детальное движение по складу</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="818"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="828"/>
         <source>Debts to partners</source>
         <translation>Долги контрагентам</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="778"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="788"/>
         <source>Sales, removed dishes</source>
         <translation>Продажи, удалённые блюда</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="858"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="868"/>
         <source>Custom reports</source>
         <translation>Пользовательские отчёты</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="678"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="688"/>
         <source>Documents in the store</source>
         <translation>Документы склада</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="738"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="748"/>
         <source>Storage uncomplected</source>
         <translation>Склад без комплектации</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="828"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="838"/>
         <source>Discount statistics</source>
         <translation>Статистика скидок</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="688"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="698"/>
         <source>Goods movement</source>
         <translation>Движение товаров</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="748"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="758"/>
         <source>T-store extra</source>
         <translation>T-склад доп.</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="698"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="708"/>
         <source>Goods movement, uncomplected</source>
         <translation>Движение товаров без комплектации</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="728"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="738"/>
         <source>Storage</source>
         <translation>Склад</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="848"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="858"/>
         <source>Preorders</source>
         <translation>Предзаказы</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="808"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="818"/>
         <source>Sales, car visits</source>
         <translation>Продажи, автовизиты</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="788"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="798"/>
         <source>Sales, dishes</source>
         <translation>Продажи, блюда</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="838"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="848"/>
         <source>Reason for consuption</source>
         <translation>Причина расхода</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="718"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="728"/>
         <source>Goods output by calculation and sales</source>
         <translation>Расход товаров по расчёту и продажам</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="886"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="896"/>
         <source>Salary</source>
         <translation>Зарплата</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="892"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="902"/>
         <source>Edit document</source>
         <translation>Редактировать документ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="925"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="935"/>
         <source>Report</source>
         <translation>Отчёт</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="935"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="945"/>
         <source>Payment</source>
         <translation>Оплата</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="946"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="956"/>
         <source>Cash</source>
         <translation>Касса</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1005"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1015"/>
         <source>Cash common report</source>
         <translation>Общий кассовый отчёт</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1045"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1055"/>
         <source>Currency</source>
         <translation>Валюта</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1055"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1065"/>
         <source>Cash names</source>
         <translation>Названия касс</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="985"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="995"/>
         <source>Movement in the cash</source>
         <translation>Движение по кассе</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1035"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1045"/>
         <source>Cash detailed report</source>
         <translation>Детальный кассовый отчёт</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="995"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1005"/>
         <source>Costumer debts report</source>
         <translation>Отчёт по долгам клиентов</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="975"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="985"/>
         <source>Costumer debts pay</source>
         <translation>Погашение долгов клиентов</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1025"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1035"/>
         <source>Edit cash documents</source>
         <translation>Редактирование кассовых документов</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1015"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1025"/>
         <source>Edit currency rate</source>
         <translation>Редактирование курса валют</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1065"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1075"/>
         <source>Cash shifts</source>
         <translation>Кассовые смены</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1076"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1086"/>
         <source>Menu</source>
         <translation>Меню</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1082"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1092"/>
         <source>Dish price and self cost report</source>
         <translation>Отчёт: цена и себестоимость блюд</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1092"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1102"/>
         <source>Dish remove reasons</source>
         <translation>Причины удаления блюд</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1145"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1155"/>
         <source>Menu names</source>
         <translation>Названия меню</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1135"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1145"/>
         <source>Types of dishes</source>
         <translation>Типы блюд</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1115"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1125"/>
         <source>Dish departments</source>
         <translation>Отделы блюд</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1155"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1165"/>
         <source>Review menu</source>
         <translation>Обзор меню</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1125"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1135"/>
         <source>Dishes packages</source>
         <translation>Пакеты блюд</translation>
     </message>
@@ -2702,212 +2698,212 @@
         <translation>Открытие/закрытие смены</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="366"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="376"/>
         <source>Shop</source>
         <translation>Магазин</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="387"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="397"/>
         <source>Enter to sales</source>
         <translation>Перейти к продажам</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="397"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="407"/>
         <source>Enter to storages deals</source>
         <translation>Перейти к складским операциям</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="407"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="417"/>
         <source>Fiscal report</source>
         <translation>Фискальный отчёт</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="427"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="437"/>
         <source>Report, by goods</source>
         <translation>Отчёт по товарам</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="437"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="447"/>
         <source>Report, by groups of goods</source>
         <translation>Отчёт по группам товаров</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="447"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="457"/>
         <source>Refund goods</source>
         <translation>Возврат товаров</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="457"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="467"/>
         <source>Delete row from order</source>
         <translation>Удалить строку из заказа</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="467"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="477"/>
         <source>Discount</source>
         <translation>Скидка</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1176"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1186"/>
         <source>Other</source>
         <translation>Прочее</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1192"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1202"/>
         <source>Partners</source>
         <translation>Контрагенты</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1202"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1212"/>
         <source>Credit cards</source>
         <translation>Банковские карты</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1212"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1222"/>
         <source>Halls</source>
         <translation>Залы</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1222"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1232"/>
         <source>Tables</source>
         <translation>Столы</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1232"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1242"/>
         <source>Discount system</source>
         <translation>Система скидок</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1242"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1252"/>
         <source>Upload data to other server</source>
         <translation>Выгрузка данных на другой сервер</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1252"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1262"/>
         <source>Settings for data synchronization</source>
         <translation>Настройки синхронизации данных</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1262"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1272"/>
         <source>Store reasons</source>
         <translation>Причины склада</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1272"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1282"/>
         <source>Order marks</source>
         <translation>Метки заказов</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1282"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1292"/>
         <source>Route</source>
         <translation>Маршрут</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1292"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1302"/>
         <source>Route exec</source>
         <translation>Выполнение маршрута</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1316"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1326"/>
         <source>Preferences</source>
         <translation>Параметры</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1332"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1342"/>
         <source>Login to manager</source>
         <translation>Вход менеджера</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1342"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1352"/>
         <source>Login to waiter</source>
         <translation>Вход официанта</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1352"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1362"/>
         <source>Users groups</source>
         <translation>Группы пользователей</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1362"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1372"/>
         <source>Users</source>
         <translation>Пользователи</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1372"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1382"/>
         <source>Databases</source>
         <translation>Базы данных</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1382"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1392"/>
         <source>Settings</source>
         <translation>Настройки</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1392"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1402"/>
         <source>Breeze service</source>
         <translation>Breeze service</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1416"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1426"/>
         <source>Manufacture</source>
         <translation>Производство</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1455"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1465"/>
         <source>Menu availbility</source>
         <translation>Доступность меню</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1465"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1475"/>
         <source>Workshops list</source>
         <translation>Список цехов</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1475"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1485"/>
         <source>Process stages</source>
         <translation>Этапы процессов</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1485"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1495"/>
         <source>Product list</source>
         <translation>Список изделий</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1495"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1505"/>
         <source>Action list</source>
         <translation>Список действий</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1505"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1515"/>
         <source>Daily processes</source>
         <translation>Дневные процессы</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1515"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1525"/>
         <source>General report</source>
         <translation>Общий отчёт</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1525"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1535"/>
         <source>General report only date</source>
         <translation>Общий отчёт только по дате</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1535"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1545"/>
         <source>Edit tasks</source>
         <translation>Редактирование заданий</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1545"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1555"/>
         <source>List of active tasks</source>
         <translation>Список активных заданий</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1573"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1583"/>
         <source>Miscellaneous</source>
         <translation>Разное</translation>
     </message>
     <message>
-        <location filename="../Forms/c5grouppermissionseditor.ui" line="1630"/>
+        <location filename="../Forms/c5grouppermissionseditor.ui" line="1640"/>
         <source>CommandLinkButton</source>
         <translation>CommandLinkButton</translation>
     </message>
@@ -3024,141 +3020,141 @@
         <translation>Сменить пароль</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="113"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="114"/>
         <source>Disconnected</source>
         <translation>Отключено</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="187"/>
-        <location filename="../Forms/c5mainwindow.cpp" line="861"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="188"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="864"/>
         <source>Are you sure to close application?</source>
         <translation>Закрыть приложение?</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="386"/>
-        <location filename="../Forms/c5mainwindow.cpp" line="461"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="387"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="462"/>
         <source>Dashboard</source>
         <translation>Панель управления</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="786"/>
-        <location filename="../Forms/c5mainwindow.cpp" line="1013"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="789"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1016"/>
         <source>Revenue</source>
         <translation>Выручка</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="790"/>
-        <location filename="../Forms/c5mainwindow.cpp" line="1014"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="793"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1017"/>
         <source>Cash sessions</source>
         <translation>Кассовые смены</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="910"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="913"/>
         <source>Password changed</source>
         <translation>Пароль изменён</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="959"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="962"/>
         <source>Favorites</source>
         <translation>Избранное</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="974"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="977"/>
         <source>Actions</source>
         <translation>Действия</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="977"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="980"/>
         <source>New store inventory</source>
         <translation>Новая инвентаризация</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="980"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="983"/>
         <source>Calculate dishes self cost</source>
         <translation>Расчёт себестоимости блюд</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="983"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="986"/>
         <source>Goods reservations</source>
         <translation>Резервы товаров</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="984"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="987"/>
         <source>New retail traid</source>
         <translation>Новая розничная продажа</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="985"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="988"/>
         <source>New whosale traid</source>
         <translation>Новая оптовая продажа</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="988"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="991"/>
         <source>Reports</source>
         <translation>Отчёты</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="991"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="994"/>
         <source>Storage</source>
         <translation>Склад</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="992"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="995"/>
         <source>Debts journal</source>
         <translation>Журнал долгов</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="994"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="997"/>
         <source>Storage movement, uncomplected</source>
         <translation>Перемещение без комплектации</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="995"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="998"/>
         <source>Storage uncomplected</source>
         <translation>Склад без комплектации</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="996"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="999"/>
         <source>Detailed movement in the storage</source>
         <translation>Детальное движение по складу</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="998"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1001"/>
         <source>Reason for consuption</source>
         <translation>Причина расхода</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1001"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1004"/>
         <source>Sales, dishes</source>
         <translation>Продажи, блюда</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1002"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1005"/>
         <source>Sales, removed dishes</source>
         <translation>Продажи, удалённые блюда</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1005"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1008"/>
         <source>Sales by goods</source>
         <translation>Продажи по товарам</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1006"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1009"/>
         <source>Discount statistics</source>
         <translation>Статистика скидок</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1007"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1010"/>
         <source>Preorders</source>
         <translation>Предзаказы</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1008"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1011"/>
         <source>Custom reports</source>
         <translation>Пользовательские отчёты</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1011"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1014"/>
         <source>Cash</source>
         <translation>Касса</translation>
     </message>
@@ -3183,264 +3179,265 @@
         <translation type="vanished">Названия касс</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1015"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1018"/>
         <source>Cashboxes</source>
         <translation>Кассы</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1016"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1019"/>
         <source>Currency</source>
         <translation>Валюта</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1017"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1020"/>
         <source>Currency rates</source>
         <translation>Курсы валют</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1018"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1021"/>
         <source>Currency cross rates</source>
         <translation>Кросс-курсы валют</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1019"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1022"/>
         <source>Currency cross rates history</source>
         <translation>История кросс-курсов</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1022"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1025"/>
         <source>Salary</source>
         <translation>Зарплата</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1024"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1027"/>
         <source>History</source>
         <translation>История</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1025"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1028"/>
         <source>Payments</source>
         <translation>Платежи</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1029"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1032"/>
         <source>Menu</source>
         <translation>Меню</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1031"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1034"/>
         <source>Dish depts</source>
         <translation>Отделы блюд</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1032"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1035"/>
         <source>Types of dishes</source>
         <translation>Типы блюд</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1033"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1036"/>
         <source>Dishes packages</source>
         <translation>Пакеты блюд</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1034"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1037"/>
         <source>Menu names</source>
         <translation>Названия меню</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1035"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1038"/>
         <source>Dish remove reasons</source>
         <translation>Причины удаления блюд</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1036"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1039"/>
         <source>Review menu</source>
         <translation>Обзор меню</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1040"/>
-        <location filename="../Forms/c5mainwindow.cpp" line="1044"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="714"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1043"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1047"/>
         <source>Goods</source>
         <translation>Товары</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1042"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1045"/>
         <source>Storages</source>
         <translation>Склады</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1043"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1046"/>
         <source>Groups of goods</source>
         <translation>Группы товаров</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1045"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1048"/>
         <source>Group discount</source>
         <translation>Скидка группы</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1046"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1049"/>
         <source>Units</source>
         <translation>Ед. изм.</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1047"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1050"/>
         <source>Images</source>
         <translation>Изображения</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1048"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1051"/>
         <source>Quantity reminder</source>
         <translation>Напоминание о количестве</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1049"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1052"/>
         <source>Complectations</source>
         <translation>Комплектации</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1050"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1053"/>
         <source>Special prices</source>
         <translation>Специальные цены</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1053"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1056"/>
         <source>Manufacture</source>
         <translation>Производство</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1055"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1058"/>
         <source>Active tasks</source>
         <translation>Активные задания</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1056"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1059"/>
         <source>Workshops</source>
         <translation>Цеха</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1057"/>
-        <location filename="../Forms/c5mainwindow.cpp" line="1063"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1060"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1066"/>
         <source>Action stages</source>
         <translation>Этапы действий</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1058"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1061"/>
         <source>Products</source>
         <translation>Изделия</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1059"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1062"/>
         <source>Action list</source>
         <translation>Список действий</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1060"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1063"/>
         <source>Daily processes</source>
         <translation>Дневные процессы</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1061"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1064"/>
         <source>General report</source>
         <translation>Общий отчёт</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1062"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1065"/>
         <source>General report only date</source>
         <translation>Общий отчёт только по дате</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1066"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1069"/>
         <source>Other</source>
         <translation>Прочее</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1068"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1071"/>
         <source>Partners</source>
         <translation>Контрагенты</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1069"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1072"/>
         <source>Halls</source>
         <translation>Залы</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1070"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1073"/>
         <source>Tables</source>
         <translation>Столы</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1071"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1074"/>
         <source>Credit cards</source>
         <translation>Банковские карты</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1072"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1075"/>
         <source>Discount system</source>
         <translation>Система скидок</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1073"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1076"/>
         <source>Store reason</source>
         <translation>Причина склада</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1074"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1077"/>
         <source>Order marks</source>
         <translation>Метки заказов</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1075"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1078"/>
         <source>Route</source>
         <translation>Маршрут</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1076"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1079"/>
         <source>Route report</source>
         <translation>Отчёт по маршрутам</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1079"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1082"/>
         <source>Preferences</source>
         <translation>Параметры</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1081"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1084"/>
         <source>Positions of employees</source>
         <translation>Должности сотрудников</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1082"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1085"/>
         <source>Employees</source>
         <translation>Сотрудники</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1083"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1086"/>
         <source>Databases</source>
         <translation>Базы данных</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1084"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1087"/>
         <source>Settings</source>
         <translation>Настройки</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1085"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1088"/>
         <source>Translator</source>
         <translation>Переводчик</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1086"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1089"/>
         <source>Breeze service</source>
         <translation>Breeze service</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1148"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1151"/>
         <source>Add to favorites?</source>
         <translation>Добавить в избранное?</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1148"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1151"/>
         <source>Remove from favorites?</source>
         <translation>Удалить из избранного?</translation>
     </message>
@@ -3491,7 +3488,7 @@
         <translation>Не удалось запустить обновление. Переустановите программу или запустите setup с picasso.am.</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="326"/>
+        <location filename="../Reports/cr5goods.cpp" line="345"/>
         <source>Done</source>
         <translation>Готово</translation>
     </message>
@@ -3585,13 +3582,13 @@
     </message>
     <message>
         <location filename="c5revenuecashop.ui" line="30"/>
-        <location filename="c5revenuecashop.cpp" line="40"/>
+        <location filename="c5revenuecashop.cpp" line="41"/>
         <source>Income</source>
         <translation>Приход</translation>
     </message>
     <message>
         <location filename="c5revenuecashop.ui" line="38"/>
-        <location filename="c5revenuecashop.cpp" line="41"/>
+        <location filename="c5revenuecashop.cpp" line="42"/>
         <source>Outcome</source>
         <translation>Расход</translation>
     </message>
@@ -3601,108 +3598,117 @@
         <translation>Тип операции</translation>
     </message>
     <message>
-        <location filename="c5revenuecashop.ui" line="59"/>
         <source>Cashbox</source>
         <translation type="vanished">Касса</translation>
     </message>
     <message>
-        <location filename="c5revenuecashop.ui" line="90"/>
         <source>...</source>
         <translation type="vanished">...</translation>
     </message>
     <message>
-        <location filename="c5revenuecashop.ui" line="99"/>
+        <location filename="c5revenuecashop.ui" line="69"/>
         <source>Amount</source>
         <translation>Сумма</translation>
     </message>
     <message>
+        <location filename="c5revenuecashop.ui" line="59"/>
         <source>Payment</source>
         <translation>Оплата</translation>
     </message>
     <message>
-        <location filename="c5revenuecashop.ui" line="123"/>
+        <location filename="c5revenuecashop.ui" line="83"/>
         <source>DateTime</source>
         <translation>Дата и время</translation>
     </message>
     <message>
-        <location filename="c5revenuecashop.ui" line="133"/>
+        <location filename="c5revenuecashop.ui" line="93"/>
         <source>yyyy-MM-dd HH:mm:ss</source>
         <translation>yyyy-MM-dd HH:mm:ss</translation>
     </message>
     <message>
-        <location filename="c5revenuecashop.ui" line="140"/>
+        <location filename="c5revenuecashop.ui" line="100"/>
         <source>Comment</source>
         <translation>Комментарий</translation>
     </message>
     <message>
-        <location filename="c5revenuecashop.ui" line="167"/>
+        <location filename="c5revenuecashop.ui" line="127"/>
+        <source>Delete</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <location filename="c5revenuecashop.ui" line="134"/>
         <source>Save</source>
         <translation>Сохранить</translation>
     </message>
     <message>
-        <location filename="c5revenuecashop.ui" line="174"/>
+        <location filename="c5revenuecashop.ui" line="141"/>
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
     <message>
-        <location filename="c5revenuecashop.cpp" line="69"/>
+        <location filename="c5revenuecashop.cpp" line="65"/>
         <source>Debt Recovery</source>
         <translation>Взыскание долга</translation>
     </message>
     <message>
-        <location filename="c5revenuecashop.cpp" line="65"/>
+        <location filename="c5revenuecashop.cpp" line="61"/>
         <source>Sales Revenue</source>
         <translation>Выручка от продаж</translation>
     </message>
     <message>
-        <location filename="c5revenuecashop.cpp" line="73"/>
+        <location filename="c5revenuecashop.cpp" line="69"/>
         <source>Cash Overage</source>
         <translation>Излишек кассы</translation>
     </message>
     <message>
-        <location filename="c5revenuecashop.cpp" line="66"/>
+        <location filename="c5revenuecashop.cpp" line="62"/>
         <source>Total Expenses</source>
         <translation>Всего расходов</translation>
     </message>
     <message>
-        <location filename="c5revenuecashop.cpp" line="67"/>
+        <location filename="c5revenuecashop.cpp" line="63"/>
         <source>Purchasing Costs</source>
         <translation>Закупочные расходы</translation>
     </message>
     <message>
-        <location filename="c5revenuecashop.cpp" line="68"/>
+        <location filename="c5revenuecashop.cpp" line="64"/>
         <source>Salaries and Wages</source>
         <translation>Зарплата и выплаты</translation>
     </message>
     <message>
-        <location filename="c5revenuecashop.cpp" line="70"/>
+        <location filename="c5revenuecashop.cpp" line="66"/>
         <source>Debt Repayment</source>
         <translation>Погашение долга</translation>
     </message>
     <message>
-        <location filename="c5revenuecashop.cpp" line="71"/>
+        <location filename="c5revenuecashop.cpp" line="67"/>
         <source>Utilities</source>
         <translation>Коммунальные услуги</translation>
     </message>
     <message>
-        <location filename="c5revenuecashop.cpp" line="72"/>
+        <location filename="c5revenuecashop.cpp" line="68"/>
         <source>Cash Shortage</source>
         <translation>Недостача кассы</translation>
     </message>
     <message>
-        <location filename="c5revenuecashop.cpp" line="172"/>
+        <location filename="c5revenuecashop.cpp" line="240"/>
         <source>Cashbox must be selected in filter</source>
         <translation>В фильтре нужно выбрать кассу</translation>
     </message>
     <message>
-        <location filename="c5revenuecashop.cpp" line="178"/>
+        <location filename="c5revenuecashop.cpp" line="247"/>
         <source>Amount must be greater than zero</source>
         <translation>Сумма должна быть больше нуля</translation>
     </message>
     <message>
-        <location filename="c5revenuecashop.cpp" line="184"/>
+        <location filename="c5revenuecashop.cpp" line="253"/>
         <source>Comment is required</source>
         <translation>Комментарий обязателен</translation>
+    </message>
+    <message>
+        <location filename="c5revenuecashop.cpp" line="308"/>
+        <source>Do you want to delete the selected document?</source>
+        <translation>Удалить выбранный документ?</translation>
     </message>
 </context>
 <context>
@@ -3810,24 +3816,31 @@
     <message>
         <location filename="c5salaryeditor.ui" line="14"/>
         <location filename="c5salaryeditor.cpp" line="50"/>
-        <location filename="c5salaryeditor.cpp" line="680"/>
+        <location filename="c5salaryeditor.cpp" line="674"/>
         <source>Salary accrual</source>
         <oldsource>Salary Editor</oldsource>
         <translation>Начисление зарплаты</translation>
     </message>
     <message>
+        <location filename="c5salaryeditor.cpp" line="610"/>
+        <location filename="c5salaryeditor.cpp" line="679"/>
         <source>Arrival</source>
         <translation>Приход</translation>
     </message>
     <message>
+        <location filename="c5salaryeditor.cpp" line="611"/>
+        <location filename="c5salaryeditor.cpp" line="680"/>
         <source>Leave</source>
         <translation>Уход</translation>
     </message>
     <message>
+        <location filename="c5salaryeditor.cpp" line="616"/>
+        <location filename="c5salaryeditor.cpp" line="684"/>
         <source>Fine</source>
         <translation>Штраф</translation>
     </message>
     <message>
+        <location filename="c5salaryeditor.cpp" line="502"/>
         <source>Late %1 min</source>
         <translation>Опоздание %1 мин</translation>
     </message>
@@ -3877,14 +3890,14 @@
         <translation>Всего начислено:</translation>
     </message>
     <message>
-        <location filename="c5salaryeditor.cpp" line="618"/>
-        <location filename="c5salaryeditor.cpp" line="684"/>
+        <location filename="c5salaryeditor.cpp" line="608"/>
+        <location filename="c5salaryeditor.cpp" line="678"/>
         <source>Position</source>
         <translation>Должность</translation>
     </message>
     <message>
-        <location filename="c5salaryeditor.cpp" line="619"/>
-        <location filename="c5salaryeditor.cpp" line="685"/>
+        <location filename="c5salaryeditor.cpp" line="609"/>
+        <location filename="c5salaryeditor.cpp" line="679"/>
         <source>Name</source>
         <translation>Наименование</translation>
     </message>
@@ -3919,37 +3932,37 @@
         <translation>Печать</translation>
     </message>
     <message>
-        <location filename="c5salaryeditor.cpp" line="368"/>
+        <location filename="c5salaryeditor.cpp" line="341"/>
         <source>Replace current rows with employees from attendance?</source>
         <translation>Заменить текущие строки сотрудниками из явки?</translation>
     </message>
     <message>
-        <location filename="c5salaryeditor.cpp" line="400"/>
+        <location filename="c5salaryeditor.cpp" line="378"/>
         <source>No registered employees with attendance on this date.</source>
         <translation>Нет сотрудников с явкой на эту дату.</translation>
     </message>
     <message>
-        <location filename="c5salaryeditor.cpp" line="449"/>
+        <location filename="c5salaryeditor.cpp" line="428"/>
         <source>Employee is not set.</source>
         <translation>Сотрудник не указан.</translation>
     </message>
     <message>
-        <location filename="c5salaryeditor.cpp" line="453"/>
+        <location filename="c5salaryeditor.cpp" line="432"/>
         <source>Position is not set.</source>
         <translation>Должность не указана.</translation>
     </message>
     <message>
-        <location filename="c5salaryeditor.cpp" line="473"/>
+        <location filename="c5salaryeditor.cpp" line="452"/>
         <source>Add employees first.</source>
         <translation>Сначала добавьте сотрудников.</translation>
     </message>
     <message>
-        <location filename="c5salaryeditor.cpp" line="562"/>
+        <location filename="c5salaryeditor.cpp" line="552"/>
         <source>Nothing to save.</source>
         <translation>Нечего сохранять.</translation>
     </message>
     <message numerus="yes">
-        <location filename="c5salaryeditor.cpp" line="564"/>
+        <location filename="c5salaryeditor.cpp" line="554"/>
         <source>%n row(s): amount is zero.</source>
         <translation>
             <numerusform>%n տող գումարը զրո է</numerusform>
@@ -3958,7 +3971,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="c5salaryeditor.cpp" line="567"/>
+        <location filename="c5salaryeditor.cpp" line="557"/>
         <source>%n row(s): employee is not set.</source>
         <translation>
             <numerusform>%n տող աշխատող նշած չէ</numerusform>
@@ -3967,42 +3980,42 @@
         </translation>
     </message>
     <message>
-        <location filename="c5salaryeditor.cpp" line="570"/>
+        <location filename="c5salaryeditor.cpp" line="560"/>
         <source>Add at least one employee with amounts.</source>
         <translation>Добавьте хотя бы одного сотрудника с суммами.</translation>
     </message>
     <message>
-        <location filename="c5salaryeditor.cpp" line="620"/>
-        <location filename="c5salaryeditor.cpp" line="685"/>
+        <location filename="c5salaryeditor.cpp" line="612"/>
+        <location filename="c5salaryeditor.cpp" line="681"/>
         <source>Fixed</source>
         <translation>Фиксированная</translation>
     </message>
     <message>
-        <location filename="c5salaryeditor.cpp" line="621"/>
-        <location filename="c5salaryeditor.cpp" line="686"/>
+        <location filename="c5salaryeditor.cpp" line="613"/>
+        <location filename="c5salaryeditor.cpp" line="682"/>
         <source>Dish sales base</source>
         <translation>База продаж блюд</translation>
     </message>
     <message>
-        <location filename="c5salaryeditor.cpp" line="622"/>
-        <location filename="c5salaryeditor.cpp" line="687"/>
+        <location filename="c5salaryeditor.cpp" line="614"/>
+        <location filename="c5salaryeditor.cpp" line="683"/>
         <source>Calculated</source>
         <translation>Расчётная</translation>
     </message>
     <message>
-        <location filename="c5salaryeditor.cpp" line="623"/>
-        <location filename="c5salaryeditor.cpp" line="688"/>
+        <location filename="c5salaryeditor.cpp" line="615"/>
+        <location filename="c5salaryeditor.cpp" line="684"/>
         <source>Bonus</source>
         <translation>Бонус</translation>
     </message>
     <message>
-        <location filename="c5salaryeditor.cpp" line="624"/>
-        <location filename="c5salaryeditor.cpp" line="688"/>
+        <location filename="c5salaryeditor.cpp" line="617"/>
+        <location filename="c5salaryeditor.cpp" line="685"/>
         <source>Total</source>
         <translation>Итого</translation>
     </message>
     <message>
-        <location filename="c5salaryeditor.cpp" line="681"/>
+        <location filename="c5salaryeditor.cpp" line="675"/>
         <source>Date: %1</source>
         <translation>Дата: %1</translation>
     </message>
@@ -4012,7 +4025,7 @@
         <translation>Всего начислено: %1</translation>
     </message>
     <message>
-        <location filename="c5salaryeditor.cpp" line="586"/>
+        <location filename="c5salaryeditor.cpp" line="576"/>
         <source>Saved</source>
         <translation>Сохранено</translation>
     </message>
@@ -4020,125 +4033,131 @@
 <context>
     <name>C5SalaryPaymentEditor</name>
     <message>
+        <location filename="c5salarypaymenteditor.ui" line="94"/>
         <source>Payment</source>
         <translation>Оплата</translation>
     </message>
     <message>
+        <location filename="c5salarypaymenteditor.ui" line="123"/>
         <source>Payment settings</source>
         <translation>Настройки оплаты</translation>
     </message>
     <message>
+        <location filename="c5salarypaymenteditor.cpp" line="573"/>
+        <location filename="c5salarypaymenteditor.cpp" line="621"/>
         <source>Not from cashbox</source>
         <translation>Не из кассы</translation>
     </message>
     <message>
         <source>Paid from cashbox</source>
-        <translation>Выплачено из кассы</translation>
+        <translation type="vanished">Выплачено из кассы</translation>
     </message>
     <message>
         <source>Leave empty if the salary was paid outside the cashboxes</source>
-        <translation>Оставьте пустым, если зарплата выплачена мимо касс</translation>
+        <translation type="vanished">Оставьте пустым, если зарплата выплачена мимо касс</translation>
     </message>
     <message>
         <source>Cashbox</source>
-        <translation>Касса</translation>
+        <translation type="vanished">Касса</translation>
     </message>
     <message>
         <source>Cashbox is not selected: the payment will not be written off from any cashbox. Continue?</source>
-        <translation>Касса не выбрана: выплата не будет списана ни с одной кассы. Продолжить?</translation>
+        <translation type="vanished">Касса не выбрана: выплата не будет списана ни с одной кассы. Продолжить?</translation>
     </message>
     <message>
+        <location filename="c5salarypaymenteditor.cpp" line="471"/>
         <source>Not enough money in the cashbox: balance %1, payment %2. Save anyway?</source>
         <translation>В кассе недостаточно денег: остаток %1, выплата %2. Сохранить всё равно?</translation>
     </message>
     <message>
+        <location filename="c5salarypaymenteditor.cpp" line="488"/>
         <source>Remove the salary payment document for %1? Its cashbox operations will be removed too.</source>
         <translation>Удалить ведомость выплаты зарплаты за %1? Её кассовые операции тоже будут удалены.</translation>
     </message>
     <message>
         <location filename="c5salarypaymenteditor.ui" line="14"/>
-        <location filename="c5salarypaymenteditor.cpp" line="31"/>
-        <location filename="c5salarypaymenteditor.cpp" line="506"/>
+        <location filename="c5salarypaymenteditor.cpp" line="40"/>
+        <location filename="c5salarypaymenteditor.cpp" line="687"/>
         <source>Salary payment</source>
         <translation>Выплата зарплаты</translation>
     </message>
     <message>
-        <location filename="c5salarypaymenteditor.ui" line="37"/>
+        <location filename="c5salarypaymenteditor.ui" line="64"/>
         <source>Date</source>
         <translation>Дата</translation>
     </message>
     <message>
-        <location filename="c5salarypaymenteditor.ui" line="84"/>
+        <location filename="c5salarypaymenteditor.ui" line="173"/>
         <source>+</source>
         <translation>+</translation>
     </message>
     <message>
-        <location filename="c5salarypaymenteditor.ui" line="87"/>
+        <location filename="c5salarypaymenteditor.ui" line="176"/>
         <source>Add employee</source>
         <translation>Добавить сотрудника</translation>
     </message>
     <message>
-        <location filename="c5salarypaymenteditor.ui" line="94"/>
+        <location filename="c5salarypaymenteditor.ui" line="183"/>
         <source>-</source>
         <translation>-</translation>
     </message>
     <message>
-        <location filename="c5salarypaymenteditor.ui" line="97"/>
+        <location filename="c5salarypaymenteditor.ui" line="186"/>
         <source>Remove employee</source>
         <translation>Удалить сотрудника</translation>
     </message>
     <message>
-        <location filename="c5salarypaymenteditor.ui" line="104"/>
+        <location filename="c5salarypaymenteditor.ui" line="193"/>
         <source>Change position</source>
         <translation>Изменить должность</translation>
     </message>
     <message>
-        <location filename="c5salarypaymenteditor.ui" line="152"/>
+        <location filename="c5salarypaymenteditor.ui" line="241"/>
         <source>Total paid:</source>
         <translation>Всего выплачено:</translation>
     </message>
     <message>
-        <location filename="c5salarypaymenteditor.ui" line="165"/>
+        <location filename="c5salarypaymenteditor.ui" line="254"/>
         <source>0.00</source>
         <translation>0.00</translation>
     </message>
     <message>
-        <location filename="c5salarypaymenteditor.cpp" line="58"/>
+        <location filename="c5salarypaymenteditor.cpp" line="68"/>
         <source>Load document for the selected date? Current rows will be replaced.</source>
         <translation>Загрузить документ за выбранную дату? Текущие строки будут заменены.</translation>
     </message>
     <message>
-        <location filename="c5salarypaymenteditor.cpp" line="78"/>
+        <location filename="c5salarypaymenteditor.cpp" line="88"/>
         <source>Save</source>
         <translation>Сохранить</translation>
     </message>
     <message>
-        <location filename="c5salarypaymenteditor.cpp" line="79"/>
+        <location filename="c5salarypaymenteditor.cpp" line="89"/>
         <source>Remove</source>
         <translation>Удалить</translation>
     </message>
     <message>
-        <location filename="c5salarypaymenteditor.cpp" line="80"/>
+        <location filename="c5salarypaymenteditor.cpp" line="90"/>
         <source>Print</source>
         <translation>Печать</translation>
     </message>
     <message>
-        <location filename="c5salarypaymenteditor.cpp" line="192"/>
+        <location filename="c5salarypaymenteditor.cpp" line="210"/>
         <source>Fill the payment document with employees from salary accrual for today?</source>
         <translation>Заполнить документ выплаты сотрудниками из начисления за сегодня?</translation>
     </message>
     <message>
-        <location filename="c5salarypaymenteditor.cpp" line="215"/>
+        <location filename="c5salarypaymenteditor.cpp" line="233"/>
         <source>No salary accrual entries found for this date.</source>
         <translation>Начислений зарплаты за эту дату не найдено.</translation>
     </message>
     <message>
-        <location filename="c5salarypaymenteditor.cpp" line="412"/>
+        <location filename="c5salarypaymenteditor.cpp" line="430"/>
         <source>Nothing to save.</source>
         <translation>Нечего сохранять.</translation>
     </message>
     <message numerus="yes">
-        <location filename="c5salarypaymenteditor.cpp" line="414"/>
+        <location filename="c5salarypaymenteditor.cpp" line="432"/>
         <source>%n row(s): amount is zero.</source>
         <translation>
             <numerusform>%n տող գումարը զրո է</numerusform>
@@ -4147,7 +4166,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="c5salarypaymenteditor.cpp" line="417"/>
+        <location filename="c5salarypaymenteditor.cpp" line="435"/>
         <source>%n row(s): employee is not set.</source>
         <translation>
             <numerusform>%n տող աշխատող նշած չէ</numerusform>
@@ -4156,48 +4175,820 @@
         </translation>
     </message>
     <message>
-        <location filename="c5salarypaymenteditor.cpp" line="420"/>
+        <location filename="c5salarypaymenteditor.cpp" line="438"/>
         <source>Add at least one employee with amounts.</source>
         <translation>Добавьте хотя бы одного сотрудника с суммами.</translation>
     </message>
     <message>
-        <location filename="c5salarypaymenteditor.cpp" line="436"/>
+        <location filename="c5salarypaymenteditor.cpp" line="480"/>
         <source>Saved</source>
         <translation>Сохранено</translation>
     </message>
     <message>
-        <location filename="c5salarypaymenteditor.cpp" line="468"/>
-        <location filename="c5salarypaymenteditor.cpp" line="510"/>
+        <location filename="c5salarypaymenteditor.cpp" line="622"/>
+        <source>Enable payment methods available for salary payment</source>
+        <translation>Включите способы оплаты, доступные для выплаты зарплаты</translation>
+    </message>
+    <message>
+        <location filename="c5salarypaymenteditor.cpp" line="649"/>
+        <location filename="c5salarypaymenteditor.cpp" line="691"/>
         <source>Position</source>
         <translation>Должность</translation>
     </message>
     <message>
-        <location filename="c5salarypaymenteditor.cpp" line="469"/>
-        <location filename="c5salarypaymenteditor.cpp" line="511"/>
+        <location filename="c5salarypaymenteditor.cpp" line="650"/>
+        <location filename="c5salarypaymenteditor.cpp" line="692"/>
         <source>Name</source>
         <translation>Наименование</translation>
     </message>
     <message>
-        <location filename="c5salarypaymenteditor.cpp" line="470"/>
-        <location filename="c5salarypaymenteditor.cpp" line="511"/>
+        <location filename="c5salarypaymenteditor.cpp" line="651"/>
+        <location filename="c5salarypaymenteditor.cpp" line="692"/>
         <source>Debt</source>
         <translation>Долг</translation>
     </message>
     <message>
-        <location filename="c5salarypaymenteditor.cpp" line="471"/>
-        <location filename="c5salarypaymenteditor.cpp" line="512"/>
+        <location filename="c5salarypaymenteditor.cpp" line="652"/>
+        <location filename="c5salarypaymenteditor.cpp" line="693"/>
         <source>Paid amount</source>
         <translation>Выплаченная сумма</translation>
     </message>
     <message>
-        <location filename="c5salarypaymenteditor.cpp" line="507"/>
+        <location filename="c5salarypaymenteditor.cpp" line="688"/>
         <source>Date: %1</source>
         <translation>Дата: %1</translation>
     </message>
     <message>
-        <location filename="c5salarypaymenteditor.cpp" line="530"/>
+        <location filename="c5salarypaymenteditor.cpp" line="711"/>
         <source>Total paid: %1</source>
         <translation>Всего выплачено: %1</translation>
+    </message>
+</context>
+<context>
+    <name>C5SaleDoc</name>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="39"/>
+        <source>Document</source>
+        <translation>Документ</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="416"/>
+        <source>Goods</source>
+        <translation>Товары</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="14"/>
+        <location filename="../Forms/c5saledoc.cpp" line="928"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1347"/>
+        <source>Sale</source>
+        <translation>Продажа</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="86"/>
+        <source>Document N</source>
+        <translation>Документ N</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="109"/>
+        <location filename="../Forms/c5saledoc.cpp" line="931"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1348"/>
+        <source>Date</source>
+        <translation>Дата</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="126"/>
+        <source>Sale type</source>
+        <translation>Тип продажи</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="143"/>
+        <location filename="../Forms/c5saledoc.ui" line="625"/>
+        <source>UUID</source>
+        <translation>UUID</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="169"/>
+        <source>Copy UUID</source>
+        <translation>Копировать UUID</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="190"/>
+        <source>Hall</source>
+        <translation>Зал</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="197"/>
+        <source>Cashbox</source>
+        <translation>Касса</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="204"/>
+        <location filename="../Forms/c5saledoc.ui" line="675"/>
+        <source>Storage</source>
+        <translation>Склад</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="211"/>
+        <source>Currency</source>
+        <translation>Валюта</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="236"/>
+        <location filename="../Forms/c5saledoc.cpp" line="938"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1350"/>
+        <source>Buyer</source>
+        <translation>Покупатель</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="252"/>
+        <source>New partner</source>
+        <translation>Новый партнёр</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="272"/>
+        <source>Edit partner</source>
+        <translation>Изменить партнёра</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="283"/>
+        <location filename="../Forms/c5saledoc.cpp" line="936"/>
+        <location filename="../Forms/c5saledoc.cpp" line="939"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1352"/>
+        <source>Taxpayer ID</source>
+        <translation>ИНН</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="306"/>
+        <source>Debt</source>
+        <translation>Долг</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="332"/>
+        <location filename="../Forms/c5saledoc.cpp" line="932"/>
+        <source>Seller</source>
+        <translation>Продавец</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="344"/>
+        <location filename="../Forms/c5saledoc.cpp" line="947"/>
+        <source>Comment</source>
+        <translation>Комментарий</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="361"/>
+        <location filename="../Forms/c5saledoc.cpp" line="942"/>
+        <source>Delivery</source>
+        <translation>Доставка</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="378"/>
+        <source>Courier</source>
+        <translation>Курьер</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="385"/>
+        <location filename="../Forms/c5saledoc.cpp" line="943"/>
+        <source>Address</source>
+        <translation>Адрес</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="458"/>
+        <source>Add goods</source>
+        <translation>Добавить товар</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="472"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1851"/>
+        <source>Remove row</source>
+        <translation>Удалить строку</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="486"/>
+        <source>Edit goods on selected row</source>
+        <translation>Изменить товар в выбранной строке</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="500"/>
+        <source>New goods</source>
+        <translation>Новый товар</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="514"/>
+        <source>Serial numbers of selected row</source>
+        <translation>Серийные номера выбранной строки</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="517"/>
+        <source>S/N</source>
+        <translation>S/N</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="531"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1940"/>
+        <source>Excise marks (QR)</source>
+        <translation>Акцизные марки (QR)</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="545"/>
+        <source>Calculator</source>
+        <translation>Калькулятор</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="556"/>
+        <location filename="../Forms/c5saledoc.ui" line="635"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1355"/>
+        <source>Barcode</source>
+        <translation>Штрихкод</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="576"/>
+        <source>Keep focus on barcode</source>
+        <translation>Оставить фокус на штрихкоде</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="630"/>
+        <source>Goods ID</source>
+        <translation>ID товара</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="640"/>
+        <location filename="../Forms/c5saledoc.cpp" line="951"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1355"/>
+        <source>Name</source>
+        <translation>Наименование</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="645"/>
+        <location filename="../Forms/c5saledoc.cpp" line="951"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1355"/>
+        <source>Qty</source>
+        <translation>Кол-во</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="650"/>
+        <location filename="../Forms/c5saledoc.cpp" line="952"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1356"/>
+        <source>Unit</source>
+        <translation>Ед.</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="655"/>
+        <location filename="../Forms/c5saledoc.cpp" line="952"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1356"/>
+        <source>Price</source>
+        <translation>Цена</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="660"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1356"/>
+        <source>Discount, %</source>
+        <translation>Скидка, %</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="665"/>
+        <location filename="../Forms/c5saledoc.ui" line="795"/>
+        <location filename="../Forms/c5saledoc.cpp" line="952"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1356"/>
+        <source>Discount</source>
+        <translation>Скидка</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="670"/>
+        <location filename="../Forms/c5saledoc.ui" line="821"/>
+        <location filename="../Forms/c5saledoc.cpp" line="953"/>
+        <location filename="../Forms/c5saledoc.cpp" line="964"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1356"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1379"/>
+        <source>Total</source>
+        <translation>Итого</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="680"/>
+        <source>Stock</source>
+        <translation>Остаток</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="685"/>
+        <source>ADGT</source>
+        <translation>АДГТ</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="690"/>
+        <location filename="../Forms/c5saledoc.cpp" line="951"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1355"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1907"/>
+        <source>Serial numbers</source>
+        <translation>Серийные номера</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="695"/>
+        <source>Return qty</source>
+        <translation>Кол-во возврата</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="752"/>
+        <source>ID</source>
+        <translation>ID</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="757"/>
+        <source>Payment type</source>
+        <translation>Тип оплаты</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="762"/>
+        <source>Amount</source>
+        <translation>Сумма</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="772"/>
+        <source>Total qty</source>
+        <translation>Всего кол-во</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="847"/>
+        <source>Paid</source>
+        <translation>Оплачено</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="870"/>
+        <source>Remaining</source>
+        <translation>Остаток</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="893"/>
+        <location filename="../Forms/c5saledoc.cpp" line="183"/>
+        <source>Fiscal</source>
+        <translation>Фискальный</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.ui" line="919"/>
+        <source>Pay remaining with selected type</source>
+        <translation>Оплатить остаток выбранным типом</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="94"/>
+        <location filename="../Forms/c5saledoc.cpp" line="97"/>
+        <source>Wholesale</source>
+        <translation>Опт</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="94"/>
+        <source>Retail sale</source>
+        <translation>Розничная продажа</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="96"/>
+        <source>Retail</source>
+        <translation>Розница</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="177"/>
+        <source>Save</source>
+        <translation>Сохранить</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="178"/>
+        <source>New</source>
+        <translation>Новый</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="179"/>
+        <source>Copy</source>
+        <translation>Копировать</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="180"/>
+        <source>Remove</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="182"/>
+        <source>Print</source>
+        <translation>Печать</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="184"/>
+        <source>Cancel fiscal</source>
+        <translation>Отменить фискал</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="185"/>
+        <source>Return</source>
+        <translation>Возврат</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="186"/>
+        <source>Save return</source>
+        <translation>Сохранить возврат</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="188"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1332"/>
+        <source>Export to Excel</source>
+        <translation>Экспорт в Excel</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="189"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1517"/>
+        <source>Export to XML</source>
+        <translation>Экспорт в XML</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="190"/>
+        <source>Export to AS<byte value="xd"/>
+invoice</source>
+        <translation>Экспорт в AS
+счёт</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="191"/>
+        <source>Export to AS<byte value="xd"/>
+retail</source>
+        <translation>Экспорт в AS
+розница</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="192"/>
+        <source>AS accounts</source>
+        <translation>Счета AS</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="194"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1716"/>
+        <source>Find serial</source>
+        <translation>Найти серийный номер</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="207"/>
+        <source>Document has unsaved changes. Close anyway?</source>
+        <translation>В документе есть несохранённые изменения. Закрыть?</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="422"/>
+        <source>Return document</source>
+        <translation>Документ возврата</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="745"/>
+        <source>Save the document first</source>
+        <translation>Сначала сохраните документ</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="802"/>
+        <source>Document cannot be changed</source>
+        <translation>Документ нельзя изменить</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="806"/>
+        <source>Empty document</source>
+        <translation>Пустой документ</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="810"/>
+        <source>Date is not valid</source>
+        <translation>Некорректная дата</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="815"/>
+        <source>Hall is not defined</source>
+        <translation>Зал не выбран</translation>
+    </message>
+    <message>
+        <source>Cashbox is not defined</source>
+        <translation type="vanished">Касса не выбрана</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="818"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1223"/>
+        <source>Store is not defined</source>
+        <translation>Склад не выбран</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="822"/>
+        <source>Quantity not defined on row</source>
+        <translation>Количество не указано в строке</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="826"/>
+        <source>Serial numbers count must equal quantity</source>
+        <translation>Количество серийных номеров должно совпадать с количеством</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="831"/>
+        <source>Incomplete payment</source>
+        <translation>Оплата неполная</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="857"/>
+        <source>Saved. The cashbox has no open shift, payments are recorded without a shift.</source>
+        <translation>Сохранено. У кассы нет открытой смены, платежи записаны без смены.</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="859"/>
+        <source>Saved</source>
+        <translation>Сохранено</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="883"/>
+        <source>Create a new document as a copy of this one?</source>
+        <translation>Создать новый документ как копию этого?</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="911"/>
+        <source>Confirm to remove the document</source>
+        <translation>Подтвердите удаление документа</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="920"/>
+        <source>Removed</source>
+        <translation>Удалено</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="935"/>
+        <source>Supplier</source>
+        <translation>Поставщик</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="975"/>
+        <source>Supplied</source>
+        <translation>Сдал</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="975"/>
+        <source>Received</source>
+        <translation>Получено</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="987"/>
+        <source>Template not found: sale_doc_a4.html</source>
+        <translation>Шаблон не найден: sale_doc_a4.html</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1030"/>
+        <source>Cannot print tax twice</source>
+        <translation>Фискальный чек нельзя печатать повторно</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1034"/>
+        <source>Fiscal receipt is available only for cash, card and prepaid payments</source>
+        <translation>Фискальный чек доступен только для наличных, карты и предоплаты</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1037"/>
+        <source>Confirm to print fiscal</source>
+        <translation>Подтвердите печать фискального чека</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1052"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1149"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1282"/>
+        <source>Fiscal machine is not configured</source>
+        <translation>Фискальный аппарат не настроен</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1120"/>
+        <source>Printed</source>
+        <translation>Напечатано</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1122"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1172"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1318"/>
+        <source>Fiscal error</source>
+        <translation>Ошибка фискала</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1131"/>
+        <source>No fiscal exists for this order</source>
+        <translation>Для этого заказа нет фискального чека</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1134"/>
+        <source>Cancel the fiscal receipt?</source>
+        <translation>Отменить фискальный чек?</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1175"/>
+        <source>Taxback complete</source>
+        <translation>Фискальный возврат выполнен</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1194"/>
+        <source>Return mode: enter quantities to return</source>
+        <translation>Режим возврата: укажите количество к возврату</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1210"/>
+        <source>Invalid qty</source>
+        <translation>Неверное количество</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1219"/>
+        <source>Nothing to return</source>
+        <translation>Нечего возвращать</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1238"/>
+        <source>The return reason must be specified.</source>
+        <translation>Необходимо указать причину возврата.</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1241"/>
+        <source>Return reason</source>
+        <translation>Причина возврата</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1260"/>
+        <source>Return completed</source>
+        <translation>Возврат выполнен</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1355"/>
+        <source>N</source>
+        <translation>N</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1355"/>
+        <source>Code</source>
+        <translation>Код</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1382"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1614"/>
+        <source>Could not export to the file</source>
+        <translation>Не удалось экспортировать в файл</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1385"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1619"/>
+        <source>Exported</source>
+        <translation>Экспортировано</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1397"/>
+        <source>The document has no lines.</source>
+        <translation>В документе нет строк.</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1411"/>
+        <source>Company TIN is missing or invalid. In settings fill Company TIN with 8 digits.</source>
+        <translation>ИНН компании отсутствует или неверен. В настройках укажите ИНН из 8 цифр.</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1414"/>
+        <source>Company name is empty. Fill it in settings.</source>
+        <translation>Название компании пустое. Заполните его в настройках.</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1417"/>
+        <source>Company address is empty. Fill it in settings.</source>
+        <translation>Адрес компании пустой. Заполните его в настройках.</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1423"/>
+        <source>Company bank name and account are required. Fill both in settings.</source>
+        <translation>Нужны название банка и счёт компании. Заполните оба в настройках.</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1425"/>
+        <source>Company bank account must contain 12 to 16 digits.</source>
+        <translation>Банковский счёт должен содержать от 12 до 16 цифр.</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1435"/>
+        <source>Buyer taxpayer ID must be 8 digits. Fill it on the partner.</source>
+        <translation>ИНН покупателя должен быть из 8 цифр. Заполните его у контрагента.</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1446"/>
+        <source>Buyer legal name is empty. Fill the partner tax name.</source>
+        <translation>Юридическое имя покупателя пустое. Заполните налоговое имя контрагента.</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1453"/>
+        <source>Buyer address is empty. Fill the partner address.</source>
+        <translation>Адрес покупателя пустой. Заполните адрес контрагента.</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1481"/>
+        <source>(no name)</source>
+        <translation>(без имени)</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1483"/>
+        <source>Line %1: name is empty.</source>
+        <translation>Строка %1: имя пустое.</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1486"/>
+        <source>Line %1 &quot;%2&quot;: unit is empty.</source>
+        <translation>Строка %1 «%2»: единица измерения пустая.</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1489"/>
+        <source>Line %1 &quot;%2&quot;: quantity must be greater than zero.</source>
+        <translation>Строка %1 «%2»: количество должно быть больше нуля.</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1492"/>
+        <source>Line %1 &quot;%2&quot;: Adg code is missing or has the wrong format (for example 55.60).</source>
+        <translation>Строка %1 «%2»: код АДГ отсутствует или формат неверный (например 55.60).</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1503"/>
+        <source>Line %1 &quot;%2&quot;: amount must be greater than zero.</source>
+        <translation>Строка %1 «%2»: сумма должна быть больше нуля.</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1508"/>
+        <source>The document mixes goods and services. A tax invoice can contain only goods or only services.</source>
+        <translation>В документе смешаны товары и услуги. Налоговая накладная может содержать только товары или только услуги.</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1512"/>
+        <source>The tax invoice cannot be exported. Fix the following and try again:
+
+%1</source>
+        <translation>Налоговую накладную нельзя выгрузить. Исправьте следующее и повторите.
+
+%1</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1638"/>
+        <source>Partner is required</source>
+        <translation>Партнёр обязателен</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1648"/>
+        <source>ArmSoft is not configured</source>
+        <translation>ArmSoft не настроен</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1657"/>
+        <source>Armsoft database</source>
+        <translation>База ArmSoft</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1676"/>
+        <location filename="../Forms/c5saledoc.cpp" line="1703"/>
+        <source>No connection to the service</source>
+        <translation>Нет связи со службой</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1695"/>
+        <source>Exported to ArmSoft</source>
+        <translation>Экспортировано в ArmSoft</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1716"/>
+        <source>Serial number</source>
+        <translation>Серийный номер</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1727"/>
+        <source>Serial number not found</source>
+        <translation>Серийный номер не найден</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1741"/>
+        <source>Returned</source>
+        <translation>Возвращено</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1746"/>
+        <source>Sold serial numbers</source>
+        <translation>Проданные серийные номера</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1900"/>
+        <source>Select a row</source>
+        <translation>Выберите строку</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1908"/>
+        <source>One serial number per line, required count</source>
+        <translation>Один серийный номер в строке, нужное количество</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1923"/>
+        <source>Duplicate serial numbers were removed</source>
+        <translation>Повторяющиеся серийные номера удалены</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1926"/>
+        <source>Serial numbers count does not match quantity. Set quantity to %1?</source>
+        <translation>Число серийных номеров не совпадает с количеством. Установить количество %1?</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="1940"/>
+        <source>One mark per line</source>
+        <translation>Одна марка в строке</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5saledoc.cpp" line="2023"/>
+        <source>Recalculate prices for the selected sale type?</source>
+        <translation>Пересчитать цены для выбранного типа продажи?</translation>
     </message>
 </context>
 <context>
@@ -5283,12 +6074,12 @@
         <translation>Настройки</translation>
     </message>
     <message>
-        <location filename="../Reports/c5settingswidget.cpp" line="29"/>
+        <location filename="../Reports/c5settingswidget.cpp" line="30"/>
         <source>Loading</source>
         <translation>Загрузка</translation>
     </message>
     <message>
-        <location filename="../Reports/c5settingswidget.cpp" line="139"/>
+        <location filename="../Reports/c5settingswidget.cpp" line="140"/>
         <source>Saving</source>
         <translation>Сохранение</translation>
     </message>
@@ -5469,147 +6260,174 @@ descriptions</source>
     <name>C5StoreComplectation</name>
     <message>
         <location filename="c5storecomplectation.ui" line="14"/>
-        <location filename="c5storecomplectation.cpp" line="77"/>
+        <location filename="c5storecomplectation.cpp" line="94"/>
         <source>Store complectation</source>
         <translation>Комплектация</translation>
     </message>
     <message>
-        <location filename="c5storecomplectation.ui" line="53"/>
+        <location filename="c5storecomplectation.ui" line="114"/>
         <source>Date</source>
         <translation>Дата</translation>
     </message>
     <message>
-        <location filename="c5storecomplectation.ui" line="98"/>
+        <location filename="c5storecomplectation.ui" line="75"/>
         <source>Output store</source>
         <translation>Склад расхода</translation>
     </message>
     <message>
-        <location filename="c5storecomplectation.ui" line="117"/>
+        <location filename="c5storecomplectation.ui" line="94"/>
         <source>Input store</source>
         <translation>Склад прихода</translation>
     </message>
     <message>
-        <location filename="c5storecomplectation.ui" line="76"/>
+        <location filename="c5storecomplectation.ui" line="121"/>
         <source>Number</source>
         <translation>Номер</translation>
     </message>
     <message>
-        <location filename="c5storecomplectation.ui" line="124"/>
+        <location filename="c5storecomplectation.ui" line="56"/>
         <source>Comments</source>
         <translation>Комментарии</translation>
     </message>
     <message>
-        <location filename="c5storecomplectation.ui" line="137"/>
+        <location filename="c5storecomplectation.ui" line="154"/>
         <source>Complectation</source>
         <translation>Комплектация</translation>
     </message>
     <message>
-        <location filename="c5storecomplectation.ui" line="158"/>
-        <location filename="c5storecomplectation.ui" line="282"/>
+        <location filename="c5storecomplectation.ui" line="141"/>
+        <location filename="c5storecomplectation.ui" line="175"/>
+        <location filename="c5storecomplectation.ui" line="353"/>
         <source>Name</source>
         <translation>Наименование</translation>
     </message>
     <message>
-        <location filename="c5storecomplectation.ui" line="198"/>
+        <location filename="c5storecomplectation.ui" line="215"/>
         <source>Select</source>
         <translation>Выбрать</translation>
     </message>
     <message>
-        <location filename="c5storecomplectation.ui" line="205"/>
-        <location filename="c5storecomplectation.ui" line="292"/>
+        <location filename="c5storecomplectation.ui" line="222"/>
+        <location filename="c5storecomplectation.ui" line="363"/>
         <source>Qty</source>
         <translation>Кол-во</translation>
     </message>
     <message>
-        <location filename="c5storecomplectation.ui" line="230"/>
+        <location filename="c5storecomplectation.ui" line="239"/>
+        <source>Cost</source>
+        <translation>Себестоимость</translation>
+    </message>
+    <message>
+        <location filename="c5storecomplectation.ui" line="259"/>
+        <source>Amount</source>
+        <translation>Сумма</translation>
+    </message>
+    <message>
+        <location filename="c5storecomplectation.ui" line="287"/>
         <source>Add</source>
         <translation>Добавить</translation>
     </message>
     <message>
-        <location filename="c5storecomplectation.ui" line="257"/>
-        <source>Materials</source>
-        <translation>Материалы</translation>
+        <location filename="c5storecomplectation.ui" line="314"/>
+        <source>Total qty</source>
+        <translation>Всего кол-во</translation>
     </message>
     <message>
-        <location filename="c5storecomplectation.ui" line="277"/>
+        <location filename="c5storecomplectation.ui" line="328"/>
+        <location filename="c5storecomplectation.ui" line="378"/>
+        <source>Total</source>
+        <translation>Итого</translation>
+    </message>
+    <message>
+        <location filename="c5storecomplectation.ui" line="373"/>
+        <source>Price</source>
+        <translation>Цена</translation>
+    </message>
+    <message>
+        <source>Materials</source>
+        <translation type="vanished">Материалы</translation>
+    </message>
+    <message>
+        <location filename="c5storecomplectation.ui" line="348"/>
         <source>ID</source>
         <translation>ID</translation>
     </message>
     <message>
-        <location filename="c5storecomplectation.ui" line="287"/>
+        <location filename="c5storecomplectation.ui" line="358"/>
         <source>Base qty</source>
         <translation>Базовое кол-во</translation>
     </message>
     <message>
-        <location filename="c5storecomplectation.ui" line="297"/>
+        <location filename="c5storecomplectation.ui" line="368"/>
         <source>Unit</source>
         <translation>Ед. изм.</translation>
     </message>
     <message>
-        <location filename="c5storecomplectation.cpp" line="74"/>
+        <location filename="c5storecomplectation.cpp" line="91"/>
         <source>Save</source>
         <translation>Сохранить</translation>
     </message>
     <message>
-        <location filename="c5storecomplectation.cpp" line="75"/>
+        <location filename="c5storecomplectation.cpp" line="92"/>
         <source>Draft</source>
         <translation>Черновик</translation>
     </message>
     <message>
-        <location filename="c5storecomplectation.cpp" line="76"/>
+        <location filename="c5storecomplectation.cpp" line="93"/>
         <source>New
 document</source>
         <translation>Новый
 документ</translation>
     </message>
     <message>
-        <location filename="c5storecomplectation.ui" line="237"/>
-        <location filename="c5storecomplectation.cpp" line="79"/>
+        <location filename="c5storecomplectation.ui" line="294"/>
+        <location filename="c5storecomplectation.cpp" line="96"/>
         <source>Remove</source>
         <translation>Удалить</translation>
     </message>
     <message>
-        <location filename="c5storecomplectation.cpp" line="89"/>
+        <location filename="c5storecomplectation.cpp" line="106"/>
         <source>Complectation goods not selected</source>
         <translation>Товары комплектации не выбраны</translation>
     </message>
     <message>
-        <location filename="c5storecomplectation.cpp" line="92"/>
+        <location filename="c5storecomplectation.cpp" line="109"/>
         <source>Complectation qty required</source>
         <translation>Укажите количество комплектации</translation>
     </message>
     <message>
-        <location filename="c5storecomplectation.cpp" line="95"/>
+        <location filename="c5storecomplectation.cpp" line="112"/>
         <source>Empty document</source>
         <translation>Пустой документ</translation>
     </message>
     <message>
-        <location filename="c5storecomplectation.cpp" line="98"/>
+        <location filename="c5storecomplectation.cpp" line="115"/>
         <source>Output store not selected</source>
         <translation>Склад расхода не выбран</translation>
     </message>
     <message>
-        <location filename="c5storecomplectation.cpp" line="101"/>
+        <location filename="c5storecomplectation.cpp" line="118"/>
         <source>Input store not selected</source>
         <translation>Склад прихода не выбран</translation>
     </message>
     <message>
-        <location filename="c5storecomplectation.cpp" line="108"/>
+        <location filename="c5storecomplectation.cpp" line="125"/>
         <source>Quantity not valid on row #</source>
         <translation>Некорректное количество в строке №</translation>
     </message>
     <message>
-        <location filename="c5storecomplectation.cpp" line="247"/>
+        <location filename="c5storecomplectation.cpp" line="301"/>
+        <location filename="c5storecomplectation.cpp" line="312"/>
         <source>Saved</source>
         <translation>Сохранено</translation>
     </message>
     <message>
-        <location filename="c5storecomplectation.cpp" line="287"/>
+        <location filename="c5storecomplectation.cpp" line="353"/>
         <source>Confirm to remove document</source>
         <translation>Подтвердите удаление документа</translation>
     </message>
     <message>
-        <location filename="c5storecomplectation.cpp" line="295"/>
+        <location filename="c5storecomplectation.cpp" line="361"/>
         <source>Deleted</source>
         <translation>Удалён</translation>
     </message>
@@ -5958,7 +6776,7 @@ document</source>
     </message>
     <message>
         <location filename="c5storeinput.ui" line="593"/>
-        <location filename="c5storeinput.cpp" line="115"/>
+        <location filename="c5storeinput.cpp" line="118"/>
         <source>Write-off</source>
         <translation>Списание</translation>
     </message>
@@ -6004,7 +6822,7 @@ document</source>
     </message>
     <message>
         <location filename="c5storeinput.ui" line="924"/>
-        <location filename="c5storeinput.cpp" line="2204"/>
+        <location filename="c5storeinput.cpp" line="2232"/>
         <source>Partial paid</source>
         <translation>Частично оплачено</translation>
     </message>
@@ -6056,399 +6874,401 @@ document</source>
         <translation>Номер</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="210"/>
-        <location filename="c5storeinput.cpp" line="396"/>
+        <location filename="c5storeinput.cpp" line="215"/>
+        <location filename="c5storeinput.cpp" line="401"/>
         <source>Save</source>
         <translation>Сохранить</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="211"/>
+        <location filename="c5storeinput.cpp" line="216"/>
         <source>Draft</source>
         <translation>Черновик</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="212"/>
+        <location filename="c5storeinput.cpp" line="217"/>
         <source>New
 document</source>
         <translation>Новый
 документ</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1437"/>
-        <location filename="c5storeinput.cpp" line="1697"/>
-        <location filename="c5storeinput.cpp" line="1759"/>
+        <location filename="c5storeinput.cpp" line="1461"/>
+        <location filename="c5storeinput.cpp" line="1721"/>
+        <location filename="c5storeinput.cpp" line="1783"/>
         <source>Store input</source>
         <translation>Приход на склад</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="215"/>
+        <location filename="c5storeinput.cpp" line="220"/>
         <source>Remove</source>
         <translation>Удалить</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="216"/>
+        <location filename="c5storeinput.cpp" line="221"/>
         <source>Print</source>
         <translation>Печать</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="218"/>
+        <location filename="c5storeinput.cpp" line="223"/>
         <source>Export
 to Excel</source>
         <translation>Экспорт
 в Excel</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="226"/>
+        <location filename="c5storeinput.cpp" line="231"/>
         <source>Print
 barcode</source>
         <translation>Печать
 штрихкода</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="230"/>
+        <location filename="c5storeinput.cpp" line="235"/>
         <source>Duplicate as output</source>
         <translation>Дублировать как расход</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="234"/>
+        <location filename="c5storeinput.cpp" line="239"/>
         <source>Duplicate as input</source>
         <translation>Дублировать как приход</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="249"/>
-        <location filename="c5storeinput.cpp" line="1059"/>
+        <location filename="c5storeinput.cpp" line="254"/>
+        <location filename="c5storeinput.cpp" line="1061"/>
         <source>Confirm to remove document</source>
         <translation>Подтвердите удаление документа</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="616"/>
-        <location filename="c5storeinput.cpp" line="739"/>
+        <location filename="c5storeinput.cpp" line="618"/>
+        <location filename="c5storeinput.cpp" line="741"/>
         <source>Empty document</source>
         <translation>Пустой документ</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="619"/>
+        <location filename="c5storeinput.cpp" line="621"/>
         <source>Input store not selected</source>
         <translation>Склад прихода не выбран</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="622"/>
+        <location filename="c5storeinput.cpp" line="624"/>
         <source>Partner not selected</source>
         <translation>Контрагент не выбран</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="178"/>
-        <location filename="c5storeinput.cpp" line="184"/>
-        <location filename="c5storeinput.cpp" line="626"/>
-        <location filename="c5storeinput.cpp" line="2060"/>
-        <location filename="c5storeinput.cpp" line="2071"/>
-        <location filename="c5storeinput.cpp" line="2147"/>
+        <location filename="c5storeinput.cpp" line="183"/>
+        <location filename="c5storeinput.cpp" line="189"/>
+        <location filename="c5storeinput.cpp" line="628"/>
+        <location filename="c5storeinput.cpp" line="2088"/>
+        <location filename="c5storeinput.cpp" line="2099"/>
+        <location filename="c5storeinput.cpp" line="2175"/>
         <source>Armenian dram</source>
         <translation>Армянский драм</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="222"/>
+        <location filename="c5storeinput.cpp" line="150"/>
+        <location filename="c5storeinput.cpp" line="1214"/>
+        <source>Goods not found</source>
+        <translation>Товар не найден</translation>
+    </message>
+    <message>
+        <location filename="c5storeinput.cpp" line="227"/>
         <source>Import
 from XML</source>
         <translation>Импорт
 из XML</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="238"/>
+        <location filename="c5storeinput.cpp" line="243"/>
         <source>Price
 warning</source>
         <translation>Предупреждение
 о цене</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="356"/>
+        <location filename="c5storeinput.cpp" line="361"/>
         <source>Price difference for %1 is more than %2%. Current: %3, Old: %4. Accept?</source>
         <translation>Разница цены для %1 больше %2%. Текущая: %3, прежняя: %4. Принять?</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="395"/>
+        <location filename="c5storeinput.cpp" line="400"/>
         <source>Document has unsaved changes. Save before closing?</source>
         <translation>В документе есть несохранённые изменения. Сохранить перед закрытием?</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="397"/>
-        <location filename="c5storeinput.cpp" line="1569"/>
-        <location filename="c5storeinput.cpp" line="1788"/>
+        <location filename="c5storeinput.cpp" line="402"/>
+        <location filename="c5storeinput.cpp" line="1593"/>
+        <location filename="c5storeinput.cpp" line="1812"/>
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="398"/>
+        <location filename="c5storeinput.cpp" line="403"/>
         <source>Close without saving</source>
         <translation>Закрыть без сохранения</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="679"/>
+        <location filename="c5storeinput.cpp" line="681"/>
         <source>Quantity not valid on row #</source>
         <translation>Некорректное количество в строке №</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="682"/>
+        <location filename="c5storeinput.cpp" line="684"/>
         <source>Price not valid on row #</source>
         <translation>Некорректная цена в строке №</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="726"/>
+        <location filename="c5storeinput.cpp" line="728"/>
         <source>Input store is not defined</source>
         <translation>Склад прихода не задан</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="730"/>
+        <location filename="c5storeinput.cpp" line="732"/>
         <source>Partner not specified</source>
         <translation>Контрагент не указан</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="745"/>
+        <location filename="c5storeinput.cpp" line="747"/>
         <source>Row #</source>
         <translation>Строка №</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="745"/>
+        <location filename="c5storeinput.cpp" line="747"/>
         <source> empty qty</source>
         <translation> пустое кол-во</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="653"/>
+        <location filename="c5storeinput.cpp" line="655"/>
         <source>Payment type not specified</source>
         <translation>Тип оплаты не указан</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="643"/>
+        <location filename="c5storeinput.cpp" line="648"/>
         <source>Paid amount is not valid</source>
         <translation>Сумма оплаты некорректна</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="646"/>
-        <location filename="c5storeinput.cpp" line="2215"/>
-        <location filename="c5storeinput.cpp" line="2264"/>
+        <location filename="c5storeinput.cpp" line="651"/>
+        <location filename="c5storeinput.cpp" line="2243"/>
+        <location filename="c5storeinput.cpp" line="2292"/>
         <source>Paid amount cannot exceed document total</source>
         <translation>Сумма оплаты не может превышать итог документа</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="650"/>
         <source>Cashbox not selected</source>
-        <translation>Касса не выбрана</translation>
+        <translation type="vanished">Касса не выбрана</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="965"/>
-        <location filename="c5storeinput.cpp" line="999"/>
-        <location filename="c5storeinput.cpp" line="2249"/>
+        <location filename="c5storeinput.cpp" line="967"/>
+        <location filename="c5storeinput.cpp" line="1001"/>
+        <location filename="c5storeinput.cpp" line="2277"/>
         <source>Saved</source>
         <translation>Сохранено</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1075"/>
+        <location filename="c5storeinput.cpp" line="1077"/>
         <source>Deleted</source>
         <translation>Удалён</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1168"/>
+        <location filename="c5storeinput.cpp" line="1170"/>
         <source>Cannot add goods without code</source>
         <translation>Нельзя добавить товар без кода</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1200"/>
         <source>WebSocket is not initialized. Restart the application.</source>
-        <translation>WebSocket не инициализирован. Перезапустите приложение.</translation>
+        <translation type="vanished">WebSocket не инициализирован. Перезапустите приложение.</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1204"/>
         <source>No connection to the server. Check the network and try again.</source>
-        <translation>Нет связи с сервером. Проверьте сеть и повторите.</translation>
+        <translation type="vanished">Нет связи с сервером. Проверьте сеть и повторите.</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1208"/>
         <source>Failed to send the barcode request. Check the connection to the server.</source>
-        <translation>Не удалось отправить запрос штрихкода. Проверьте связь с сервером.</translation>
+        <translation type="vanished">Не удалось отправить запрос штрихкода. Проверьте связь с сервером.</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1232"/>
+        <location filename="c5storeinput.cpp" line="1256"/>
         <source>Confirm to remove</source>
         <translation>Подтвердите удаление</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1261"/>
+        <location filename="c5storeinput.cpp" line="1285"/>
         <source>Cannot change goods without code</source>
         <translation>Нельзя изменить товар без кода</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1332"/>
+        <location filename="c5storeinput.cpp" line="1356"/>
         <source>Remove this quantity via the semiready list</source>
         <translation>Удалите это количество через список полуфабрикатов</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1355"/>
+        <location filename="c5storeinput.cpp" line="1379"/>
         <source>Imported from inventory surplus </source>
         <translation>Импортировано из излишка инвентаризации </translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1425"/>
+        <location filename="c5storeinput.cpp" line="1449"/>
         <source>Store movement</source>
         <translation>Перемещение</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1431"/>
+        <location filename="c5storeinput.cpp" line="1455"/>
         <source>Store complectation</source>
         <translation>Комплектация</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1443"/>
+        <location filename="c5storeinput.cpp" line="1467"/>
         <source>Store output</source>
         <translation>Расход со склада</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1449"/>
+        <location filename="c5storeinput.cpp" line="1473"/>
         <source>Unsupported document type</source>
         <translation>Неподдерживаемый тип документа</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1474"/>
+        <location filename="c5storeinput.cpp" line="1498"/>
         <source>Nothing to print</source>
         <translation>Нечего печатать</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1517"/>
-        <location filename="c5storeinput.cpp" line="1781"/>
+        <location filename="c5storeinput.cpp" line="1541"/>
+        <location filename="c5storeinput.cpp" line="1805"/>
         <source>Import is available only for draft documents</source>
         <translation>Импорт доступен только для черновиков</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1521"/>
+        <location filename="c5storeinput.cpp" line="1545"/>
         <source>Import from XML</source>
         <translation>Импорт из XML</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1521"/>
+        <location filename="c5storeinput.cpp" line="1545"/>
         <source>XML files (*.xml)</source>
         <translation>XML files (*.xml)</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1533"/>
+        <location filename="c5storeinput.cpp" line="1557"/>
         <source>No invoices found in XML file</source>
         <translation>В XML-файле не найдено накладных</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1613"/>
+        <location filename="c5storeinput.cpp" line="1637"/>
         <source>Import cancelled: invoice %1 already exists in the database.</source>
         <translation>Импорт отменён: накладная %1 уже есть в базе.</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="2022"/>
-        <location filename="dlgstoreinputpayment.cpp" line="31"/>
+        <location filename="c5storeinput.cpp" line="2050"/>
+        <location filename="dlgstoreinputpayment.cpp" line="66"/>
         <source>Unpaid</source>
         <translation>Не оплачено</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="2220"/>
+        <location filename="c5storeinput.cpp" line="2248"/>
         <source>Select payment method first</source>
         <translation>Сначала выберите способ оплаты</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1573"/>
+        <location filename="c5storeinput.cpp" line="1597"/>
         <source>Preparing…</source>
         <translation>Подготовка…</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1588"/>
+        <location filename="c5storeinput.cpp" line="1612"/>
         <source>Checking %1 (%2 / %3)</source>
         <translation>Проверка %1 (%2 / %3)</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1718"/>
+        <location filename="c5storeinput.cpp" line="1742"/>
         <source>Done</source>
         <translation>Готово</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1569"/>
+        <location filename="c5storeinput.cpp" line="1593"/>
         <source>Importing invoices…</source>
         <translation>Импорт накладных…</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1690"/>
+        <location filename="c5storeinput.cpp" line="1714"/>
         <source>Importing %1 (%2 / %3)</source>
         <translation>Импорт %1 (%2 / %3)</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1702"/>
+        <location filename="c5storeinput.cpp" line="1726"/>
         <source>%1 — import failed</source>
         <translation>%1 — ошибка импорта</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1710"/>
+        <location filename="c5storeinput.cpp" line="1734"/>
         <source>%1 — save failed</source>
         <translation>%1 — ошибка сохранения</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1733"/>
+        <location filename="c5storeinput.cpp" line="1757"/>
         <source>Store input XML import — errors</source>
         <translation>Импорт прихода из XML — ошибки</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1734"/>
+        <location filename="c5storeinput.cpp" line="1758"/>
         <source>Saved: %1 / %2</source>
         <translation>Сохранено: %1 / %2</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1745"/>
+        <location filename="c5storeinput.cpp" line="1769"/>
         <source>Saved: %1 / %2
 %3</source>
         <translation>Сохранено: %1 / %2
 %3</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1816"/>
+        <location filename="c5storeinput.cpp" line="1840"/>
         <source>Partner with TIN %1 was not found. Import aborted for invoice %2.</source>
         <translation>Контрагент с ИНН %1 не найден. Импорт накладной %2 прерван.</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1638"/>
+        <location filename="c5storeinput.cpp" line="1662"/>
         <source>Unknown error</source>
         <translation>Неизвестная ошибка</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1630"/>
+        <location filename="c5storeinput.cpp" line="1654"/>
         <source>Empty document id</source>
         <translation>Пустой ID документа</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1660"/>
+        <location filename="c5storeinput.cpp" line="1684"/>
         <source>Store input XML import — delete errors</source>
         <translation>Импорт прихода из XML — ошибки удаления</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1671"/>
+        <location filename="c5storeinput.cpp" line="1695"/>
         <source>Failed to write delete errors:
 %1</source>
         <translation>Не удалось записать ошибки удаления:
 %1</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1763"/>
+        <location filename="c5storeinput.cpp" line="1787"/>
         <source>Failed to import invoice %1 into a new document</source>
         <translation>Не удалось импортировать накладную %1 в новый документ</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1786"/>
+        <location filename="c5storeinput.cpp" line="1810"/>
         <source>Document already contains goods lines. Replace existing lines?</source>
         <translation>В документе уже есть строки товаров. Заменить существующие строки?</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1787"/>
+        <location filename="c5storeinput.cpp" line="1811"/>
         <source>Replace</source>
         <translation>Заменить</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1789"/>
+        <location filename="c5storeinput.cpp" line="1813"/>
         <source>Add</source>
         <translation>Добавить</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="1916"/>
+        <location filename="c5storeinput.cpp" line="1940"/>
         <source>Cannot load goods data for: %1</source>
         <translation>Не удалось загрузить данные товара: %1</translation>
     </message>
@@ -6457,7 +7277,7 @@ warning</source>
         <translation type="vanished">Не оплачено</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="2205"/>
+        <location filename="c5storeinput.cpp" line="2233"/>
         <source>Paid amount</source>
         <translation>Выплаченная сумма</translation>
     </message>
@@ -6562,92 +7382,93 @@ warning</source>
         <translation>Цена</translation>
     </message>
     <message>
-        <location filename="c5storeinventory.cpp" line="28"/>
+        <location filename="c5storeinventory.cpp" line="29"/>
         <source>Store inventory</source>
         <translation>Инвентаризация</translation>
     </message>
     <message>
-        <location filename="c5storeinventory.cpp" line="43"/>
+        <location filename="c5storeinventory.cpp" line="49"/>
         <source>Save</source>
         <translation>Сохранить</translation>
     </message>
     <message>
-        <location filename="c5storeinventory.cpp" line="44"/>
+        <location filename="c5storeinventory.cpp" line="50"/>
         <source>Remove</source>
         <translation>Удалить</translation>
     </message>
     <message>
-        <location filename="c5storeinventory.cpp" line="45"/>
+        <location filename="c5storeinventory.cpp" line="51"/>
         <source>Print</source>
         <translation>Печать</translation>
     </message>
     <message>
-        <location filename="c5storeinventory.cpp" line="46"/>
+        <location filename="c5storeinventory.cpp" line="52"/>
         <source>Autofill</source>
         <translation>Автозаполнение</translation>
     </message>
     <message>
-        <location filename="c5storeinventory.cpp" line="47"/>
+        <location filename="c5storeinventory.cpp" line="53"/>
         <source>Export diffs</source>
         <translation>Экспорт расхождений</translation>
     </message>
     <message>
-        <location filename="c5storeinventory.cpp" line="117"/>
+        <location filename="c5storeinventory.cpp" line="127"/>
         <source>Saved</source>
         <translation>Сохранено</translation>
     </message>
     <message>
-        <location filename="c5storeinventory.cpp" line="123"/>
+        <location filename="c5storeinventory.cpp" line="133"/>
         <source>Confirm to remove document</source>
         <translation>Подтвердите удаление документа</translation>
     </message>
     <message>
-        <location filename="c5storeinventory.cpp" line="137"/>
+        <location filename="c5storeinventory.cpp" line="147"/>
         <source>Deleted</source>
         <translation>Удалён</translation>
     </message>
     <message>
-        <location filename="c5storeinventory.cpp" line="184"/>
+        <location filename="c5storeinventory.cpp" line="194"/>
         <source>Store inventorization</source>
         <translation>Инвентаризация склада</translation>
     </message>
     <message>
-        <location filename="c5storeinventory.cpp" line="210"/>
+        <location filename="c5storeinventory.cpp" line="220"/>
+        <location filename="c5storeinventory.cpp" line="299"/>
         <source>Select storage</source>
         <translation>Выберите склад</translation>
     </message>
     <message>
-        <location filename="c5storeinventory.cpp" line="213"/>
+        <location filename="c5storeinventory.cpp" line="223"/>
         <source>This action will clear current result</source>
         <translation>Это действие очистит текущий результат</translation>
     </message>
     <message>
-        <location filename="c5storeinventory.cpp" line="259"/>
+        <location filename="c5storeinventory.cpp" line="283"/>
         <source>Store input</source>
         <translation>Приход на склад</translation>
     </message>
     <message>
-        <location filename="c5storeinventory.cpp" line="265"/>
+        <location filename="c5storeinventory.cpp" line="289"/>
         <source>Store output</source>
         <translation>Расход со склада</translation>
     </message>
     <message>
-        <location filename="c5storeinventory.cpp" line="325"/>
+        <location filename="c5storeinventory.cpp" line="359"/>
         <source>Input store is not defined</source>
         <translation>Склад прихода не задан</translation>
     </message>
     <message>
-        <location filename="c5storeinventory.cpp" line="329"/>
+        <location filename="c5storeinventory.cpp" line="363"/>
         <source>Cannot save an emtpy document</source>
         <translation>Нельзя сохранить пустой документ</translation>
     </message>
     <message>
-        <location filename="c5storeinventory.cpp" line="344"/>
+        <location filename="c5storeinventory.cpp" line="378"/>
         <source>Remove this quantity via the semiready list</source>
         <translation>Удалите это количество через список полуфабрикатов</translation>
     </message>
     <message>
-        <location filename="c5storeinventory.cpp" line="348"/>
+        <location filename="c5storeinventory.cpp" line="382"/>
         <source>Confirm to remove</source>
         <translation>Подтвердите удаление</translation>
     </message>
@@ -6801,9 +7622,8 @@ document</source>
         <translation>Удалите это количество через список полуфабрикатов</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="0"/>
         <source>Goods not found</source>
-        <translation>Товар не найден</translation>
+        <translation type="vanished">Товар не найден</translation>
     </message>
 </context>
 <context>
@@ -6971,131 +7791,132 @@ document</source>
         <translation>Сохранить комментарий без перевода в черновик</translation>
     </message>
     <message>
-        <location filename="c5storeoutput.cpp" line="106"/>
+        <location filename="c5storeoutput.cpp" line="132"/>
         <source>Save</source>
         <translation>Сохранить</translation>
     </message>
     <message>
-        <location filename="c5storeoutput.cpp" line="107"/>
+        <location filename="c5storeoutput.cpp" line="133"/>
         <source>Draft</source>
         <translation>Черновик</translation>
     </message>
     <message>
-        <location filename="c5storeoutput.cpp" line="108"/>
+        <location filename="c5storeoutput.cpp" line="134"/>
         <source>New
 document</source>
         <translation>Новый
 документ</translation>
     </message>
     <message>
-        <location filename="c5storeoutput.cpp" line="109"/>
+        <location filename="c5storeoutput.cpp" line="135"/>
         <source>Store output</source>
         <translation>Расход со склада</translation>
     </message>
     <message>
-        <location filename="c5storeoutput.cpp" line="111"/>
+        <location filename="c5storeoutput.cpp" line="137"/>
         <source>Remove</source>
         <translation>Удалить</translation>
     </message>
     <message>
-        <location filename="c5storeoutput.cpp" line="112"/>
+        <location filename="c5storeoutput.cpp" line="138"/>
         <source>Print</source>
         <translation>Печать</translation>
     </message>
     <message>
-        <location filename="c5storeoutput.cpp" line="114"/>
+        <location filename="c5storeoutput.cpp" line="140"/>
         <source>Export
 to Excel</source>
         <translation>Экспорт
 в Excel</translation>
     </message>
     <message>
-        <location filename="c5storeoutput.cpp" line="118"/>
+        <location filename="c5storeoutput.cpp" line="144"/>
         <source>Print
 barcode</source>
         <translation>Печать
 штрихкода</translation>
     </message>
     <message>
-        <location filename="c5storeoutput.cpp" line="122"/>
+        <location filename="c5storeoutput.cpp" line="148"/>
         <source>Duplicate as output</source>
         <translation>Дублировать как расход</translation>
     </message>
     <message>
-        <location filename="c5storeoutput.cpp" line="126"/>
+        <location filename="c5storeoutput.cpp" line="152"/>
         <source>Duplicate as input</source>
         <translation>Дублировать как приход</translation>
     </message>
     <message>
-        <location filename="c5storeoutput.cpp" line="137"/>
-        <location filename="c5storeoutput.cpp" line="595"/>
+        <location filename="c5storeoutput.cpp" line="163"/>
+        <location filename="c5storeoutput.cpp" line="606"/>
         <source>Confirm to remove document</source>
         <translation>Подтвердите удаление документа</translation>
     </message>
     <message>
-        <location filename="c5storeoutput.cpp" line="255"/>
-        <location filename="c5storeoutput.cpp" line="329"/>
+        <location filename="c5storeoutput.cpp" line="266"/>
+        <location filename="c5storeoutput.cpp" line="340"/>
         <source>Empty document</source>
         <translation>Пустой документ</translation>
     </message>
     <message>
-        <location filename="c5storeoutput.cpp" line="258"/>
+        <location filename="c5storeoutput.cpp" line="269"/>
         <source>Input store not selected</source>
         <translation>Склад прихода не выбран</translation>
     </message>
     <message>
-        <location filename="c5storeoutput.cpp" line="286"/>
+        <location filename="c5storeoutput.cpp" line="297"/>
         <source>Quantity not valid on row #</source>
         <translation>Некорректное количество в строке №</translation>
     </message>
     <message>
-        <location filename="c5storeoutput.cpp" line="320"/>
+        <location filename="c5storeoutput.cpp" line="331"/>
         <source>Input store is not defined</source>
         <translation>Склад прихода не задан</translation>
     </message>
     <message>
-        <location filename="c5storeoutput.cpp" line="335"/>
+        <location filename="c5storeoutput.cpp" line="346"/>
         <source>Row #</source>
         <translation>Строка №</translation>
     </message>
     <message>
-        <location filename="c5storeoutput.cpp" line="335"/>
+        <location filename="c5storeoutput.cpp" line="346"/>
         <source> empty qty</source>
         <translation> пустое кол-во</translation>
     </message>
     <message>
-        <location filename="c5storeoutput.cpp" line="419"/>
+        <location filename="c5storeoutput.cpp" line="430"/>
         <source>Imported from inventory deficit </source>
         <translation>Импортировано из недостачи инвентаризации </translation>
     </message>
     <message>
-        <location filename="c5storeoutput.cpp" line="540"/>
-        <location filename="c5storeoutput.cpp" line="555"/>
+        <location filename="c5storeoutput.cpp" line="551"/>
+        <location filename="c5storeoutput.cpp" line="566"/>
         <source>Saved</source>
         <translation>Сохранено</translation>
     </message>
     <message>
-        <location filename="c5storeoutput.cpp" line="609"/>
+        <location filename="c5storeoutput.cpp" line="620"/>
         <source>Deleted</source>
         <translation>Удалён</translation>
     </message>
     <message>
-        <location filename="c5storeoutput.cpp" line="689"/>
+        <location filename="c5storeoutput.cpp" line="700"/>
         <source>Cannot add goods without code</source>
         <translation>Нельзя добавить товар без кода</translation>
     </message>
     <message>
-        <location filename="c5storeoutput.cpp" line="736"/>
+        <location filename="c5storeoutput.cpp" line="747"/>
         <source>Cannot change goods without code</source>
         <translation>Нельзя изменить товар без кода</translation>
     </message>
     <message>
-        <location filename="c5storeoutput.cpp" line="800"/>
+        <location filename="c5storeoutput.cpp" line="811"/>
         <source>Remove this quantity via the semiready list</source>
         <translation>Удалите это количество через список полуфабрикатов</translation>
     </message>
     <message>
-        <location filename="c5storeoutput.cpp" line="0"/>
+        <location filename="c5storeoutput.cpp" line="95"/>
+        <location filename="c5storeoutput.cpp" line="207"/>
         <source>Goods not found</source>
         <translation>Товар не найден</translation>
     </message>
@@ -7123,36 +7944,44 @@ barcode</source>
         <translation>Отмена</translation>
     </message>
     <message>
-        <location filename="../StructModel/c5structtableview.cpp" line="74"/>
+        <location filename="../StructModel/c5structtableview.cpp" line="88"/>
         <source>Failed to reload dictionary from server.</source>
         <translation>Не удалось перезагрузить справочник с сервера.</translation>
     </message>
     <message>
-        <location filename="../StructModel/c5structtableview.cpp" line="91"/>
+        <location filename="../StructModel/c5structtableview.cpp" line="105"/>
         <source>Server error while loading the list.</source>
         <translation>Ошибка сервера при загрузке списка.</translation>
     </message>
     <message>
-        <location filename="../StructModel/c5structtableview.cpp" line="168"/>
-        <location filename="../StructModel/c5structtableview.cpp" line="293"/>
+        <location filename="../StructModel/c5structtableview.cpp" line="182"/>
+        <location filename="../StructModel/c5structtableview.cpp" line="307"/>
         <source>WebSocket is not initialized. Restart the application.</source>
         <translation>WebSocket не инициализирован. Перезапустите приложение.</translation>
     </message>
     <message>
-        <location filename="../StructModel/c5structtableview.cpp" line="172"/>
-        <location filename="../StructModel/c5structtableview.cpp" line="297"/>
+        <location filename="../StructModel/c5structtableview.cpp" line="186"/>
+        <location filename="../StructModel/c5structtableview.cpp" line="311"/>
         <source>No connection to the server. Check the network and try again.</source>
         <translation>Нет связи с сервером. Проверьте сеть и повторите.</translation>
     </message>
     <message>
-        <location filename="../StructModel/c5structtableview.cpp" line="183"/>
+        <location filename="../StructModel/c5structtableview.cpp" line="197"/>
         <source>Failed to send the search request. Check the connection to the server.</source>
         <translation>Не удалось отправить поисковый запрос. Проверьте связь с сервером.</translation>
     </message>
     <message>
-        <location filename="../StructModel/c5structtableview.cpp" line="309"/>
+        <location filename="../StructModel/c5structtableview.cpp" line="323"/>
         <source>Failed to send the reload request. Check the connection to the server.</source>
         <translation>Не удалось отправить запрос перезагрузки. Проверьте связь с сервером.</translation>
+    </message>
+</context>
+<context>
+    <name>C5TableView</name>
+    <message>
+        <location filename="../Classes/c5tableview.cpp" line="82"/>
+        <source>Copy</source>
+        <translation>Копировать</translation>
     </message>
 </context>
 <context>
@@ -8310,6 +9139,7 @@ MS Excel</translation>
 <context>
     <name>CE5Goods</name>
     <message>
+        <location filename="../Editors/ce5goods.ui" line="1021"/>
         <source>Show in store document</source>
         <translation>Показывать в складском документе</translation>
     </message>
@@ -8325,7 +9155,7 @@ MS Excel</translation>
     </message>
     <message>
         <location filename="../Editors/ce5goods.ui" line="730"/>
-        <location filename="../Editors/ce5goods.ui" line="1826"/>
+        <location filename="../Editors/ce5goods.ui" line="1860"/>
         <source>Code</source>
         <translation>Код</translation>
     </message>
@@ -8362,7 +9192,7 @@ MS Excel</translation>
         <location filename="../Editors/ce5goods.ui" line="369"/>
         <location filename="../Editors/ce5goods.ui" line="515"/>
         <location filename="../Editors/ce5goods.ui" line="666"/>
-        <location filename="../Editors/ce5goods.ui" line="1041"/>
+        <location filename="../Editors/ce5goods.ui" line="1085"/>
         <source>1</source>
         <translation>1</translation>
     </message>
@@ -8373,7 +9203,7 @@ MS Excel</translation>
     </message>
     <message>
         <location filename="../Editors/ce5goods.ui" line="777"/>
-        <location filename="../Editors/ce5goods.ui" line="1450"/>
+        <location filename="../Editors/ce5goods.ui" line="1467"/>
         <source>Unit</source>
         <translation>Ед. изм.</translation>
     </message>
@@ -8449,8 +9279,8 @@ MS Excel</translation>
     </message>
     <message>
         <location filename="../Editors/ce5goods.ui" line="350"/>
-        <location filename="../Editors/ce5goods.ui" line="994"/>
-        <location filename="../Editors/ce5goods.ui" line="1016"/>
+        <location filename="../Editors/ce5goods.ui" line="1053"/>
+        <location filename="../Editors/ce5goods.ui" line="1157"/>
         <source>0</source>
         <translation>0</translation>
     </message>
@@ -8475,12 +9305,12 @@ MS Excel</translation>
         <translation>EAN13</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1071"/>
+        <location filename="../Editors/ce5goods.ui" line="1028"/>
         <source>Description</source>
         <translation>Описание</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1099"/>
+        <location filename="../Editors/ce5goods.ui" line="1189"/>
         <source>f_description</source>
         <translation>f_description</translation>
     </message>
@@ -8495,23 +9325,23 @@ MS Excel</translation>
         <translation>empty=&quot;Group&quot;</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1169"/>
+        <location filename="../Editors/ce5goods.ui" line="1135"/>
         <source>Weight</source>
         <translation>Вес</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1125"/>
+        <location filename="../Editors/ce5goods.ui" line="997"/>
         <source>f_weight</source>
         <translation>f_weight</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1106"/>
+        <location filename="../Editors/ce5goods.ui" line="1014"/>
         <source>Account</source>
         <translation>Счёт</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="991"/>
-        <location filename="../Editors/ce5goods.ui" line="1013"/>
+        <location filename="../Editors/ce5goods.ui" line="1050"/>
+        <location filename="../Editors/ce5goods.ui" line="1154"/>
         <source>f_acc</source>
         <translation>f_acc</translation>
     </message>
@@ -8643,12 +9473,12 @@ MS Excel</translation>
         <translation>Недавние</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1135"/>
+        <location filename="../Editors/ce5goods.ui" line="1164"/>
         <source>Count service</source>
         <translation>Учитывать сервис</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="972"/>
+        <location filename="../Editors/ce5goods.ui" line="1095"/>
         <source>Count discount</source>
         <translation>Учитывать скидку</translation>
     </message>
@@ -8663,17 +9493,17 @@ MS Excel</translation>
         <translation>Сервис-печать</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="965"/>
+        <location filename="../Editors/ce5goods.ui" line="1007"/>
         <source>Hourly payment</source>
         <translation>Почасовая оплата</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1162"/>
+        <location filename="../Editors/ce5goods.ui" line="965"/>
         <source>Color</source>
         <translation>Цвет</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1035"/>
+        <location filename="../Editors/ce5goods.ui" line="1079"/>
         <source>f_color</source>
         <translation>f_color</translation>
     </message>
@@ -8698,505 +9528,505 @@ MS Excel</translation>
         <translation>EN</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1044"/>
+        <location filename="../Editors/ce5goods.ui" line="1088"/>
         <source>-1</source>
         <translation>-1</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1190"/>
+        <location filename="../Editors/ce5goods.ui" line="1207"/>
         <source>Complectation</source>
         <translation>Комплектация</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1347"/>
+        <location filename="../Editors/ce5goods.ui" line="1364"/>
         <source>Ready output</source>
         <translation>Готовый выход</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1360"/>
+        <location filename="../Editors/ce5goods.ui" line="1377"/>
         <source>f_complectout</source>
         <translation>f_complectout</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1376"/>
+        <location filename="../Editors/ce5goods.ui" line="1393"/>
         <source>f_iscomplect</source>
         <translation>f_iscomplect</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1386"/>
+        <location filename="../Editors/ce5goods.ui" line="1403"/>
         <source>unit</source>
         <translation>ед. изм.</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1430"/>
+        <location filename="../Editors/ce5goods.ui" line="1447"/>
         <source>Row id</source>
         <translation>ID строки</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1435"/>
+        <location filename="../Editors/ce5goods.ui" line="1452"/>
         <source>Goods Id</source>
         <translation>ID товара</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1440"/>
+        <location filename="../Editors/ce5goods.ui" line="1457"/>
         <source>Goods name</source>
         <translation>Название товара</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1445"/>
+        <location filename="../Editors/ce5goods.ui" line="1462"/>
         <source>Qty</source>
         <translation>Кол-во</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1778"/>
+        <location filename="../Editors/ce5goods.ui" line="1812"/>
         <source>Store override</source>
         <translation>Переопределение склада</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1702"/>
+        <location filename="../Editors/ce5goods.ui" line="1705"/>
         <source>Workshop number</source>
         <translation>Номер цеха</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1866"/>
+        <location filename="../Editors/ce5goods.ui" line="1900"/>
         <source>Attributes</source>
         <translation>Атрибуты</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1872"/>
+        <location filename="../Editors/ce5goods.ui" line="1906"/>
         <source>Dietary / Allergen Badges</source>
         <translation>Диета / аллергены</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1878"/>
+        <location filename="../Editors/ce5goods.ui" line="1912"/>
         <source>Gluten-free</source>
         <translation>Без глютена</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1895"/>
+        <location filename="../Editors/ce5goods.ui" line="1929"/>
         <source>Vegetarian</source>
         <translation>Вегетарианское</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1912"/>
+        <location filename="../Editors/ce5goods.ui" line="1946"/>
         <source>Vegan</source>
         <translation>Веганское</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1929"/>
+        <location filename="../Editors/ce5goods.ui" line="1963"/>
         <source>No GMO</source>
         <translation>Без ГМО</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1946"/>
+        <location filename="../Editors/ce5goods.ui" line="1980"/>
         <source>Lactose-free</source>
         <translation>Без лактозы</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1963"/>
+        <location filename="../Editors/ce5goods.ui" line="1997"/>
         <source>Sugar-free</source>
         <translation>Без сахара</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1980"/>
+        <location filename="../Editors/ce5goods.ui" line="2014"/>
         <source>Contains nuts</source>
         <translation>Содержит орехи</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1997"/>
+        <location filename="../Editors/ce5goods.ui" line="2031"/>
         <source>Halal / Kosher</source>
         <translation>Халяль / Кошер</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="2017"/>
+        <location filename="../Editors/ce5goods.ui" line="2051"/>
         <source>Additional attributes</source>
         <translation>Дополнительные атрибуты</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="2023"/>
-        <location filename="../Editors/ce5goods.ui" line="2048"/>
-        <location filename="../Editors/ce5goods.cpp" line="397"/>
+        <location filename="../Editors/ce5goods.ui" line="2057"/>
+        <location filename="../Editors/ce5goods.ui" line="2082"/>
+        <location filename="../Editors/ce5goods.cpp" line="404"/>
         <source>Country</source>
         <translation>Страна</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="2055"/>
-        <location filename="../Editors/ce5goods.ui" line="2080"/>
-        <location filename="../Editors/ce5goods.cpp" line="395"/>
+        <location filename="../Editors/ce5goods.ui" line="2089"/>
+        <location filename="../Editors/ce5goods.ui" line="2114"/>
+        <location filename="../Editors/ce5goods.cpp" line="402"/>
         <source>Ararix group</source>
         <translation>Группа Ararix</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="2090"/>
+        <location filename="../Editors/ce5goods.ui" line="2124"/>
         <source>Macros / Nutrition (per 100 g)</source>
         <translation>БЖУ / пищевая ценность (на 100 г)</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="2096"/>
+        <location filename="../Editors/ce5goods.ui" line="2130"/>
         <source>Calories, kcal</source>
         <translation>Калории, ккал</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="2113"/>
+        <location filename="../Editors/ce5goods.ui" line="2147"/>
         <source>Protein, g</source>
         <translation>Белки, г</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="2130"/>
+        <location filename="../Editors/ce5goods.ui" line="2164"/>
         <source>Fat, g</source>
         <translation>Жиры, г</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="2147"/>
+        <location filename="../Editors/ce5goods.ui" line="2181"/>
         <source>Carbs, g</source>
         <translation>Углеводы, г</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="2170"/>
+        <location filename="../Editors/ce5goods.ui" line="2204"/>
         <source>Dynamic attributes</source>
         <translation>Динамические атрибуты</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="2180"/>
+        <location filename="../Editors/ce5goods.ui" line="2214"/>
         <source>Attribute</source>
         <translation>Атрибут</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="2185"/>
+        <location filename="../Editors/ce5goods.ui" line="2219"/>
         <source>Value</source>
         <translation>Значение</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="2190"/>
+        <location filename="../Editors/ce5goods.ui" line="2224"/>
         <source>Measurement</source>
         <translation>Измерение</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="2206"/>
+        <location filename="../Editors/ce5goods.ui" line="2240"/>
         <source>Modificators</source>
         <translation>Модификаторы</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="2283"/>
+        <location filename="../Editors/ce5goods.ui" line="2317"/>
         <source>Modificator name</source>
         <translation>Название модификатора</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="2293"/>
+        <location filename="../Editors/ce5goods.ui" line="2327"/>
         <source>Required</source>
         <translation>Обязательно</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="2321"/>
+        <location filename="../Editors/ce5goods.ui" line="2355"/>
         <source>Relations</source>
         <translation>Связи</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="2327"/>
+        <location filename="../Editors/ce5goods.ui" line="2361"/>
         <source>Drinks</source>
         <translation>Напитки</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="2389"/>
-        <location filename="../Editors/ce5goods.ui" line="2462"/>
+        <location filename="../Editors/ce5goods.ui" line="2423"/>
+        <location filename="../Editors/ce5goods.ui" line="2496"/>
         <source>Dish name</source>
         <translation>Название блюда</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="2400"/>
+        <location filename="../Editors/ce5goods.ui" line="2434"/>
         <source>Others</source>
         <translation>Прочее</translation>
     </message>
     <message>
         <location filename="../Editors/ce5goods.ui" line="905"/>
-        <location filename="../Editors/ce5goods.ui" line="1455"/>
-        <location filename="../Editors/ce5goods.ui" line="2195"/>
-        <location filename="../Editors/ce5goods.ui" line="2288"/>
+        <location filename="../Editors/ce5goods.ui" line="1472"/>
+        <location filename="../Editors/ce5goods.ui" line="2229"/>
+        <location filename="../Editors/ce5goods.ui" line="2322"/>
         <source>Price</source>
         <translation>Цена</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1460"/>
-        <location filename="../Editors/ce5goods.ui" line="1523"/>
+        <location filename="../Editors/ce5goods.ui" line="1477"/>
+        <location filename="../Editors/ce5goods.ui" line="1540"/>
         <source>Total</source>
         <translation>Итого</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1471"/>
+        <location filename="../Editors/ce5goods.ui" line="1488"/>
         <source>Component exit</source>
         <translation>Выход компонента</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1474"/>
+        <location filename="../Editors/ce5goods.ui" line="1491"/>
         <source>f_component_exit</source>
         <translation>f_component_exit</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1494"/>
+        <location filename="../Editors/ce5goods.ui" line="1511"/>
         <source>Cooking time</source>
         <translation>Время приготовления</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1562"/>
-        <location filename="../Editors/ce5goods.ui" line="1577"/>
-        <location filename="../Editors/ce5goods.cpp" line="645"/>
-        <location filename="../Editors/ce5goods.cpp" line="1061"/>
-        <location filename="../Editors/ce5goods.cpp" line="1641"/>
-        <location filename="../Editors/ce5goods.cpp" line="1688"/>
+        <location filename="../Editors/ce5goods.ui" line="1579"/>
+        <location filename="../Editors/ce5goods.ui" line="1594"/>
+        <location filename="../Editors/ce5goods.cpp" line="652"/>
+        <location filename="../Editors/ce5goods.cpp" line="1072"/>
+        <location filename="../Editors/ce5goods.cpp" line="1659"/>
+        <location filename="../Editors/ce5goods.cpp" line="1706"/>
         <source>Image</source>
         <translation>Изображение</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1591"/>
+        <location filename="../Editors/ce5goods.ui" line="1608"/>
         <source>Options</source>
         <translation>Параметры</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1738"/>
+        <location filename="../Editors/ce5goods.ui" line="1772"/>
         <source>Same store id</source>
         <translation>Тот же ID склада</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1718"/>
+        <location filename="../Editors/ce5goods.ui" line="1752"/>
         <source>Web link</source>
         <translation>Веб-ссылка</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1835"/>
-        <location filename="../Editors/ce5goods.ui" line="1852"/>
+        <location filename="../Editors/ce5goods.ui" line="1869"/>
+        <location filename="../Editors/ce5goods.ui" line="1886"/>
         <source>Barcode</source>
         <translation>Штрихкод</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1844"/>
+        <location filename="../Editors/ce5goods.ui" line="1878"/>
         <source>Gen barcode EAN8</source>
         <translation>Сгенерировать штрихкод EAN8</translation>
     </message>
     <message>
         <location filename="../Editors/ce5goods.ui" line="925"/>
-        <location filename="../Editors/ce5goods.ui" line="1857"/>
+        <location filename="../Editors/ce5goods.ui" line="1891"/>
         <source>X</source>
         <translation>X</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1606"/>
+        <location filename="../Editors/ce5goods.ui" line="1623"/>
         <source>f_weblink</source>
         <translation>f_weblink</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1626"/>
+        <location filename="../Editors/ce5goods.ui" line="1643"/>
         <source>Queue in list</source>
         <translation>Очередь в списке</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1761"/>
+        <location filename="../Editors/ce5goods.ui" line="1795"/>
         <source>f_queue</source>
         <translation>f_queue</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1633"/>
+        <location filename="../Editors/ce5goods.ui" line="1650"/>
         <source>Salary</source>
         <translation>Зарплата</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1639"/>
+        <location filename="../Editors/ce5goods.ui" line="1656"/>
         <source>Department</source>
         <translation>Отдел</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1646"/>
+        <location filename="../Editors/ce5goods.ui" line="1663"/>
         <source>Fixed value</source>
         <translation>Фиксированное значение</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1653"/>
+        <location filename="../Editors/ce5goods.ui" line="1670"/>
         <source>Percent value</source>
         <translation>Процентное значение</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1809"/>
+        <location filename="../Editors/ce5goods.ui" line="1843"/>
         <source>ArmSoft</source>
         <translation>ArmSoft</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1816"/>
-        <location filename="../Editors/ce5goods.ui" line="2278"/>
-        <location filename="../Editors/ce5goods.ui" line="2384"/>
-        <location filename="../Editors/ce5goods.ui" line="2457"/>
+        <location filename="../Editors/ce5goods.ui" line="1850"/>
+        <location filename="../Editors/ce5goods.ui" line="2312"/>
+        <location filename="../Editors/ce5goods.ui" line="2418"/>
+        <location filename="../Editors/ce5goods.ui" line="2491"/>
         <source>ID</source>
         <translation>ID</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1821"/>
+        <location filename="../Editors/ce5goods.ui" line="1855"/>
         <source>Database</source>
         <translation>База данных</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1678"/>
+        <location filename="../Editors/ce5goods.ui" line="1695"/>
         <source>f_storeid</source>
         <translation>f_storeid</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1704"/>
+        <location filename="../Editors/ce5goods.ui" line="1738"/>
         <source>Store output goods</source>
         <translation>Товары расхода склада</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1771"/>
+        <location filename="../Editors/ce5goods.ui" line="1805"/>
         <source>Only whole number</source>
         <translation>Только целое число</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.ui" line="1728"/>
+        <location filename="../Editors/ce5goods.ui" line="1762"/>
         <source>f_wholenumber</source>
         <translation>f_wholenumber</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="418"/>
+        <location filename="../Editors/ce5goods.cpp" line="425"/>
         <source>Sale price</source>
         <translation>Цена продажи</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="419"/>
+        <location filename="../Editors/ce5goods.cpp" line="426"/>
         <source>Whosale</source>
         <translation>Опт</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="420"/>
+        <location filename="../Editors/ce5goods.cpp" line="427"/>
         <source>Retail disc</source>
         <translation>Скидка розница</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="421"/>
+        <location filename="../Editors/ce5goods.cpp" line="428"/>
         <source>Whosale disc</source>
         <translation>Скидка опт</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="559"/>
+        <location filename="../Editors/ce5goods.cpp" line="566"/>
         <source>Goods</source>
         <translation>Товары</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="570"/>
+        <location filename="../Editors/ce5goods.cpp" line="577"/>
         <source>Duplicate scancode</source>
         <translation>Дубликат штрихкода</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="590"/>
+        <location filename="../Editors/ce5goods.cpp" line="597"/>
         <source>Goods code for store output cannot be undefined</source>
         <translation>Код товара для расхода не может быть пустым</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="595"/>
+        <location filename="../Editors/ce5goods.cpp" line="602"/>
         <source>Goods type must be selected</source>
         <translation>Выберите тип товара</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="735"/>
+        <location filename="../Editors/ce5goods.cpp" line="744"/>
         <source>Background color</source>
         <translation>Цвет фона</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="795"/>
+        <location filename="../Editors/ce5goods.cpp" line="804"/>
         <source>Print card</source>
         <translation>Печать карточки</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="1498"/>
+        <location filename="../Editors/ce5goods.cpp" line="1516"/>
         <source>Template not found</source>
         <translation>Шаблон не найден</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="1505"/>
+        <location filename="../Editors/ce5goods.cpp" line="1523"/>
         <source>Printed</source>
         <translation>Напечатано</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="1508"/>
+        <location filename="../Editors/ce5goods.cpp" line="1526"/>
         <source>Goods card</source>
         <translation>Карточка товара</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="1512"/>
+        <location filename="../Editors/ce5goods.cpp" line="1530"/>
         <source>Goods group</source>
         <translation>Группа товаров</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="1514"/>
+        <location filename="../Editors/ce5goods.cpp" line="1532"/>
         <source>Internal code</source>
         <translation>Внутренний код</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="1515"/>
+        <location filename="../Editors/ce5goods.cpp" line="1533"/>
         <source>Price type</source>
         <translation>Тип цены</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="1516"/>
+        <location filename="../Editors/ce5goods.cpp" line="1534"/>
         <source>Retail price</source>
         <translation>Розничная цена</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="1517"/>
+        <location filename="../Editors/ce5goods.cpp" line="1535"/>
         <source>Wholesale price</source>
         <translation>Оптовая цена</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="1526"/>
+        <location filename="../Editors/ce5goods.cpp" line="1544"/>
         <source>Complectation cost</source>
         <translation>Себестоимость комплектации</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="1650"/>
+        <location filename="../Editors/ce5goods.cpp" line="1668"/>
         <source>Could not load image</source>
         <translation>Не удалось загрузить изображение</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="1672"/>
+        <location filename="../Editors/ce5goods.cpp" line="1690"/>
         <source>Could not encode image</source>
         <translation>Не удалось закодировать изображение</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="1682"/>
-        <location filename="../Editors/ce5goods.cpp" line="1920"/>
+        <location filename="../Editors/ce5goods.cpp" line="1700"/>
+        <location filename="../Editors/ce5goods.cpp" line="1938"/>
         <source>Remove image</source>
         <translation>Удалить изображение</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="1694"/>
+        <location filename="../Editors/ce5goods.cpp" line="1712"/>
         <source>Scancode field must be empty</source>
         <translation>Поле штрихкода должно быть пустым</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="1919"/>
+        <location filename="../Editors/ce5goods.cpp" line="1937"/>
         <source>Upload image</source>
         <translation>Загрузить изображение</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="1994"/>
+        <location filename="../Editors/ce5goods.cpp" line="2012"/>
         <source>No barcode defined.</source>
         <translation>Штрихкод не задан.</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="2079"/>
+        <location filename="../Editors/ce5goods.cpp" line="2097"/>
         <source>Clear current data</source>
         <translation>Очистить текущие данные</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="2167"/>
+        <location filename="../Editors/ce5goods.cpp" line="2185"/>
         <source>This modificator is already added</source>
         <translation>Этот модификатор уже добавлен</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="2244"/>
+        <location filename="../Editors/ce5goods.cpp" line="2262"/>
         <source>This dish is already added</source>
         <translation>Это блюдо уже добавлено</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="1758"/>
-        <location filename="../Editors/ce5goods.cpp" line="2186"/>
-        <location filename="../Editors/ce5goods.cpp" line="2267"/>
-        <location filename="../Editors/ce5goods.cpp" line="2286"/>
+        <location filename="../Editors/ce5goods.cpp" line="1776"/>
+        <location filename="../Editors/ce5goods.cpp" line="2204"/>
+        <location filename="../Editors/ce5goods.cpp" line="2285"/>
+        <location filename="../Editors/ce5goods.cpp" line="2304"/>
         <source>Confirm to remove</source>
         <translation>Подтвердите удаление</translation>
     </message>
@@ -9489,82 +10319,82 @@ MS Excel</translation>
         <translation>Форма</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5halls.ui" line="97"/>
+        <location filename="../Editors/ce5halls.ui" line="91"/>
         <source>Code</source>
         <translation>Код</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5halls.ui" line="87"/>
+        <location filename="../Editors/ce5halls.ui" line="81"/>
         <source>f_id</source>
         <translation>f_id</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5halls.ui" line="36"/>
+        <location filename="../Editors/ce5halls.ui" line="30"/>
         <source>Name</source>
         <translation>Наименование</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5halls.ui" line="26"/>
+        <location filename="../Editors/ce5halls.ui" line="20"/>
         <source>f_name</source>
         <translation>f_name</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5halls.ui" line="144"/>
+        <location filename="../Editors/ce5halls.ui" line="138"/>
         <source>f_counterhall</source>
         <translation>f_counterhall</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5halls.ui" line="154"/>
+        <location filename="../Editors/ce5halls.ui" line="148"/>
         <source>Hall of counter</source>
         <translation>Зал стойки</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5halls.ui" line="118"/>
+        <location filename="../Editors/ce5halls.ui" line="112"/>
         <source>Counter</source>
         <translation>Стойка</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5halls.ui" line="49"/>
+        <location filename="../Editors/ce5halls.ui" line="43"/>
         <source>f_counter</source>
         <translation>f_counter</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5halls.ui" line="104"/>
+        <location filename="../Editors/ce5halls.ui" line="98"/>
         <source>Order prefix</source>
         <translation>Префикс заказа</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5halls.ui" line="65"/>
+        <location filename="../Editors/ce5halls.ui" line="59"/>
         <source>f_settings</source>
         <translation>f_settings</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5halls.ui" line="111"/>
+        <location filename="../Editors/ce5halls.ui" line="105"/>
         <source>Default settings</source>
         <translation>Настройки по умолчанию</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5halls.ui" line="131"/>
+        <location filename="../Editors/ce5halls.ui" line="125"/>
         <source>f_settingsname</source>
         <translation>f_settingsname</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5halls.ui" line="167"/>
+        <location filename="../Editors/ce5halls.ui" line="161"/>
         <source>f_prefix</source>
         <translation>f_prefix</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5halls.ui" line="184"/>
+        <location filename="../Editors/ce5halls.ui" line="168"/>
         <source>Thank you for visit (precheck / receipt)</source>
         <translation>Спасибо за визит (пречек / чек)</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5halls.ui" line="198"/>
+        <location filename="../Editors/ce5halls.ui" line="187"/>
         <source>Thank you for visit!</source>
         <translation>Спасибо за визит!</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5halls.ui" line="201"/>
+        <location filename="../Editors/ce5halls.ui" line="190"/>
         <source>f_receipt_footer</source>
         <translation>f_receipt_footer</translation>
     </message>
@@ -10569,6 +11399,11 @@ MS Excel</translation>
         <location filename="../Editors/ce5partner.cpp" line="68"/>
         <source>Select state</source>
         <translation>Выберите состояние</translation>
+    </message>
+    <message>
+        <location filename="../Editors/ce5partner.cpp" line="168"/>
+        <source>Could not save partner</source>
+        <translation>Не удалось сохранить контрагента</translation>
     </message>
 </context>
 <context>
@@ -12554,258 +13389,289 @@ database</source>
 <context>
     <name>CR5Goods</name>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="37"/>
+        <location filename="../Reports/cr5goods.cpp" line="42"/>
         <source>Goods</source>
         <translation>Товары</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="129"/>
+        <location filename="../Reports/cr5goods.cpp" line="134"/>
         <source>Code</source>
         <translation>Код</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="130"/>
+        <location filename="../Reports/cr5goods.cpp" line="135"/>
         <source>Supplier</source>
         <translation>Поставщик</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="131"/>
+        <location filename="../Reports/cr5goods.cpp" line="136"/>
         <source>Group</source>
         <translation>Группа</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="133"/>
+        <location filename="../Reports/cr5goods.cpp" line="138"/>
         <source>Unit</source>
         <translation>Ед. изм.</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="134"/>
+        <location filename="../Reports/cr5goods.cpp" line="139"/>
         <source>Name</source>
         <translation>Наименование</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="135"/>
+        <location filename="../Reports/cr5goods.cpp" line="140"/>
         <source>Retail price</source>
         <translation>Розничная цена</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="136"/>
+        <location filename="../Reports/cr5goods.cpp" line="141"/>
         <source>Retail discounted</source>
         <translation>Розница со скидкой</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="137"/>
+        <location filename="../Reports/cr5goods.cpp" line="142"/>
         <source>Wholesale price</source>
         <translation>Оптовая цена</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="138"/>
+        <location filename="../Reports/cr5goods.cpp" line="143"/>
         <source>Whosale discounted</source>
         <translation>Опт со скидкой</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="139"/>
+        <location filename="../Reports/cr5goods.cpp" line="144"/>
         <source>Currency</source>
         <translation>Валюта</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="141"/>
+        <location filename="../Reports/cr5goods.cpp" line="146"/>
         <source>Image size</source>
         <translation>Размер изображения</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="143"/>
+        <location filename="../Reports/cr5goods.cpp" line="148"/>
         <source>Charge value</source>
         <translation>Наценка</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="144"/>
+        <location filename="../Reports/cr5goods.cpp" line="149"/>
         <source>Account</source>
         <translation>Счёт</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="145"/>
+        <location filename="../Reports/cr5goods.cpp" line="150"/>
         <source>Real charge value</source>
         <translation>Фактическая наценка</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="146"/>
+        <location filename="../Reports/cr5goods.cpp" line="151"/>
         <source>Scancode</source>
         <translation>Штрихкод</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="147"/>
+        <location filename="../Reports/cr5goods.cpp" line="152"/>
         <source>Description</source>
         <translation>Описание</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="148"/>
+        <location filename="../Reports/cr5goods.cpp" line="153"/>
         <source>Weight</source>
         <translation>Вес</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="149"/>
+        <location filename="../Reports/cr5goods.cpp" line="154"/>
         <source>Fiscal name</source>
         <translation>Фискальное наименование</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="169"/>
+        <location filename="../Reports/cr5goods.cpp" line="174"/>
         <source>Pricing</source>
         <translation>Ценообразование</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="172"/>
+        <location filename="../Reports/cr5goods.cpp" line="177"/>
         <source>Build web</source>
         <translation>Сборка веб</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="173"/>
+        <location filename="../Reports/cr5goods.cpp" line="178"/>
         <source>Group price</source>
         <translation>Цена группы</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="174"/>
+        <location filename="../Reports/cr5goods.cpp" line="179"/>
         <source>Scales</source>
         <translation>Весы</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="175"/>
+        <location filename="../Reports/cr5goods.cpp" line="180"/>
         <source>Remove</source>
         <translation>Удалить</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="176"/>
+        <location filename="../Reports/cr5goods.cpp" line="181"/>
         <source>Print
 barcode</source>
         <translation>Печать
 штрихкода</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="177"/>
+        <location filename="../Reports/cr5goods.cpp" line="182"/>
         <source>Label
 template</source>
         <translation>Шаблон
 этикетки</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="178"/>
+        <location filename="../Reports/cr5goods.cpp" line="183"/>
         <source>ArmSoft map</source>
         <translation>Сопоставление ArmSoft</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="179"/>
+        <location filename="../Reports/cr5goods.cpp" line="184"/>
         <source>S/R price update</source>
         <translation>Обновление цен S/R</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="188"/>
+        <location filename="../Reports/cr5goods.cpp" line="199"/>
+        <source>Assign property</source>
+        <translation>Назначить свойство</translation>
+    </message>
+    <message>
+        <location filename="../Reports/cr5goods.cpp" line="200"/>
+        <source>Undo property assignment</source>
+        <translation>Отменить назначение свойства</translation>
+    </message>
+    <message>
+        <location filename="../Reports/cr5goods.cpp" line="207"/>
+        <location filename="../Reports/cr5goods.cpp" line="625"/>
         <source>ID Column must be included in report</source>
         <translation>В отчёт должен быть включён столбец ID</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="197"/>
+        <location filename="../Reports/cr5goods.cpp" line="216"/>
         <source>Warning! This operation will applied to all goods in the current report! Continue?</source>
         <translation>Внимание! Операция будет применена ко всем товарам текущего отчёта! Продолжить?</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="209"/>
+        <location filename="../Reports/cr5goods.cpp" line="228"/>
         <source>You must select Code field in the report</source>
         <translation>В отчёте нужно выбрать поле «Код»</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="216"/>
+        <location filename="../Reports/cr5goods.cpp" line="235"/>
         <source>You must select Last Input field in the report</source>
         <translation>В отчёте нужно выбрать поле «Последний приход»</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="223"/>
+        <location filename="../Reports/cr5goods.cpp" line="242"/>
         <source>You must select Charge value field in the report</source>
         <translation>В отчёте нужно выбрать поле «Наценка»</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="374"/>
+        <location filename="../Reports/cr5goods.cpp" line="393"/>
         <source>Cannot write</source>
         <translation>Не удалось записать</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="392"/>
-        <location filename="../Reports/cr5goods.cpp" line="578"/>
+        <location filename="../Reports/cr5goods.cpp" line="411"/>
+        <location filename="../Reports/cr5goods.cpp" line="597"/>
         <source>Done</source>
         <translation>Готово</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="368"/>
-        <location filename="../Reports/cr5goods.cpp" line="402"/>
+        <location filename="../Reports/cr5goods.cpp" line="630"/>
+        <source>Nothing was selected</source>
+        <translation>Ничего не выбрано</translation>
+    </message>
+    <message>
+        <location filename="../Reports/cr5goods.cpp" line="652"/>
+        <source>Properties assigned</source>
+        <translation>Свойства назначены</translation>
+    </message>
+    <message>
+        <location filename="../Reports/cr5goods.cpp" line="674"/>
+        <source>No property assignments</source>
+        <translation>Нет назначений свойств</translation>
+    </message>
+    <message>
+        <location filename="../Reports/cr5goods.cpp" line="690"/>
+        <source>Assignment rolled back</source>
+        <translation>Назначение отменено</translation>
+    </message>
+    <message>
+        <location filename="../Reports/cr5goods.cpp" line="387"/>
+        <location filename="../Reports/cr5goods.cpp" line="421"/>
         <source>Scale path not configured</source>
         <translation>Путь к весам не настроен</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="432"/>
+        <location filename="../Reports/cr5goods.cpp" line="451"/>
         <source>Confirm to remove</source>
         <translation>Подтвердите удаление</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="443"/>
+        <location filename="../Reports/cr5goods.cpp" line="462"/>
         <source>Used in recipes</source>
         <translation>Используется в рецептах</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="450"/>
+        <location filename="../Reports/cr5goods.cpp" line="469"/>
         <source>Used in complectation</source>
         <translation>Используется в комплектации</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="457"/>
+        <location filename="../Reports/cr5goods.cpp" line="476"/>
         <source>Used in store documents</source>
         <translation>Используется в складских документах</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="464"/>
+        <location filename="../Reports/cr5goods.cpp" line="483"/>
         <source>Used in sales (shop)</source>
         <translation>Используется в продажах (магазин)</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="468"/>
+        <location filename="../Reports/cr5goods.cpp" line="487"/>
         <source>Cannot remove </source>
         <translation>Нельзя удалить </translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="493"/>
+        <location filename="../Reports/cr5goods.cpp" line="512"/>
         <source>Select currency</source>
         <translation>Выберите валюту</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="501"/>
+        <location filename="../Reports/cr5goods.cpp" line="520"/>
         <source>Name and scancode columns must be included in report</source>
         <translation>В отчёт нужно включить колонки названия и штрихкода</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="557"/>
+        <location filename="../Reports/cr5goods.cpp" line="576"/>
         <source>Failed to reload search engine</source>
         <translation>Не удалось перезагрузить поисковый движок</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="560"/>
+        <location filename="../Reports/cr5goods.cpp" line="579"/>
         <source>Build complete</source>
         <translation>Сборка завершена</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="564"/>
+        <location filename="../Reports/cr5goods.cpp" line="583"/>
         <source>No connection to the server. Check the network and try again.</source>
         <translation>Нет связи с сервером. Проверьте сеть и повторите.</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="140"/>
+        <location filename="../Reports/cr5goods.cpp" line="145"/>
         <source>Low level</source>
         <translation>Минимальный остаток</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="132"/>
+        <location filename="../Reports/cr5goods.cpp" line="137"/>
         <source>Class</source>
         <translation>Класс</translation>
     </message>
     <message>
-        <location filename="../Reports/cr5goods.cpp" line="142"/>
+        <location filename="../Reports/cr5goods.cpp" line="147"/>
         <source>Last input price</source>
         <translation>Цена последнего прихода</translation>
     </message>
@@ -16479,6 +17345,36 @@ permissions</source>
     </message>
 </context>
 <context>
+    <name>DlgApiKey</name>
+    <message>
+        <location filename="dlgapikey.ui" line="6"/>
+        <location filename="dlgapikey.ui" line="48"/>
+        <source>API key</source>
+        <translation>API-ключ</translation>
+    </message>
+    <message>
+        <location filename="dlgapikey.ui" line="20"/>
+        <source>Code</source>
+        <translation>Код</translation>
+    </message>
+    <message>
+        <location filename="dlgapikey.ui" line="34"/>
+        <source>Name</source>
+        <translation>Наименование</translation>
+    </message>
+    <message>
+        <location filename="dlgapikey.ui" line="65"/>
+        <source>Enabled</source>
+        <translation>Включён</translation>
+    </message>
+    <message>
+        <location filename="dlgapikey.ui" line="58"/>
+        <location filename="dlgapikey.cpp" line="33"/>
+        <source>Leave empty to keep the current key</source>
+        <translation>Оставьте пустым, чтобы сохранить текущий ключ</translation>
+    </message>
+</context>
+<context>
     <name>DlgAxRestaurant</name>
     <message>
         <location filename="dlgaxrestaurant.ui" line="6"/>
@@ -16624,6 +17520,79 @@ permissions</source>
     </message>
 </context>
 <context>
+    <name>DlgCashDiscrepancy</name>
+    <message>
+        <location filename="dlgcashdiscrepancy.ui" line="6"/>
+        <source>Shortage / overage</source>
+        <translation>Недостача / излишек</translation>
+    </message>
+    <message>
+        <location filename="dlgcashdiscrepancy.ui" line="20"/>
+        <source>Date</source>
+        <translation>Дата</translation>
+    </message>
+    <message>
+        <location filename="dlgcashdiscrepancy.ui" line="30"/>
+        <source>Cashbox</source>
+        <translation>Касса</translation>
+    </message>
+    <message>
+        <location filename="dlgcashdiscrepancy.ui" line="40"/>
+        <source>Event</source>
+        <translation>Событие</translation>
+    </message>
+    <message>
+        <location filename="dlgcashdiscrepancy.ui" line="50"/>
+        <source>Type</source>
+        <translation>Тип</translation>
+    </message>
+    <message>
+        <location filename="dlgcashdiscrepancy.ui" line="60"/>
+        <source>Amount</source>
+        <translation>Сумма</translation>
+    </message>
+    <message>
+        <location filename="dlgcashdiscrepancy.ui" line="74"/>
+        <source>Shift</source>
+        <translation>Смена</translation>
+    </message>
+    <message>
+        <location filename="dlgcashdiscrepancy.ui" line="84"/>
+        <source>Shift staff</source>
+        <translation>Сотрудник смены</translation>
+    </message>
+    <message>
+        <location filename="dlgcashdiscrepancy.ui" line="94"/>
+        <source>Counted by</source>
+        <translation>Пересчитал</translation>
+    </message>
+    <message>
+        <location filename="dlgcashdiscrepancy.ui" line="104"/>
+        <source>Resolved</source>
+        <translation>Решено</translation>
+    </message>
+    <message>
+        <location filename="dlgcashdiscrepancy.ui" line="118"/>
+        <source>Comment</source>
+        <translation>Комментарий</translation>
+    </message>
+    <message>
+        <location filename="dlgcashdiscrepancy.ui" line="131"/>
+        <source>How the difference was resolved</source>
+        <translation>Как была решена разница</translation>
+    </message>
+    <message>
+        <location filename="dlgcashdiscrepancy.cpp" line="52"/>
+        <source>Resolved by %1, %2</source>
+        <translation>Решил %1, %2</translation>
+    </message>
+    <message>
+        <location filename="dlgcashdiscrepancy.cpp" line="74"/>
+        <source>Comment is too long</source>
+        <translation>Комментарий слишком длинный</translation>
+    </message>
+</context>
+<context>
     <name>DlgCashOp</name>
     <message>
         <location filename="../Forms/dlgcashop.ui" line="14"/>
@@ -16700,34 +17669,124 @@ permissions</source>
         <translation>Валюта</translation>
     </message>
     <message>
-        <location filename="dlgcashbox.ui" line="69"/>
+        <location filename="dlgcashbox.ui" line="57"/>
+        <source>In Waiter</source>
+        <translation>В Waiter</translation>
+    </message>
+    <message>
+        <location filename="dlgcashbox.ui" line="64"/>
+        <source>Show and allow this payment in Waiter</source>
+        <translation>Показывать и разрешать этот способ оплаты в Waiter</translation>
+    </message>
+    <message>
+        <location filename="dlgcashbox.ui" line="74"/>
+        <source>Cash or cashless</source>
+        <translation>Нал или безнал</translation>
+    </message>
+    <message>
+        <location filename="dlgcashbox.ui" line="81"/>
+        <source>Cash, drawer and shift close</source>
+        <translation>Наличность, ящик и закрытие смены</translation>
+    </message>
+    <message>
+        <location filename="dlgcashbox.ui" line="91"/>
+        <source>Require partner</source>
+        <translation>Требовать партнёра</translation>
+    </message>
+    <message>
+        <location filename="dlgcashbox.ui" line="101"/>
+        <source>Require a partner for this transfer</source>
+        <translation>При оплате этим переводом требовать партнёра</translation>
+    </message>
+    <message>
+        <location filename="dlgcashbox.ui" line="111"/>
+        <source>Show in cashbox</source>
+        <translation>Показывать в кассе</translation>
+    </message>
+    <message>
+        <location filename="dlgcashbox.ui" line="118"/>
+        <source>Show remaining balance next to cash</source>
+        <translation>Показывать остаток рядом с наличностью</translation>
+    </message>
+    <message>
+        <location filename="dlgcashbox.ui" line="152"/>
+        <source>Payment type</source>
+        <translation>Тип оплаты</translation>
+    </message>
+    <message>
+        <location filename="dlgcashbox.ui" line="181"/>
         <source>Delete</source>
         <translation>Удалить</translation>
     </message>
     <message>
-        <location filename="dlgcashbox.cpp" line="18"/>
+        <location filename="dlgcashbox.cpp" line="20"/>
         <source>Edit cashbox</source>
         <translation>Редактирование кассы</translation>
     </message>
     <message>
-        <location filename="dlgcashbox.cpp" line="18"/>
+        <location filename="dlgcashbox.cpp" line="20"/>
         <source>New cashbox</source>
         <translation>Новая касса</translation>
     </message>
     <message>
-        <location filename="dlgcashbox.cpp" line="56"/>
+        <location filename="dlgcashbox.cpp" line="111"/>
         <source>Name is required</source>
         <translation>Укажите наименование</translation>
     </message>
     <message>
-        <location filename="dlgcashbox.cpp" line="62"/>
+        <location filename="dlgcashbox.cpp" line="117"/>
         <source>Currency is required</source>
         <translation>Укажите валюту</translation>
     </message>
     <message>
-        <location filename="dlgcashbox.cpp" line="89"/>
+        <location filename="dlgcashbox.cpp" line="149"/>
         <source>Delete selected cashbox?</source>
         <translation>Удалить выбранную кассу?</translation>
+    </message>
+    <message>
+        <location filename="dlgcashbox.ui" line="142"/>
+        <source>Fiscal tender</source>
+        <translation>В фискальный аппарат</translation>
+    </message>
+    <message>
+        <location filename="dlgcashbox.cpp" line="25"/>
+        <source>Cash</source>
+        <translation>Наличные</translation>
+    </message>
+    <message>
+        <location filename="dlgcashbox.cpp" line="26"/>
+        <source>Card</source>
+        <translation>Карта</translation>
+    </message>
+    <message>
+        <location filename="dlgcashbox.cpp" line="27"/>
+        <source>Idram</source>
+        <translation>Idram</translation>
+    </message>
+    <message>
+        <location filename="dlgcashbox.cpp" line="28"/>
+        <source>Prepaid</source>
+        <translation>Предоплата</translation>
+    </message>
+    <message>
+        <location filename="dlgcashbox.cpp" line="29"/>
+        <source>Telcell</source>
+        <translation>Telcell</translation>
+    </message>
+    <message>
+        <location filename="dlgcashbox.cpp" line="30"/>
+        <source>Do not send to fiscal</source>
+        <translation>Не отправлять в фискальный</translation>
+    </message>
+    <message>
+        <location filename="dlgcashbox.ui" line="125"/>
+        <source>Order in Waiter</source>
+        <translation>Очередь в Waiter</translation>
+    </message>
+    <message>
+        <location filename="dlgcashbox.ui" line="132"/>
+        <source>Smaller number is earlier. 0 stays after numbered cashboxes.</source>
+        <translation>Меньшее число стоит раньше. 0 — после пронумерованных касс.</translation>
     </message>
 </context>
 <context>
@@ -16933,18 +17992,23 @@ permissions</source>
 <context>
     <name>DlgDebtsRedeem</name>
     <message>
+        <location filename="dlgdebtsredeem.ui" line="161"/>
         <source>Payment</source>
         <translation>Оплата</translation>
     </message>
     <message>
+        <location filename="dlgdebtsredeem.ui" line="211"/>
         <source>Payment settings</source>
         <translation>Настройки оплаты</translation>
     </message>
     <message>
+        <location filename="dlgdebtsredeem.cpp" line="199"/>
+        <location filename="dlgdebtsredeem.cpp" line="247"/>
         <source>Not from cashbox</source>
         <translation>Не из кассы</translation>
     </message>
     <message>
+        <location filename="dlgdebtsredeem.cpp" line="248"/>
         <source>Enable payment methods available when paying a debt</source>
         <translation>Включите способы оплаты, доступные при погашении долга</translation>
     </message>
@@ -16955,7 +18019,7 @@ permissions</source>
     </message>
     <message>
         <location filename="dlgdebtsredeem.ui" line="50"/>
-        <location filename="dlgdebtsredeem.cpp" line="57"/>
+        <location filename="dlgdebtsredeem.cpp" line="34"/>
         <source>Partner</source>
         <translation>Контрагент</translation>
     </message>
@@ -16970,28 +18034,25 @@ permissions</source>
         <translation>Сумма</translation>
     </message>
     <message>
-        <location filename="dlgdebtsredeem.ui" line="155"/>
-        <location filename="dlgdebtsredeem.cpp" line="62"/>
         <source>Cashbox</source>
-        <translation>Касса</translation>
+        <translation type="vanished">Касса</translation>
     </message>
     <message>
-        <location filename="dlgdebtsredeem.ui" line="180"/>
         <source>Payment type</source>
-        <translation>Тип оплаты</translation>
+        <translation type="vanished">Тип оплаты</translation>
     </message>
     <message>
-        <location filename="dlgdebtsredeem.ui" line="218"/>
+        <location filename="dlgdebtsredeem.ui" line="246"/>
         <source>Comment</source>
         <translation>Комментарий</translation>
     </message>
     <message>
-        <location filename="dlgdebtsredeem.cpp" line="53"/>
+        <location filename="dlgdebtsredeem.cpp" line="30"/>
         <source>Supplier debt (we owe)</source>
         <translation>Долг поставщику (мы должны)</translation>
     </message>
     <message>
-        <location filename="dlgdebtsredeem.cpp" line="54"/>
+        <location filename="dlgdebtsredeem.cpp" line="31"/>
         <source>Customer debt (they owe us)</source>
         <translation>Долг клиента (нам должны)</translation>
     </message>
@@ -17006,53 +18067,52 @@ permissions</source>
         <translation type="vanished">ID валюты</translation>
     </message>
     <message>
-        <location filename="dlgdebtsredeem.cpp" line="243"/>
+        <location filename="dlgdebtsredeem.cpp" line="305"/>
         <source>Select partner</source>
         <translation>Выберите контрагента</translation>
     </message>
     <message>
-        <location filename="dlgdebtsredeem.cpp" line="251"/>
+        <location filename="dlgdebtsredeem.cpp" line="313"/>
         <source>Payment type not specified</source>
         <translation>Тип оплаты не указан</translation>
     </message>
     <message>
-        <location filename="dlgdebtsredeem.cpp" line="94"/>
+        <location filename="dlgdebtsredeem.cpp" line="58"/>
         <source>Edit debt payment</source>
         <translation>Редактирование оплаты долга</translation>
     </message>
     <message>
-        <location filename="dlgdebtsredeem.cpp" line="247"/>
+        <location filename="dlgdebtsredeem.cpp" line="309"/>
         <source>Amount must be greater than zero</source>
         <translation>Сумма должна быть больше нуля</translation>
     </message>
     <message>
-        <location filename="dlgdebtsredeem.cpp" line="255"/>
         <source>Cashbox not selected</source>
-        <translation>Касса не выбрана</translation>
+        <translation type="vanished">Касса не выбрана</translation>
     </message>
     <message>
-        <location filename="dlgdebtsredeem.cpp" line="263"/>
+        <location filename="dlgdebtsredeem.cpp" line="321"/>
         <source>Delete this debt payment?</source>
         <translation>Удалить эту оплату долга?</translation>
     </message>
     <message>
-        <location filename="dlgdebtsredeem.ui" line="242"/>
+        <location filename="dlgdebtsredeem.ui" line="270"/>
         <source>Delete</source>
         <translation>Удалить</translation>
     </message>
     <message>
         <location filename="dlgdebtsredeem.ui" line="57"/>
-        <location filename="dlgdebtsredeem.cpp" line="194"/>
+        <location filename="dlgdebtsredeem.cpp" line="256"/>
         <source>Current debt: —</source>
         <translation>Текущий долг: —</translation>
     </message>
     <message>
-        <location filename="dlgdebtsredeem.cpp" line="201"/>
+        <location filename="dlgdebtsredeem.cpp" line="263"/>
         <source>We owe: %1</source>
         <translation>Мы должны: %1</translation>
     </message>
     <message>
-        <location filename="dlgdebtsredeem.cpp" line="203"/>
+        <location filename="dlgdebtsredeem.cpp" line="265"/>
         <source>They owe us: %1</source>
         <translation>Нам должны: %1</translation>
     </message>
@@ -17278,22 +18338,22 @@ permissions</source>
         <translation>Пароль</translation>
     </message>
     <message>
-        <location filename="dlgfiscalmachine.ui" line="79"/>
+        <location filename="dlgfiscalmachine.ui" line="76"/>
         <source>Operator PIN</source>
         <translation>PIN оператора</translation>
     </message>
     <message>
-        <location filename="dlgfiscalmachine.ui" line="93"/>
+        <location filename="dlgfiscalmachine.ui" line="90"/>
         <source>Operator password</source>
         <translation>Пароль оператора</translation>
     </message>
     <message>
-        <location filename="dlgfiscalmachine.ui" line="110"/>
+        <location filename="dlgfiscalmachine.ui" line="104"/>
         <source>Պարզ ՀԴՄ</source>
         <translation>Простой ФА</translation>
     </message>
     <message>
-        <location filename="dlgfiscalmachine.ui" line="120"/>
+        <location filename="dlgfiscalmachine.ui" line="114"/>
         <source>Բաժին (dep)</source>
         <translation>Отдел (dep)</translation>
     </message>
@@ -17302,17 +18362,17 @@ permissions</source>
         <translation type="vanished">Отдел по умолчанию</translation>
     </message>
     <message>
-        <location filename="dlgfiscalmachine.ui" line="140"/>
+        <location filename="dlgfiscalmachine.ui" line="134"/>
         <source>External POS</source>
         <translation>Внешний POS</translation>
     </message>
     <message>
-        <location filename="dlgfiscalmachine.ui" line="150"/>
+        <location filename="dlgfiscalmachine.ui" line="144"/>
         <source>Idram external POS</source>
         <translation>Внешний POS для Idram</translation>
     </message>
     <message>
-        <location filename="dlgfiscalmachine.ui" line="172"/>
+        <location filename="dlgfiscalmachine.ui" line="180"/>
         <source>Delete</source>
         <translation>Удалить</translation>
     </message>
@@ -17327,17 +18387,17 @@ permissions</source>
         <translation>Новый фискальный аппарат</translation>
     </message>
     <message>
-        <location filename="dlgfiscalmachine.cpp" line="76"/>
+        <location filename="dlgfiscalmachine.cpp" line="77"/>
         <source>Name is required</source>
         <translation>Укажите наименование</translation>
     </message>
     <message>
-        <location filename="dlgfiscalmachine.cpp" line="81"/>
+        <location filename="dlgfiscalmachine.cpp" line="82"/>
         <source>Բաժին (dep) must be greater than zero</source>
         <translation>Отдел (dep) должен быть больше нуля</translation>
     </message>
     <message>
-        <location filename="dlgfiscalmachine.cpp" line="116"/>
+        <location filename="dlgfiscalmachine.cpp" line="118"/>
         <source>Delete selected fiscal machine?</source>
         <translation>Удалить выбранный фискальный аппарат?</translation>
     </message>
@@ -17350,6 +18410,216 @@ permissions</source>
         <location filename="dlgfiscalmachine.ui" line="161"/>
         <source>When checked, cash payment always prints a fiscal receipt and the waiter cannot turn it off.</source>
         <translation>Если отмечено, при оплате наличными фискальный чек печатается всегда, и официант не может это отключить.</translation>
+    </message>
+</context>
+<context>
+    <name>DlgGoodsAssignProp</name>
+    <message>
+        <location filename="../Reports/dlggoodsassignprop.ui" line="14"/>
+        <source>Assign property</source>
+        <translation>Назначить свойство</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsassignprop.ui" line="20"/>
+        <location filename="../Reports/dlggoodsassignprop.cpp" line="11"/>
+        <source>Selected goods: %1</source>
+        <translation>Выбрано товаров: %1</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsassignprop.ui" line="27"/>
+        <source>Group</source>
+        <translation>Группа</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsassignprop.ui" line="51"/>
+        <source>Unit</source>
+        <translation>Ед. изм.</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsassignprop.ui" line="75"/>
+        <source>Partner</source>
+        <translation>Контрагент</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsassignprop.ui" line="99"/>
+        <source>Retail price</source>
+        <translation>Розничная цена</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsassignprop.ui" line="109"/>
+        <source>Wholesale price</source>
+        <translation>Оптовая цена</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsassignprop.ui" line="119"/>
+        <source>Retail discounted</source>
+        <translation>Розница со скидкой</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsassignprop.ui" line="129"/>
+        <source>Wholesale discounted</source>
+        <translation>Опт со скидкой</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsassignprop.cpp" line="77"/>
+        <source>Select group</source>
+        <translation>Выберите группу</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsassignprop.cpp" line="81"/>
+        <source>Select unit</source>
+        <translation>Выберите единицу измерения</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsassignprop.cpp" line="85"/>
+        <source>Select partner</source>
+        <translation>Выберите контрагента</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsassignprop.cpp" line="89"/>
+        <source>Select at least one property</source>
+        <translation>Выберите хотя бы одно свойство</translation>
+    </message>
+</context>
+<context>
+    <name>DlgGoodsComment</name>
+    <message>
+        <location filename="dlggoodscomment.ui" line="6"/>
+        <source>Goods comment</source>
+        <translation>Комментарий к товару</translation>
+    </message>
+    <message>
+        <location filename="dlggoodscomment.ui" line="14"/>
+        <source>Name</source>
+        <translation>Наименование</translation>
+    </message>
+    <message>
+        <location filename="dlggoodscomment.ui" line="40"/>
+        <source>Delete</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <location filename="dlggoodscomment.cpp" line="15"/>
+        <source>Edit goods comment</source>
+        <translation>Редактировать комментарий к товару</translation>
+    </message>
+    <message>
+        <location filename="dlggoodscomment.cpp" line="15"/>
+        <source>New goods comment</source>
+        <translation>Новый комментарий к товару</translation>
+    </message>
+    <message>
+        <location filename="dlggoodscomment.cpp" line="53"/>
+        <source>Name is required</source>
+        <translation>Укажите наименование</translation>
+    </message>
+    <message>
+        <location filename="dlggoodscomment.cpp" line="78"/>
+        <source>Delete selected goods comment?</source>
+        <translation>Удалить выбранный комментарий к товару?</translation>
+    </message>
+</context>
+<context>
+    <name>DlgGoodsPropLog</name>
+    <message>
+        <location filename="../Reports/dlggoodsproplog.ui" line="14"/>
+        <source>Undo property assignment</source>
+        <translation>Отменить назначение свойства</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsproplog.ui" line="41"/>
+        <source>Roll back</source>
+        <translation>Откатить</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsproplog.ui" line="61"/>
+        <source>Close</source>
+        <translation>Закрыть</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsproplog.cpp" line="15"/>
+        <source>Date</source>
+        <translation>Дата</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsproplog.cpp" line="16"/>
+        <source>User</source>
+        <translation>Пользователь</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsproplog.cpp" line="17"/>
+        <source>Goods</source>
+        <translation>Товары</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsproplog.cpp" line="18"/>
+        <source>Properties</source>
+        <translation>Свойства</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsproplog.cpp" line="19"/>
+        <source>Status</source>
+        <translation>Статус</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsproplog.cpp" line="48"/>
+        <source>Rolled back</source>
+        <translation>Отменено</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsproplog.cpp" line="48"/>
+        <source>Active</source>
+        <translation>Активен</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsproplog.cpp" line="74"/>
+        <source>Select an assignment</source>
+        <translation>Выберите назначение</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsproplog.cpp" line="78"/>
+        <source>This assignment is already rolled back</source>
+        <translation>Это назначение уже отменено</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsproplog.cpp" line="81"/>
+        <source>Roll back this assignment?</source>
+        <translation>Откатить это назначение?</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsproplog.cpp" line="91"/>
+        <source>Group</source>
+        <translation>Группа</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsproplog.cpp" line="94"/>
+        <source>Unit</source>
+        <translation>Ед. изм.</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsproplog.cpp" line="97"/>
+        <source>Partner</source>
+        <translation>Контрагент</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsproplog.cpp" line="100"/>
+        <source>Retail price</source>
+        <translation>Розничная цена</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsproplog.cpp" line="103"/>
+        <source>Wholesale price</source>
+        <translation>Оптовая цена</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsproplog.cpp" line="106"/>
+        <source>Retail discounted</source>
+        <translation>Розница со скидкой</translation>
+    </message>
+    <message>
+        <location filename="../Reports/dlggoodsproplog.cpp" line="109"/>
+        <source>Wholesale discounted</source>
+        <translation>Опт со скидкой</translation>
     </message>
 </context>
 <context>
@@ -17863,6 +19133,70 @@ permissions</source>
     </message>
 </context>
 <context>
+    <name>DlgPaymentType</name>
+    <message>
+        <location filename="dlgpaymenttype.ui" line="6"/>
+        <location filename="dlgpaymenttype.ui" line="34"/>
+        <source>Payment type</source>
+        <translation>Тип оплаты</translation>
+    </message>
+    <message>
+        <location filename="dlgpaymenttype.ui" line="20"/>
+        <source>Code</source>
+        <translation>Код</translation>
+    </message>
+    <message>
+        <location filename="dlgpaymenttype.ui" line="48"/>
+        <source>Display name</source>
+        <translation>Отображаемое название</translation>
+    </message>
+    <message>
+        <location filename="dlgpaymenttype.ui" line="58"/>
+        <source>Leave empty to use the default name</source>
+        <translation>Оставьте пустым, чтобы использовать название по умолчанию</translation>
+    </message>
+    <message>
+        <location filename="dlgpaymenttype.ui" line="65"/>
+        <source>In Waiter</source>
+        <translation>В Waiter</translation>
+    </message>
+    <message>
+        <location filename="dlgpaymenttype.ui" line="72"/>
+        <source>Show and allow this payment in Waiter</source>
+        <translation>Показывать и разрешать этот способ оплаты в Waiter</translation>
+    </message>
+    <message>
+        <location filename="dlgpaymenttype.ui" line="82"/>
+        <source>Cash or cashless</source>
+        <translation>Нал или безнал</translation>
+    </message>
+    <message>
+        <location filename="dlgpaymenttype.ui" line="89"/>
+        <source>Cash, drawer and shift close</source>
+        <translation>Наличность, ящик и закрытие смены</translation>
+    </message>
+    <message>
+        <location filename="dlgpaymenttype.ui" line="96"/>
+        <source>Require partner</source>
+        <translation>Требовать партнёра</translation>
+    </message>
+    <message>
+        <location filename="dlgpaymenttype.ui" line="103"/>
+        <source>Require a partner for this transfer</source>
+        <translation>При оплате этим переводом требовать партнёра</translation>
+    </message>
+    <message>
+        <location filename="dlgpaymenttype.ui" line="113"/>
+        <source>Show in cashbox</source>
+        <translation>Показывать в кассе</translation>
+    </message>
+    <message>
+        <location filename="dlgpaymenttype.ui" line="120"/>
+        <source>Show remaining balance next to cash</source>
+        <translation>Показывать остаток рядом с наличностью</translation>
+    </message>
+</context>
+<context>
     <name>DlgPin</name>
     <message>
         <location filename="../Forms/dlgpin.ui" line="20"/>
@@ -17931,6 +19265,59 @@ permissions</source>
     </message>
 </context>
 <context>
+    <name>DlgPrintAlias</name>
+    <message>
+        <location filename="dlgprintalias.ui" line="6"/>
+        <source>Print alias</source>
+        <translation>Алиас печати</translation>
+    </message>
+    <message>
+        <location filename="dlgprintalias.ui" line="20"/>
+        <source>Alias</source>
+        <translation>Алиас</translation>
+    </message>
+    <message>
+        <location filename="dlgprintalias.ui" line="30"/>
+        <source>Logical station (separate check)</source>
+        <translation>Логическая станция (отдельный чек)</translation>
+    </message>
+    <message>
+        <location filename="dlgprintalias.ui" line="37"/>
+        <source>Printer</source>
+        <translation>Принтер</translation>
+    </message>
+    <message>
+        <location filename="dlgprintalias.ui" line="66"/>
+        <source>Delete</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <location filename="dlgprintalias.cpp" line="17"/>
+        <source>Edit print alias</source>
+        <translation>Редактирование алиаса печати</translation>
+    </message>
+    <message>
+        <location filename="dlgprintalias.cpp" line="17"/>
+        <source>New print alias</source>
+        <translation>Новый алиас печати</translation>
+    </message>
+    <message>
+        <location filename="dlgprintalias.cpp" line="82"/>
+        <source>Alias is required</source>
+        <translation>Укажите алиас</translation>
+    </message>
+    <message>
+        <location filename="dlgprintalias.cpp" line="86"/>
+        <source>Printer is required</source>
+        <translation>Укажите принтер</translation>
+    </message>
+    <message>
+        <location filename="dlgprintalias.cpp" line="113"/>
+        <source>Delete selected print alias?</source>
+        <translation>Удалить выбранный алиас печати?</translation>
+    </message>
+</context>
+<context>
     <name>DlgPrintBarcodeLabels</name>
     <message>
         <location filename="../Forms/dlgprintbarcodelabels.ui" line="14"/>
@@ -17978,6 +19365,49 @@ permissions</source>
         <location filename="../Forms/dlgprintbarcodelabels.cpp" line="94"/>
         <source>Print error</source>
         <translation>Ошибка печати</translation>
+    </message>
+</context>
+<context>
+    <name>DlgPrinter</name>
+    <message>
+        <location filename="dlgprinter.ui" line="6"/>
+        <source>Printer</source>
+        <translation>Принтер</translation>
+    </message>
+    <message>
+        <location filename="dlgprinter.ui" line="20"/>
+        <source>Name</source>
+        <translation>Наименование</translation>
+    </message>
+    <message>
+        <location filename="dlgprinter.ui" line="30"/>
+        <source>Windows printer / station name</source>
+        <translation>Имя Windows-принтера / станции</translation>
+    </message>
+    <message>
+        <location filename="dlgprinter.ui" line="49"/>
+        <source>Delete</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <location filename="dlgprinter.cpp" line="16"/>
+        <source>Edit printer</source>
+        <translation>Редактирование принтера</translation>
+    </message>
+    <message>
+        <location filename="dlgprinter.cpp" line="16"/>
+        <source>New printer</source>
+        <translation>Новый принтер</translation>
+    </message>
+    <message>
+        <location filename="dlgprinter.cpp" line="52"/>
+        <source>Name is required</source>
+        <translation>Укажите наименование</translation>
+    </message>
+    <message>
+        <location filename="dlgprinter.cpp" line="78"/>
+        <source>Delete selected printer?</source>
+        <translation>Удалить выбранный принтер?</translation>
     </message>
 </context>
 <context>
@@ -18427,6 +19857,81 @@ permissions</source>
     </message>
 </context>
 <context>
+    <name>DlgSoldItemOrders</name>
+    <message>
+        <location filename="dlgsolditemorders.ui" line="6"/>
+        <location filename="dlgsolditemorders.cpp" line="47"/>
+        <source>Orders</source>
+        <translation>Заказы</translation>
+    </message>
+    <message>
+        <location filename="dlgsolditemorders.ui" line="18"/>
+        <source>Header</source>
+        <translation>Заголовок</translation>
+    </message>
+    <message>
+        <location filename="dlgsolditemorders.ui" line="47"/>
+        <source>Id</source>
+        <translation>Код</translation>
+    </message>
+    <message>
+        <location filename="dlgsolditemorders.ui" line="52"/>
+        <location filename="dlgsolditemorders.cpp" line="149"/>
+        <source>Order</source>
+        <translation>Заказ</translation>
+    </message>
+    <message>
+        <location filename="dlgsolditemorders.ui" line="57"/>
+        <source>Date</source>
+        <translation>Дата</translation>
+    </message>
+    <message>
+        <location filename="dlgsolditemorders.ui" line="62"/>
+        <source>Hall</source>
+        <translation>Зал</translation>
+    </message>
+    <message>
+        <location filename="dlgsolditemorders.ui" line="67"/>
+        <source>Table</source>
+        <translation>Стол</translation>
+    </message>
+    <message>
+        <location filename="dlgsolditemorders.ui" line="72"/>
+        <source>Qty</source>
+        <translation>Кол-во</translation>
+    </message>
+    <message>
+        <location filename="dlgsolditemorders.ui" line="77"/>
+        <source>Item total</source>
+        <translation>Сумма позиции</translation>
+    </message>
+    <message>
+        <location filename="dlgsolditemorders.ui" line="82"/>
+        <source>Order total</source>
+        <translation>Сумма заказа</translation>
+    </message>
+    <message>
+        <location filename="dlgsolditemorders.cpp" line="99"/>
+        <source>%1 — %2 … %3</source>
+        <translation>%1 — %2 … %3</translation>
+    </message>
+    <message>
+        <location filename="dlgsolditemorders.cpp" line="115"/>
+        <source>No orders found for %1 in %2 … %3</source>
+        <translation>Нет заказов для %1 за %2 … %3</translation>
+    </message>
+    <message>
+        <location filename="dlgsolditemorders.cpp" line="73"/>
+        <source>Loading...</source>
+        <translation>Загрузка…</translation>
+    </message>
+    <message>
+        <location filename="dlgsolditemorders.cpp" line="145"/>
+        <source>Order not found</source>
+        <translation>Заказ не найден</translation>
+    </message>
+</context>
+<context>
     <name>DlgSplashScreen</name>
     <message>
         <location filename="../Forms/dlgsplashscreen.ui" line="14"/>
@@ -18467,10 +19972,12 @@ permissions</source>
 <context>
     <name>DlgStoreInputPayment</name>
     <message>
+        <location filename="dlgstoreinputpayment.ui" line="64"/>
         <source>Bank 2</source>
         <translation>Перевод 2</translation>
     </message>
     <message>
+        <location filename="dlgstoreinputpayment.ui" line="71"/>
         <source>Bank 3</source>
         <translation>Перевод 3</translation>
     </message>
@@ -18492,16 +19999,20 @@ permissions</source>
     </message>
     <message>
         <location filename="dlgstoreinputpayment.ui" line="40"/>
-        <source>Cash cashboxes</source>
-        <translation>Кассы (наличные)</translation>
+        <source>Cash</source>
+        <translation>Касса</translation>
     </message>
     <message>
-        <location filename="dlgstoreinputpayment.ui" line="65"/>
+        <source>Cash cashboxes</source>
+        <translation type="vanished">Кассы (наличные)</translation>
+    </message>
+    <message>
+        <location filename="dlgstoreinputpayment.ui" line="50"/>
         <source>Card</source>
         <translation>Карта</translation>
     </message>
     <message>
-        <location filename="dlgstoreinputpayment.ui" line="92"/>
+        <location filename="dlgstoreinputpayment.ui" line="57"/>
         <source>Bank</source>
         <translation>Банк</translation>
     </message>
@@ -18522,10 +20033,8 @@ permissions</source>
         <translation type="vanished">Вариант</translation>
     </message>
     <message>
-        <location filename="dlgstoreinputpayment.ui" line="81"/>
-        <location filename="dlgstoreinputpayment.ui" line="108"/>
         <source>Cashbox</source>
-        <translation>Касса</translation>
+        <translation type="vanished">Касса</translation>
     </message>
     <message>
         <source>Payment type</source>
@@ -18540,15 +20049,18 @@ permissions</source>
         <translation type="vanished">Армянский драм</translation>
     </message>
     <message>
-        <location filename="dlgstoreinputpayment.cpp" line="270"/>
+        <location filename="dlgstoreinputpayment.cpp" line="291"/>
+        <source>No cashbox for this payment method</source>
+        <translation>Для этого способа оплаты нет кассы</translation>
+    </message>
+    <message>
+        <location filename="dlgstoreinputpayment.cpp" line="296"/>
         <source>Enable at least one payment method</source>
         <translation>Включите хотя бы один способ оплаты</translation>
     </message>
     <message>
-        <location filename="dlgstoreinputpayment.cpp" line="274"/>
-        <location filename="dlgstoreinputpayment.cpp" line="278"/>
         <source>Cashbox not selected</source>
-        <translation>Касса не выбрана</translation>
+        <translation type="vanished">Касса не выбрана</translation>
     </message>
     <message>
         <source>Payment type not specified</source>
@@ -19122,6 +20634,14 @@ Lines: %6</source>
     </message>
 </context>
 <context>
+    <name>Hall</name>
+    <message>
+        <location filename="../Classes/c5codenameselectorfunctions.h" line="31"/>
+        <source>No halls</source>
+        <translation>Нет залов</translation>
+    </message>
+</context>
+<context>
     <name>HttpQueryDialog</name>
     <message>
         <location filename="../Forms/httpquerydialog.ui" line="26"/>
@@ -19151,12 +20671,12 @@ Lines: %6</source>
 <context>
     <name>NDataProvider</name>
     <message>
-        <location filename="../NTable/ndataprovider.cpp" line="136"/>
+        <location filename="../NTable/ndataprovider.cpp" line="146"/>
         <source>Authorization error</source>
         <translation>Ошибка авторизации</translation>
     </message>
     <message>
-        <location filename="../NTable/ndataprovider.cpp" line="151"/>
+        <location filename="../NTable/ndataprovider.cpp" line="161"/>
         <source>Application update required</source>
         <translation>Требуется обновление приложения</translation>
     </message>
@@ -19220,19 +20740,20 @@ Lines: %6</source>
 <context>
     <name>NInterface</name>
     <message>
-        <location filename="../NTable/ninterface.cpp" line="150"/>
-        <location filename="../NTable/ninterface.cpp" line="204"/>
+        <location filename="../NTable/ninterface.cpp" line="258"/>
+        <location filename="../NTable/ninterface.cpp" line="312"/>
         <source>Application update required</source>
         <translation>Требуется обновление приложения</translation>
     </message>
     <message>
-        <location filename="../NTable/ninterface.cpp" line="383"/>
-        <location filename="../NTable/ninterface.cpp" line="419"/>
+        <location filename="../NTable/ninterface.cpp" line="491"/>
+        <location filename="../NTable/ninterface.cpp" line="510"/>
+        <location filename="../NTable/ninterface.cpp" line="546"/>
         <source>Query</source>
         <translation>Запрос</translation>
     </message>
     <message>
-        <location filename="../NTable/ninterface.cpp" line="457"/>
+        <location filename="../NTable/ninterface.cpp" line="586"/>
         <source>Unauthorized</source>
         <translation>Нет авторизации</translation>
     </message>
@@ -19281,6 +20802,7 @@ Lines: %6</source>
 <context>
     <name>NTableWidget</name>
     <message>
+        <location filename="../NTable/ntablewidget.cpp" line="48"/>
         <source>Copy</source>
         <translation>Копировать</translation>
     </message>
@@ -19295,27 +20817,27 @@ Lines: %6</source>
         <translation>Новая строка</translation>
     </message>
     <message>
-        <location filename="../NTable/ntablewidget.cpp" line="131"/>
+        <location filename="../NTable/ntablewidget.cpp" line="150"/>
         <source>Query</source>
         <translation>Запрос</translation>
     </message>
     <message>
-        <location filename="../NTable/ntablewidget.cpp" line="226"/>
+        <location filename="../NTable/ntablewidget.cpp" line="245"/>
         <source>Empty report!</source>
         <translation>Пустой отчёт!</translation>
     </message>
     <message>
-        <location filename="../NTable/ntablewidget.cpp" line="393"/>
+        <location filename="../NTable/ntablewidget.cpp" line="412"/>
         <source>Set filter</source>
         <translation>Установить фильтр</translation>
     </message>
     <message>
-        <location filename="../NTable/ntablewidget.cpp" line="395"/>
+        <location filename="../NTable/ntablewidget.cpp" line="414"/>
         <source>Remove filter</source>
         <translation>Снять фильтр</translation>
     </message>
     <message>
-        <location filename="../NTable/ntablewidget.cpp" line="397"/>
+        <location filename="../NTable/ntablewidget.cpp" line="416"/>
         <source>Autofit columns widths</source>
         <translation>Автоширина столбцов</translation>
     </message>
@@ -19417,55 +20939,57 @@ Lines: %6</source>
 <context>
     <name>PaymentType</name>
     <message>
+        <location filename="../dictionaries/dict_payment_type.cpp" line="33"/>
         <source>Bank 2</source>
         <translation>Перевод 2</translation>
     </message>
     <message>
+        <location filename="../dictionaries/dict_payment_type.cpp" line="34"/>
         <source>Bank 3</source>
         <translation>Перевод 3</translation>
     </message>
     <message>
-        <location filename="../dictionaries/dict_payment_type.cpp" line="23"/>
+        <location filename="../dictionaries/dict_payment_type.cpp" line="24"/>
         <source>Cash</source>
         <translation>Касса</translation>
     </message>
     <message>
-        <location filename="../dictionaries/dict_payment_type.cpp" line="24"/>
+        <location filename="../dictionaries/dict_payment_type.cpp" line="25"/>
         <source>Card</source>
         <translation>Карта</translation>
     </message>
     <message>
-        <location filename="../dictionaries/dict_payment_type.cpp" line="25"/>
+        <location filename="../dictionaries/dict_payment_type.cpp" line="26"/>
         <source>Bank</source>
         <translation>Банк</translation>
     </message>
     <message>
-        <location filename="../dictionaries/dict_payment_type.cpp" line="26"/>
+        <location filename="../dictionaries/dict_payment_type.cpp" line="27"/>
         <source>Idram</source>
         <translation>Idram</translation>
     </message>
     <message>
-        <location filename="../dictionaries/dict_payment_type.cpp" line="27"/>
+        <location filename="../dictionaries/dict_payment_type.cpp" line="28"/>
         <source>Complimentary</source>
         <translation>Комплиментарный</translation>
     </message>
     <message>
-        <location filename="../dictionaries/dict_payment_type.cpp" line="28"/>
+        <location filename="../dictionaries/dict_payment_type.cpp" line="29"/>
         <source>Other</source>
         <translation>Прочее</translation>
     </message>
     <message>
-        <location filename="../dictionaries/dict_payment_type.cpp" line="29"/>
+        <location filename="../dictionaries/dict_payment_type.cpp" line="30"/>
         <source>TelCell</source>
         <translation>TelCell</translation>
     </message>
     <message>
-        <location filename="../dictionaries/dict_payment_type.cpp" line="30"/>
+        <location filename="../dictionaries/dict_payment_type.cpp" line="31"/>
         <source>Debt</source>
         <translation>Долг</translation>
     </message>
     <message>
-        <location filename="../dictionaries/dict_payment_type.cpp" line="31"/>
+        <location filename="../dictionaries/dict_payment_type.cpp" line="32"/>
         <source>Prepaid</source>
         <translation>Предоплата</translation>
     </message>
@@ -19571,45 +21095,45 @@ Lines: %6</source>
         <translation>Нет</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="171"/>
-        <location filename="../Editors/ce5goods.cpp" line="193"/>
+        <location filename="../Editors/ce5goods.cpp" line="172"/>
+        <location filename="../Editors/ce5goods.cpp" line="194"/>
         <source>Code</source>
         <translation>Код</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="172"/>
-        <location filename="../Editors/ce5goods.cpp" line="194"/>
-        <location filename="../StructModel/c5structtableview.cpp" line="141"/>
+        <location filename="../Editors/ce5goods.cpp" line="173"/>
+        <location filename="../Editors/ce5goods.cpp" line="195"/>
+        <location filename="../StructModel/c5structtableview.cpp" line="155"/>
         <source>Group</source>
         <translation>Группа</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="173"/>
-        <location filename="../Editors/ce5goods.cpp" line="195"/>
+        <location filename="../Editors/ce5goods.cpp" line="174"/>
+        <location filename="../Editors/ce5goods.cpp" line="196"/>
         <source>Name</source>
         <translation>Наименование</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="174"/>
-        <location filename="../Editors/ce5goods.cpp" line="196"/>
+        <location filename="../Editors/ce5goods.cpp" line="175"/>
+        <location filename="../Editors/ce5goods.cpp" line="197"/>
         <source>Unit</source>
         <translation>Ед. изм.</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="175"/>
-        <location filename="../Editors/ce5goods.cpp" line="197"/>
+        <location filename="../Editors/ce5goods.cpp" line="176"/>
+        <location filename="../Editors/ce5goods.cpp" line="198"/>
         <source>Scancode</source>
         <translation>Штрихкод</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="176"/>
-        <location filename="../Editors/ce5goods.cpp" line="198"/>
+        <location filename="../Editors/ce5goods.cpp" line="177"/>
+        <location filename="../Editors/ce5goods.cpp" line="199"/>
         <source>Price</source>
         <translation>Цена</translation>
     </message>
     <message>
-        <location filename="../Editors/ce5goods.cpp" line="1417"/>
-        <location filename="../Editors/ce5goods.cpp" line="1464"/>
+        <location filename="../Editors/ce5goods.cpp" line="1435"/>
+        <location filename="../Editors/ce5goods.cpp" line="1482"/>
         <source>Complectation</source>
         <translation>Комплектация</translation>
     </message>
@@ -19645,13 +21169,13 @@ Lines: %6</source>
     </message>
     <message>
         <location filename="wdashboardsettings.cpp" line="20"/>
-        <location filename="../StructModel/c5structtableview.cpp" line="149"/>
+        <location filename="../StructModel/c5structtableview.cpp" line="163"/>
         <source>Cashbox</source>
         <translation>Касса</translation>
     </message>
     <message>
         <location filename="wdashboardsettings.cpp" line="23"/>
-        <location filename="../StructModel/c5structtableview.cpp" line="140"/>
+        <location filename="../StructModel/c5structtableview.cpp" line="154"/>
         <source>Goods</source>
         <translation>Товары</translation>
     </message>
@@ -19697,7 +21221,7 @@ Lines: %6</source>
         <translation>Проверка не пройдена, попробуйте снова</translation>
     </message>
     <message>
-        <location filename="c5storeinput.cpp" line="542"/>
+        <location filename="c5storeinput.cpp" line="544"/>
         <source>Store input</source>
         <translation>Приход на склад</translation>
     </message>
@@ -19707,52 +21231,52 @@ Lines: %6</source>
         <translation>Нельзя изменить товар без кода</translation>
     </message>
     <message>
-        <location filename="../StructModel/c5structtableview.cpp" line="142"/>
+        <location filename="../StructModel/c5structtableview.cpp" line="156"/>
         <source>Storage</source>
         <translation>Склад</translation>
     </message>
     <message>
-        <location filename="../StructModel/c5structtableview.cpp" line="143"/>
+        <location filename="../StructModel/c5structtableview.cpp" line="157"/>
         <source>Partner</source>
         <translation>Контрагент</translation>
     </message>
     <message>
-        <location filename="../StructModel/c5structtableview.cpp" line="144"/>
+        <location filename="../StructModel/c5structtableview.cpp" line="158"/>
         <source>Document type</source>
         <translation>Тип документа</translation>
     </message>
     <message>
-        <location filename="../StructModel/c5structtableview.cpp" line="145"/>
+        <location filename="../StructModel/c5structtableview.cpp" line="159"/>
         <source>Document status</source>
         <translation>Статус документа</translation>
     </message>
     <message>
-        <location filename="../StructModel/c5structtableview.cpp" line="146"/>
+        <location filename="../StructModel/c5structtableview.cpp" line="160"/>
         <source>Currency</source>
         <translation>Валюта</translation>
     </message>
     <message>
-        <location filename="../StructModel/c5structtableview.cpp" line="147"/>
+        <location filename="../StructModel/c5structtableview.cpp" line="161"/>
         <source>Payment type</source>
         <translation>Тип оплаты</translation>
     </message>
     <message>
-        <location filename="../StructModel/c5structtableview.cpp" line="148"/>
+        <location filename="../StructModel/c5structtableview.cpp" line="162"/>
         <source>Goods type</source>
         <translation>Тип товара</translation>
     </message>
     <message>
-        <location filename="../StructModel/c5structtableview.cpp" line="150"/>
+        <location filename="../StructModel/c5structtableview.cpp" line="164"/>
         <source>Employee</source>
         <translation>Сотрудник</translation>
     </message>
     <message>
-        <location filename="../StructModel/c5structtableview.cpp" line="151"/>
+        <location filename="../StructModel/c5structtableview.cpp" line="165"/>
         <source>Employee group</source>
         <translation>Группа сотрудников</translation>
     </message>
     <message>
-        <location filename="../NTable/ninterface.cpp" line="295"/>
+        <location filename="../NTable/ninterface.cpp" line="403"/>
         <source>Application update required</source>
         <translation>Требуется обновление приложения</translation>
     </message>
@@ -19770,7 +21294,7 @@ Lines: %6</source>
         <translation>Отмена</translation>
     </message>
     <message>
-        <location filename="rabstracteditordialog.cpp" line="47"/>
+        <location filename="rabstracteditordialog.cpp" line="49"/>
         <source>Settings editor is not available for this workstation type</source>
         <translation>Редактор настроек недоступен для этого типа рабочей станции</translation>
     </message>
@@ -19798,163 +21322,168 @@ Lines: %6</source>
         <translation>Новая строка</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="205"/>
+        <location filename="rabstracteditorreport.cpp" line="211"/>
         <source>New</source>
         <translation>Новый</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="207"/>
+        <location filename="rabstracteditorreport.cpp" line="213"/>
         <source>Reload</source>
         <translation>Перезагрузить</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="211"/>
+        <location filename="rabstracteditorreport.cpp" line="217"/>
         <source>Delete</source>
         <translation>Удалить</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="213"/>
+        <location filename="rabstracteditorreport.cpp" line="219"/>
         <source>Parameters</source>
         <translation>Параметры</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="217"/>
-        <location filename="rabstracteditorreport.cpp" line="524"/>
+        <location filename="rabstracteditorreport.cpp" line="223"/>
+        <location filename="rabstracteditorreport.cpp" line="541"/>
         <source>Columns</source>
         <translation>Столбцы</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="219"/>
+        <location filename="rabstracteditorreport.cpp" line="225"/>
         <source>Export
 to Excel</source>
         <translation>Экспорт
 в Excel</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="223"/>
+        <location filename="rabstracteditorreport.cpp" line="229"/>
         <source>Print blank</source>
         <translation>Печать бланка</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="1005"/>
+        <location filename="rabstracteditorreport.cpp" line="1151"/>
         <source>Storage</source>
         <translation>Склад</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="1022"/>
+        <location filename="rabstracteditorreport.cpp" line="1168"/>
         <source>Inventory blank</source>
         <translation>Бланк инвентаризации</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="339"/>
+        <location filename="rabstracteditorreport.cpp" line="345"/>
         <source>Store movement</source>
         <translation>Перемещение</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="345"/>
+        <location filename="rabstracteditorreport.cpp" line="351"/>
         <source>Store complectation</source>
         <translation>Комплектация</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="351"/>
-        <location filename="rabstracteditorreport.cpp" line="391"/>
+        <location filename="rabstracteditorreport.cpp" line="357"/>
+        <location filename="rabstracteditorreport.cpp" line="397"/>
         <source>Store input</source>
         <translation>Приход на склад</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="357"/>
+        <location filename="rabstracteditorreport.cpp" line="363"/>
         <source>Store output</source>
         <translation>Расход со склада</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="363"/>
+        <location filename="rabstracteditorreport.cpp" line="369"/>
         <source>Unsupported document type</source>
         <translation>Неподдерживаемый тип документа</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="375"/>
+        <location filename="rabstracteditorreport.cpp" line="381"/>
         <source>Order</source>
         <translation>Заказ</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="822"/>
+        <location filename="rabstracteditorreport.cpp" line="946"/>
         <source>Do you want to delete the selected document?</source>
         <translation>Удалить выбранный документ?</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="861"/>
+        <location filename="rabstracteditorreport.cpp" line="985"/>
         <source>Select document type</source>
         <translation>Выберите тип документа</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="862"/>
+        <location filename="rabstracteditorreport.cpp" line="986"/>
         <source>Accrual</source>
         <translation>Начисление</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="863"/>
+        <location filename="rabstracteditorreport.cpp" line="987"/>
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="864"/>
+        <location filename="rabstracteditorreport.cpp" line="988"/>
         <source>Payment</source>
         <translation>Оплата</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="886"/>
+        <location filename="rabstracteditorreport.cpp" line="1010"/>
         <source>No data to filter.</source>
         <translation>Нет данных для фильтра.</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="900"/>
+        <location filename="rabstracteditorreport.cpp" line="1024"/>
         <source>Filter: %1</source>
         <translation>Фильтр: %1</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="908"/>
+        <location filename="rabstracteditorreport.cpp" line="1028"/>
+        <source>Search...</source>
+        <translation>Поиск...</translation>
+    </message>
+    <message>
+        <location filename="rabstracteditorreport.cpp" line="1036"/>
         <source>(empty)</source>
         <translation>(пусто)</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="544"/>
-        <location filename="rabstracteditorreport.cpp" line="919"/>
+        <location filename="rabstracteditorreport.cpp" line="561"/>
+        <location filename="rabstracteditorreport.cpp" line="1047"/>
         <source>All</source>
         <translation>Все</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="545"/>
-        <location filename="rabstracteditorreport.cpp" line="920"/>
+        <location filename="rabstracteditorreport.cpp" line="562"/>
+        <location filename="rabstracteditorreport.cpp" line="1048"/>
         <source>None</source>
         <translation>Нет</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="546"/>
-        <location filename="rabstracteditorreport.cpp" line="921"/>
+        <location filename="rabstracteditorreport.cpp" line="563"/>
+        <location filename="rabstracteditorreport.cpp" line="1049"/>
         <source>Reset</source>
         <translation>Сброс</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="974"/>
-        <location filename="rabstracteditorreport.cpp" line="1009"/>
-        <location filename="rabstracteditorreport.cpp" line="1039"/>
-        <location filename="rabstracteditorreport.cpp" line="1052"/>
-        <location filename="rabstracteditorreport.cpp" line="1057"/>
+        <location filename="rabstracteditorreport.cpp" line="1120"/>
+        <location filename="rabstracteditorreport.cpp" line="1155"/>
+        <location filename="rabstracteditorreport.cpp" line="1185"/>
+        <location filename="rabstracteditorreport.cpp" line="1198"/>
+        <location filename="rabstracteditorreport.cpp" line="1203"/>
         <source>Empty report!</source>
         <translation>Пустой отчёт!</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="1122"/>
+        <location filename="rabstracteditorreport.cpp" line="1268"/>
         <source>Save Excel</source>
         <translation>Сохранить Excel</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="1122"/>
+        <location filename="rabstracteditorreport.cpp" line="1268"/>
         <source>Excel (*.xlsx)</source>
         <translation>Excel (*.xlsx)</translation>
     </message>
     <message>
-        <location filename="rabstracteditorreport.cpp" line="1133"/>
+        <location filename="rabstracteditorreport.cpp" line="1279"/>
         <source>Could not save file</source>
         <translation>Не удалось сохранить файл</translation>
     </message>
@@ -19970,7 +21499,7 @@ to Excel</source>
 <context>
     <name>RCashMovement</name>
     <message>
-        <location filename="rcashmovement.cpp" line="22"/>
+        <location filename="rcashmovement.cpp" line="23"/>
         <source>Cash
 movement</source>
         <translation>Движение
@@ -20062,33 +21591,38 @@ Existing write-offs will be removed and sales will be posted again.</source>
 <context>
     <name>RDebts</name>
     <message>
-        <location filename="rdebts.cpp" line="32"/>
+        <location filename="rdebts.cpp" line="40"/>
         <source>Redeem debt</source>
         <translation>Погасить долг</translation>
     </message>
     <message>
-        <location filename="rdebts.cpp" line="80"/>
-        <location filename="rdebts.cpp" line="94"/>
+        <location filename="rdebts.cpp" line="92"/>
+        <location filename="rdebts.cpp" line="216"/>
         <source>Select currency in parameters.</source>
         <translation>Выберите валюту в параметрах.</translation>
     </message>
     <message>
-        <location filename="rdebts.cpp" line="124"/>
+        <location filename="rdebts.cpp" line="145"/>
+        <source>Pay debt</source>
+        <translation>Погасить долг</translation>
+    </message>
+    <message>
+        <location filename="rdebts.cpp" line="249"/>
         <source>Redemption recorded.</source>
         <translation>Погашение записано.</translation>
     </message>
     <message>
-        <location filename="rdebts.cpp" line="146"/>
+        <location filename="rdebts.cpp" line="271"/>
         <source>Not found</source>
         <translation>Не найдено</translation>
     </message>
     <message>
-        <location filename="rdebts.cpp" line="165"/>
+        <location filename="rdebts.cpp" line="290"/>
         <source>Debt payment deleted.</source>
         <translation>Оплата долга удалена.</translation>
     </message>
     <message>
-        <location filename="rdebts.cpp" line="182"/>
+        <location filename="rdebts.cpp" line="307"/>
         <source>Debt payment updated.</source>
         <translation>Оплата долга обновлена.</translation>
     </message>
@@ -20096,10 +21630,12 @@ Existing write-offs will be removed and sales will be posted again.</source>
 <context>
     <name>RFilterDialog</name>
     <message>
+        <location filename="rfilterdialog.cpp" line="111"/>
         <source>Dates are pinned: the last selected dates are restored when the report opens</source>
         <translation>Даты закреплены: при открытии отчёта восстанавливаются последние выбранные даты</translation>
     </message>
     <message>
+        <location filename="rfilterdialog.cpp" line="112"/>
         <source>Dates are not pinned: the report opens with today&apos;s date</source>
         <translation>Даты не закреплены: отчёт открывается с текущей датой</translation>
     </message>
@@ -20125,6 +21661,33 @@ Existing write-offs will be removed and sales will be posted again.</source>
         <location filename="rfiscalmachinesreport.cpp" line="42"/>
         <source>Delete selected fiscal machine?</source>
         <translation>Удалить выбранный фискальный аппарат?</translation>
+    </message>
+</context>
+<context>
+    <name>RGoodsCommentsReport</name>
+    <message>
+        <location filename="rgoodscommentsreport.cpp" line="40"/>
+        <source>Delete selected goods comment?</source>
+        <translation>Удалить выбранный комментарий к товару?</translation>
+    </message>
+</context>
+<context>
+    <name>RGoodsReport</name>
+    <message>
+        <location filename="rgoodsreport.ui" line="14"/>
+        <source>Form</source>
+        <translation>Форма</translation>
+    </message>
+    <message>
+        <location filename="rgoodsreport.cpp" line="30"/>
+        <source>All goods</source>
+        <translation>Все товары</translation>
+    </message>
+    <message>
+        <location filename="rgoodsreport.cpp" line="32"/>
+        <location filename="rgoodsreport.cpp" line="34"/>
+        <source>Goods comments</source>
+        <translation>Комментарии к товарам</translation>
     </message>
 </context>
 <context>
@@ -20238,92 +21801,92 @@ Existing write-offs will be removed and sales will be posted again.</source>
 <context>
     <name>RMenuReviewReport</name>
     <message>
-        <location filename="rmenureviewreport.cpp" line="214"/>
-        <location filename="rmenureviewreport.cpp" line="221"/>
-        <location filename="rmenureviewreport.cpp" line="389"/>
+        <location filename="rmenureviewreport.cpp" line="251"/>
+        <location filename="rmenureviewreport.cpp" line="258"/>
+        <location filename="rmenureviewreport.cpp" line="426"/>
         <source>Empty report!</source>
         <translation>Пустой отчёт!</translation>
     </message>
     <message>
-        <location filename="rmenureviewreport.cpp" line="247"/>
+        <location filename="rmenureviewreport.cpp" line="284"/>
         <source>Print menu</source>
         <translation>Печать меню</translation>
     </message>
     <message>
-        <location filename="rmenureviewreport.cpp" line="248"/>
+        <location filename="rmenureviewreport.cpp" line="285"/>
         <source>With self cost</source>
         <translation>С себестоимостью</translation>
     </message>
     <message>
-        <location filename="rmenureviewreport.cpp" line="249"/>
+        <location filename="rmenureviewreport.cpp" line="286"/>
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
     <message>
-        <location filename="rmenureviewreport.cpp" line="250"/>
+        <location filename="rmenureviewreport.cpp" line="287"/>
         <source>Without self cost</source>
         <translation>Без себестоимости</translation>
     </message>
     <message>
-        <location filename="rmenureviewreport.cpp" line="243"/>
+        <location filename="rmenureviewreport.cpp" line="280"/>
         <source>Switch to dishes and recipes mode</source>
         <translation>Перейти в режим блюд и рецептов</translation>
     </message>
     <message>
-        <location filename="rmenureviewreport.cpp" line="258"/>
+        <location filename="rmenureviewreport.cpp" line="295"/>
         <source>Template not found</source>
         <translation>Шаблон не найден</translation>
     </message>
     <message>
-        <location filename="rmenureviewreport.cpp" line="287"/>
+        <location filename="rmenureviewreport.cpp" line="324"/>
         <source>Self cost</source>
         <translation>Себестоимость</translation>
     </message>
     <message>
-        <location filename="rmenureviewreport.cpp" line="349"/>
-        <location filename="rmenureviewreport.cpp" line="361"/>
+        <location filename="rmenureviewreport.cpp" line="386"/>
+        <location filename="rmenureviewreport.cpp" line="398"/>
         <source>Goods name</source>
         <translation>Название товара</translation>
     </message>
     <message>
-        <location filename="rmenureviewreport.cpp" line="350"/>
-        <location filename="rmenureviewreport.cpp" line="362"/>
+        <location filename="rmenureviewreport.cpp" line="387"/>
+        <location filename="rmenureviewreport.cpp" line="399"/>
         <source>Qty</source>
         <translation>Кол-во</translation>
     </message>
     <message>
-        <location filename="rmenureviewreport.cpp" line="351"/>
-        <location filename="rmenureviewreport.cpp" line="363"/>
+        <location filename="rmenureviewreport.cpp" line="388"/>
+        <location filename="rmenureviewreport.cpp" line="400"/>
         <source>Unit</source>
         <translation>Ед. изм.</translation>
     </message>
     <message>
-        <location filename="rmenureviewreport.cpp" line="352"/>
+        <location filename="rmenureviewreport.cpp" line="389"/>
         <source>Price</source>
         <translation>Цена</translation>
     </message>
     <message>
-        <location filename="rmenureviewreport.cpp" line="353"/>
+        <location filename="rmenureviewreport.cpp" line="390"/>
         <source>Total</source>
         <translation>Итого</translation>
     </message>
     <message>
-        <location filename="rmenureviewreport.cpp" line="370"/>
+        <location filename="rmenureviewreport.cpp" line="407"/>
         <source>Weight</source>
         <translation>Вес</translation>
     </message>
     <message>
-        <location filename="rmenureviewreport.cpp" line="378"/>
+        <location filename="rmenureviewreport.cpp" line="415"/>
         <source>Recipe</source>
         <translation>Рецепт</translation>
     </message>
     <message>
-        <location filename="rmenureviewreport.cpp" line="382"/>
+        <location filename="rmenureviewreport.cpp" line="419"/>
         <source>Complectation cost</source>
         <translation>Себестоимость комплектации</translation>
     </message>
     <message>
-        <location filename="rmenureviewreport.cpp" line="182"/>
+        <location filename="rmenureviewreport.cpp" line="218"/>
         <source>Inventory blanks</source>
         <translation>Бланки инвентаризации</translation>
     </message>
@@ -20331,14 +21894,30 @@ Existing write-offs will be removed and sales will be posted again.</source>
 <context>
     <name>ROrderInProgress</name>
     <message>
-        <location filename="rorderinprogress.cpp" line="191"/>
+        <location filename="rorderinprogress.cpp" line="193"/>
         <source>Order not found</source>
         <translation>Заказ не найден</translation>
     </message>
     <message>
-        <location filename="rorderinprogress.cpp" line="196"/>
+        <location filename="rorderinprogress.cpp" line="198"/>
         <source>Order</source>
         <translation>Заказ</translation>
+    </message>
+</context>
+<context>
+    <name>RPrintAliasesReport</name>
+    <message>
+        <location filename="rprintaliasesreport.cpp" line="42"/>
+        <source>Delete selected print alias?</source>
+        <translation>Удалить выбранный алиас печати?</translation>
+    </message>
+</context>
+<context>
+    <name>RPrintersReport</name>
+    <message>
+        <location filename="rprintersreport.cpp" line="42"/>
+        <source>Delete selected printer?</source>
+        <translation>Удалить выбранный принтер?</translation>
     </message>
 </context>
 <context>
@@ -20350,19 +21929,47 @@ Existing write-offs will be removed and sales will be posted again.</source>
     </message>
 </context>
 <context>
+    <name>RSoldItemsReport</name>
+    <message>
+        <location filename="rsolditemsreport.cpp" line="47"/>
+        <source>View by orders</source>
+        <translation>Посмотреть по заказам</translation>
+    </message>
+    <message>
+        <location filename="rsolditemsreport.cpp" line="101"/>
+        <source>Select an item</source>
+        <translation>Выберите позицию</translation>
+    </message>
+    <message>
+        <location filename="rsolditemsreport.cpp" line="111"/>
+        <source>Set the period in the filter</source>
+        <translation>Укажите период в фильтре</translation>
+    </message>
+    <message>
+        <location filename="rsolditemsreport.cpp" line="152"/>
+        <source>Order not found</source>
+        <translation>Заказ не найден</translation>
+    </message>
+    <message>
+        <location filename="rsolditemsreport.cpp" line="156"/>
+        <source>Order</source>
+        <translation>Заказ</translation>
+    </message>
+</context>
+<context>
     <name>RTotalReviewReport</name>
     <message>
-        <location filename="rtotalreviewreport.cpp" line="54"/>
+        <location filename="rtotalreviewreport.cpp" line="58"/>
         <source>Cash sessions</source>
         <translation>Кассовые смены</translation>
     </message>
     <message>
-        <location filename="rtotalreviewreport.cpp" line="62"/>
+        <location filename="rtotalreviewreport.cpp" line="66"/>
         <source>Sold items</source>
         <translation>Проданные позиции</translation>
     </message>
     <message>
-        <location filename="rtotalreviewreport.cpp" line="70"/>
+        <location filename="rtotalreviewreport.cpp" line="74"/>
         <source>Revenue</source>
         <translation>Выручка</translation>
     </message>
@@ -20579,15 +22186,16 @@ Existing write-offs will be removed and sales will be posted again.</source>
         <translation>Запретить отрицательные остатки</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigcommon.ui" line="137"/>
         <source>New look</source>
-        <translation>Новый вид</translation>
+        <translation type="vanished">Новый вид</translation>
     </message>
     <message>
+        <location filename="rworkstationconfigcommon.ui" line="137"/>
         <source>Cash collection cashbox id</source>
         <translation>Код кассы инкассации</translation>
     </message>
     <message>
+        <location filename="rworkstationconfigcommon.ui" line="144"/>
         <source>Cash collected from the Waiter dashboard is moved to this cashbox. Leave 0 to only register the cash out.</source>
         <translation>Сумма инкассации из дашборда Waiter перемещается в эту кассу. При 0 записывается только выход с пометкой «Инкассация».</translation>
     </message>
@@ -20601,11 +22209,13 @@ Existing write-offs will be removed and sales will be posted again.</source>
     <name>RWorkstationConfigShop</name>
     <message>
         <location filename="rworkstationconfigshop.ui" line="70"/>
-        <source>Cashbox id</source>
-        <translation>ID кассы</translation>
+        <location filename="rworkstationconfigshop.cpp" line="25"/>
+        <source>Cashbox</source>
+        <oldsource>Cashbox id</oldsource>
+        <translation>Касса</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigshop.ui" line="156"/>
+        <location filename="rworkstationconfigshop.ui" line="170"/>
         <source>Default hall id</source>
         <translation>ID зала по умолчанию</translation>
     </message>
@@ -20626,22 +22236,22 @@ Existing write-offs will be removed and sales will be posted again.</source>
         <translation>IP-адрес сервера Arcus</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigshop.ui" line="119"/>
+        <location filename="rworkstationconfigshop.ui" line="133"/>
         <source>Assign Sale to Associate</source>
         <translation>Назначать продажу продавцу</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigshop.ui" line="163"/>
+        <location filename="rworkstationconfigshop.ui" line="177"/>
         <source>Default store id</source>
         <translation>ID склада по умолчанию</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigshop.ui" line="170"/>
+        <location filename="rworkstationconfigshop.ui" line="184"/>
         <source>Receipt printer left and right margins</source>
         <translation>Левый и правый отступы принтера чека</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigshop.ui" line="149"/>
+        <location filename="rworkstationconfigshop.ui" line="163"/>
         <source>Card payment via arkus</source>
         <translation>Оплата картой через Arcus</translation>
     </message>
@@ -20656,22 +22266,22 @@ Existing write-offs will be removed and sales will be posted again.</source>
         <translation>Авторизация Arcus</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigshop.ui" line="142"/>
+        <location filename="rworkstationconfigshop.ui" line="156"/>
         <source>API key</source>
         <translation>API-ключ</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigshop.ui" line="102"/>
+        <location filename="rworkstationconfigshop.ui" line="116"/>
         <source>Receipt phone</source>
         <translation>Телефон на чеке</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigshop.ui" line="126"/>
+        <location filename="rworkstationconfigshop.ui" line="140"/>
         <source>Receipt without table</source>
         <translation>Чек без стола</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigshop.ui" line="112"/>
+        <location filename="rworkstationconfigshop.ui" line="126"/>
         <source>Receipt without service hint</source>
         <translation>Чек без подсказки сервиса</translation>
     </message>
@@ -20680,144 +22290,184 @@ Existing write-offs will be removed and sales will be posted again.</source>
         <source>Receipt without discount hint</source>
         <translation>Чек без подсказки скидки</translation>
     </message>
+    <message>
+        <source>Payment methods</source>
+        <translation type="vanished">Способы оплаты</translation>
+    </message>
+    <message>
+        <location filename="rworkstationconfigshop.cpp" line="42"/>
+        <source>Unknown (%1)</source>
+        <translation>Неизвестный (%1)</translation>
+    </message>
+    <message>
+        <location filename="rworkstationconfigshop.ui" line="102"/>
+        <source>Mandatory fiscal print</source>
+        <translation>Обязательная фискальная печать</translation>
+    </message>
+    <message>
+        <location filename="rworkstationconfigshop.ui" line="109"/>
+        <source>When checked, cash payment always prints a fiscal receipt and cannot be turned off.</source>
+        <translation>Если отмечено, оплата наличными всегда печатает фискальный чек, и это нельзя отключить.</translation>
+    </message>
 </context>
 <context>
     <name>RWorkstationConfigWaiter</name>
     <message>
-        <location filename="rworkstationconfigwaiter.ui" line="64"/>
+        <location filename="rworkstationconfigwaiter.ui" line="108"/>
         <source>New look</source>
         <translation>Новый вид</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigwaiter.ui" line="20"/>
         <source>Cashbox id</source>
-        <translation>ID кассы</translation>
+        <translation type="vanished">ID кассы</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigwaiter.ui" line="30"/>
+        <location filename="rworkstationconfigwaiter.ui" line="47"/>
         <source>Default hall id</source>
         <translation>ID зала по умолчанию</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigwaiter.ui" line="40"/>
+        <location filename="rworkstationconfigwaiter.ui" line="57"/>
         <source>Fiscal machine</source>
         <oldsource>Fiscal machine id</oldsource>
         <translation>Фискальный аппарат</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigwaiter.ui" line="50"/>
+        <location filename="rworkstationconfigwaiter.ui" line="98"/>
         <source>Default store id</source>
         <translation>ID склада по умолчанию</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigwaiter.ui" line="60"/>
+        <location filename="rworkstationconfigwaiter.ui" line="118"/>
         <source>Receipt phone</source>
         <translation>Телефон на чеке</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigwaiter.ui" line="70"/>
+        <location filename="rworkstationconfigwaiter.ui" line="128"/>
         <source>Receipt policy</source>
         <translation>Политика чека</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigwaiter.ui" line="87"/>
+        <location filename="rworkstationconfigwaiter.ui" line="145"/>
         <source>Receipt without table</source>
         <translation>Чек без стола</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigwaiter.ui" line="97"/>
+        <location filename="rworkstationconfigwaiter.ui" line="155"/>
         <source>Receipt without service hint</source>
         <translation>Чек без подсказки сервиса</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigwaiter.ui" line="107"/>
+        <location filename="rworkstationconfigwaiter.ui" line="165"/>
         <source>Receipt without discount hint</source>
         <translation>Чек без подсказки скидки</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigwaiter.ui" line="117"/>
+        <location filename="rworkstationconfigwaiter.ui" line="175"/>
         <source>Search menu horizontal section</source>
         <translation>Горизонтальная секция поиска меню</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigwaiter.ui" line="127"/>
+        <location filename="rworkstationconfigwaiter.ui" line="185"/>
         <source>Search menu vertical section</source>
         <translation>Вертикальная секция поиска меню</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigwaiter.ui" line="137"/>
+        <location filename="rworkstationconfigwaiter.ui" line="195"/>
         <source>Cost depended on service and discount</source>
         <translation>Себестоимость зависит от сервиса и скидки</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigwaiter.ui" line="147"/>
+        <location filename="rworkstationconfigwaiter.ui" line="205"/>
         <source>Bill round to (0 = no rounding)</source>
         <translation>Округление счёта до (0 = без округления)</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigwaiter.ui" line="157"/>
+        <location filename="rworkstationconfigwaiter.ui" line="215"/>
         <source>Precheck: phone and address only (no customer name)</source>
         <translation>Пречек: только телефон и адрес (без имени клиента)</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigwaiter.ui" line="167"/>
+        <location filename="rworkstationconfigwaiter.ui" line="225"/>
         <source>Recent dishes window (minutes)</source>
         <translation>Окно недавних блюд (минуты)</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigwaiter.ui" line="177"/>
+        <location filename="rworkstationconfigwaiter.ui" line="235"/>
         <source>Costumer notifications</source>
         <translation>Уведомления клиентов</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigwaiter.ui" line="185"/>
+        <location filename="rworkstationconfigwaiter.ui" line="245"/>
         <source>Allow mixing all payment types</source>
         <translation>Разрешить смешивать все виды оплаты</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigwaiter.ui" line="187"/>
+        <location filename="rworkstationconfigwaiter.ui" line="255"/>
         <source>Precheck printer name</source>
         <translation>Имя принтера пречека</translation>
     </message>
     <message>
+        <location filename="rworkstationconfigwaiter.ui" line="265"/>
         <source>Print precheck</source>
         <translation>Печатать пречек</translation>
     </message>
     <message>
+        <location filename="rworkstationconfigwaiter.ui" line="279"/>
         <source>Print final receipt</source>
         <translation>Печатать финальный чек</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigwaiter.ui" line="200"/>
+        <location filename="rworkstationconfigwaiter.ui" line="296"/>
         <source>Setup buttons (disable when checked)</source>
         <translation>Кнопки настройки (отключить при отметке)</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigwaiter.cpp" line="79"/>
+        <location filename="rworkstationconfigwaiter.cpp" line="84"/>
         <source>Disable button when checked</source>
         <translation>Отключить кнопку при отметке</translation>
+    </message>
+    <message>
+        <source>Payment methods</source>
+        <translation type="vanished">Способы оплаты</translation>
+    </message>
+    <message>
+        <location filename="rworkstationconfigwaiter.ui" line="17"/>
+        <location filename="rworkstationconfigwaiter.cpp" line="98"/>
+        <source>Cashboxes</source>
+        <translation>Кассы</translation>
+    </message>
+    <message>
+        <location filename="rworkstationconfigwaiter.ui" line="85"/>
+        <source>Mandatory fiscal print</source>
+        <translation>Обязательная фискальная печать</translation>
+    </message>
+    <message>
+        <location filename="rworkstationconfigwaiter.ui" line="88"/>
+        <source>When checked, cash payment always prints a fiscal receipt and cannot be turned off.</source>
+        <translation>Если отмечено, оплата наличными всегда печатает фискальный чек, и это нельзя отключить.</translation>
     </message>
 </context>
 <context>
     <name>RWorkstationConfigWidget</name>
     <message>
-        <location filename="rworkstationconfigwidget.cpp" line="43"/>
+        <location filename="rworkstationconfigwidget.cpp" line="47"/>
         <source>Station account</source>
         <translation>Учётная запись станции</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigwidget.cpp" line="67"/>
+        <location filename="rworkstationconfigwidget.cpp" line="71"/>
         <source>Not selected</source>
         <translation>Не выбран</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigwidget.cpp" line="85"/>
-        <location filename="rworkstationconfigwidget.cpp" line="97"/>
+        <location filename="rworkstationconfigwidget.cpp" line="89"/>
+        <location filename="rworkstationconfigwidget.cpp" line="101"/>
         <source>Unknown (%1)</source>
         <translation>Неизвестный (%1)</translation>
     </message>
     <message>
-        <location filename="rworkstationconfigwidget.cpp" line="124"/>
+        <location filename="rworkstationconfigwidget.cpp" line="128"/>
         <source>Saved</source>
         <translation>Сохранено</translation>
     </message>
@@ -20825,7 +22475,7 @@ Existing write-offs will be removed and sales will be posted again.</source>
 <context>
     <name>RWorkstationsListReport</name>
     <message>
-        <location filename="rworkstationsreport.cpp" line="61"/>
+        <location filename="rworkstationsreport.cpp" line="64"/>
         <source>Settings editor is not available for workstation type %1</source>
         <translation>Редактор настроек недоступен для типа рабочей станции %1</translation>
     </message>
@@ -20834,17 +22484,23 @@ Existing write-offs will be removed and sales will be posted again.</source>
     <name>RWorkstationsReport</name>
     <message>
         <source>Payment types</source>
-        <translation>Типы оплат</translation>
+        <translation type="vanished">Типы оплат</translation>
     </message>
     <message>
+        <location filename="rworkstationsreport.cpp" line="104"/>
+        <location filename="rworkstationsreport.cpp" line="105"/>
         <source>API keys</source>
         <translation>API-ключи</translation>
     </message>
     <message>
+        <location filename="rworkstationsreport.cpp" line="107"/>
+        <location filename="rworkstationsreport.cpp" line="108"/>
         <source>Printers</source>
         <translation>Принтеры</translation>
     </message>
     <message>
+        <location filename="rworkstationsreport.cpp" line="110"/>
+        <location filename="rworkstationsreport.cpp" line="111"/>
         <source>Print aliases</source>
         <translation>Алиасы печати</translation>
     </message>
@@ -20854,157 +22510,42 @@ Existing write-offs will be removed and sales will be posted again.</source>
         <translation>Форма</translation>
     </message>
     <message>
-        <location filename="rworkstationsreport.cpp" line="89"/>
+        <location filename="rworkstationsreport.cpp" line="92"/>
         <source>Workstations</source>
         <translation>Рабочие станции</translation>
     </message>
     <message>
-        <location filename="rworkstationsreport.cpp" line="91"/>
-        <location filename="rworkstationsreport.cpp" line="93"/>
+        <location filename="rworkstationsreport.cpp" line="94"/>
+        <location filename="rworkstationsreport.cpp" line="96"/>
         <source>Fiscal machines</source>
         <translation>Фискальные аппараты</translation>
     </message>
     <message>
-        <location filename="rworkstationsreport.cpp" line="95"/>
-        <location filename="rworkstationsreport.cpp" line="96"/>
+        <location filename="rworkstationsreport.cpp" line="98"/>
+        <location filename="rworkstationsreport.cpp" line="99"/>
         <source>Service values</source>
         <translation>Сервисные сборы</translation>
     </message>
     <message>
-        <location filename="rworkstationsreport.cpp" line="98"/>
-        <location filename="rworkstationsreport.cpp" line="99"/>
+        <location filename="rworkstationsreport.cpp" line="101"/>
+        <location filename="rworkstationsreport.cpp" line="102"/>
         <source>Cashboxes</source>
         <translation>Кассы</translation>
     </message>
     <message>
-        <location filename="rworkstationsreport.cpp" line="102"/>
+        <location filename="rworkstationsreport.cpp" line="114"/>
         <source>Discount and bonuses</source>
         <translation>Скидки и бонусы</translation>
     </message>
     <message>
-        <location filename="rworkstationsreport.cpp" line="105"/>
+        <location filename="rworkstationsreport.cpp" line="117"/>
         <source>Halls</source>
         <translation>Залы</translation>
     </message>
     <message>
-        <location filename="rworkstationsreport.cpp" line="108"/>
+        <location filename="rworkstationsreport.cpp" line="120"/>
         <source>Tables</source>
         <translation>Столы</translation>
-    </message>
-</context>
-<context>
-    <name>DlgApiKey</name>
-    <message>
-        <source>API key</source>
-        <translation>API-ключ</translation>
-    </message>
-    <message>
-        <source>Code</source>
-        <translation>Код</translation>
-    </message>
-    <message>
-        <source>Name</source>
-        <translation>Наименование</translation>
-    </message>
-    <message>
-        <source>Enabled</source>
-        <translation>Включён</translation>
-    </message>
-    <message>
-        <source>Leave empty to keep the current key</source>
-        <translation>Оставьте пустым, чтобы сохранить текущий ключ</translation>
-    </message>
-</context>
-<context>
-    <name>DlgPrinter</name>
-    <message>
-        <source>Printer</source>
-        <translation>Принтер</translation>
-    </message>
-    <message>
-        <source>Name</source>
-        <translation>Наименование</translation>
-    </message>
-    <message>
-        <source>Windows printer / station name</source>
-        <translation>Имя Windows-принтера / станции</translation>
-    </message>
-    <message>
-        <source>Delete</source>
-        <translation>Удалить</translation>
-    </message>
-    <message>
-        <source>Edit printer</source>
-        <translation>Редактирование принтера</translation>
-    </message>
-    <message>
-        <source>New printer</source>
-        <translation>Новый принтер</translation>
-    </message>
-    <message>
-        <source>Name is required</source>
-        <translation>Укажите наименование</translation>
-    </message>
-    <message>
-        <source>Delete selected printer?</source>
-        <translation>Удалить выбранный принтер?</translation>
-    </message>
-</context>
-<context>
-    <name>DlgPrintAlias</name>
-    <message>
-        <source>Print alias</source>
-        <translation>Алиас печати</translation>
-    </message>
-    <message>
-        <source>Alias</source>
-        <translation>Алиас</translation>
-    </message>
-    <message>
-        <source>Logical station (separate check)</source>
-        <translation>Логическая станция (отдельный чек)</translation>
-    </message>
-    <message>
-        <source>Printer</source>
-        <translation>Принтер</translation>
-    </message>
-    <message>
-        <source>Delete</source>
-        <translation>Удалить</translation>
-    </message>
-    <message>
-        <source>Edit print alias</source>
-        <translation>Редактирование алиаса печати</translation>
-    </message>
-    <message>
-        <source>New print alias</source>
-        <translation>Новый алиас печати</translation>
-    </message>
-    <message>
-        <source>Alias is required</source>
-        <translation>Укажите алиас</translation>
-    </message>
-    <message>
-        <source>Printer is required</source>
-        <translation>Укажите принтер</translation>
-    </message>
-    <message>
-        <source>Delete selected print alias?</source>
-        <translation>Удалить выбранный алиас печати?</translation>
-    </message>
-</context>
-<context>
-    <name>RPrintersReport</name>
-    <message>
-        <source>Delete selected printer?</source>
-        <translation>Удалить выбранный принтер?</translation>
-    </message>
-</context>
-<context>
-    <name>RPrintAliasesReport</name>
-    <message>
-        <source>Delete selected print alias?</source>
-        <translation>Удалить выбранный алиас печати?</translation>
     </message>
 </context>
 <context>
@@ -21390,7 +22931,7 @@ Existing write-offs will be removed and sales will be posted again.</source>
     </message>
     <message>
         <location filename="wdashboard.ui" line="998"/>
-        <location filename="wdashboard.cpp" line="141"/>
+        <location filename="wdashboard.cpp" line="143"/>
         <source>Workstations</source>
         <translation>Рабочие станции</translation>
     </message>
@@ -21416,8 +22957,7 @@ Existing write-offs will be removed and sales will be posted again.</source>
     </message>
     <message>
         <location filename="wdashboard.ui" line="720"/>
-        <location filename="wdashboard.cpp" line="145"/>
-        <location filename="wdashboard.cpp" line="149"/>
+        <location filename="wdashboard.cpp" line="151"/>
         <source>Cash sessions</source>
         <translation>Кассовые смены</translation>
     </message>
@@ -21429,7 +22969,7 @@ Existing write-offs will be removed and sales will be posted again.</source>
     </message>
     <message>
         <location filename="wdashboard.ui" line="743"/>
-        <location filename="wdashboard.cpp" line="203"/>
+        <location filename="wdashboard.cpp" line="204"/>
         <source>Sold items</source>
         <translation>Проданные позиции</translation>
     </message>
@@ -21440,7 +22980,7 @@ Existing write-offs will be removed and sales will be posted again.</source>
     </message>
     <message>
         <location filename="wdashboard.ui" line="766"/>
-        <location filename="wdashboard.cpp" line="207"/>
+        <location filename="wdashboard.cpp" line="208"/>
         <source>Consumed goods</source>
         <translation>Израсходованные товары</translation>
     </message>
@@ -21517,7 +23057,7 @@ Existing write-offs will be removed and sales will be posted again.</source>
     </message>
     <message>
         <location filename="wdashboard.ui" line="289"/>
-        <location filename="wdashboard.cpp" line="177"/>
+        <location filename="wdashboard.cpp" line="179"/>
         <source>Store moves</source>
         <translation>Перемещения склада</translation>
     </message>
@@ -21528,7 +23068,7 @@ Existing write-offs will be removed and sales will be posted again.</source>
     </message>
     <message>
         <location filename="wdashboard.ui" line="312"/>
-        <location filename="wdashboard.cpp" line="181"/>
+        <location filename="wdashboard.cpp" line="183"/>
         <source>Stock</source>
         <translation>Остаток</translation>
     </message>
@@ -21563,7 +23103,7 @@ Existing write-offs will be removed and sales will be posted again.</source>
         <translation>Касса</translation>
     </message>
     <message>
-        <location filename="wdashboard.cpp" line="211"/>
+        <location filename="wdashboard.cpp" line="212"/>
         <source>Revenue</source>
         <translation>Выручка</translation>
     </message>
@@ -21575,7 +23115,7 @@ Existing write-offs will be removed and sales will be posted again.</source>
     </message>
     <message>
         <location filename="wdashboard.ui" line="521"/>
-        <location filename="wdashboard.cpp" line="173"/>
+        <location filename="wdashboard.cpp" line="175"/>
         <source>Salary</source>
         <translation>Зарплата</translation>
     </message>
@@ -21586,13 +23126,13 @@ Existing write-offs will be removed and sales will be posted again.</source>
     </message>
     <message>
         <location filename="wdashboard.ui" line="544"/>
-        <location filename="wdashboard.cpp" line="252"/>
+        <location filename="wdashboard.cpp" line="253"/>
         <source>City ledger</source>
         <translation>Городской журнал</translation>
     </message>
     <message>
         <location filename="wdashboard.ui" line="567"/>
-        <location filename="wdashboard.cpp" line="262"/>
+        <location filename="wdashboard.cpp" line="263"/>
         <source>Summary</source>
         <translation>Итог</translation>
     </message>
@@ -21603,7 +23143,7 @@ Existing write-offs will be removed and sales will be posted again.</source>
     </message>
     <message>
         <location filename="wdashboard.ui" line="789"/>
-        <location filename="wdashboard.cpp" line="266"/>
+        <location filename="wdashboard.cpp" line="267"/>
         <source>Order in progress</source>
         <translation>Заказ в работе</translation>
     </message>
@@ -21664,7 +23204,7 @@ Existing write-offs will be removed and sales will be posted again.</source>
     </message>
     <message>
         <location filename="wdashboard.ui" line="1021"/>
-        <location filename="wdashboard.cpp" line="270"/>
+        <location filename="wdashboard.cpp" line="271"/>
         <source>AX Restaurants</source>
         <translation>Рестораны Ararix</translation>
     </message>
@@ -21676,6 +23216,7 @@ Existing write-offs will be removed and sales will be posted again.</source>
     <message>
         <location filename="wdashboard.ui" line="1142"/>
         <location filename="wdashboard.ui" line="1161"/>
+        <location filename="wdashboard.cpp" line="192"/>
         <source>Goods</source>
         <translation>Товары</translation>
     </message>
@@ -21715,53 +23256,53 @@ Existing write-offs will be removed and sales will be posted again.</source>
         <translation>form_goods_units</translation>
     </message>
     <message>
-        <location filename="wdashboard.cpp" line="38"/>
+        <location filename="wdashboard.cpp" line="40"/>
         <source>Dashboard</source>
         <translation>Панель управления</translation>
     </message>
     <message>
-        <location filename="wdashboard.cpp" line="61"/>
+        <location filename="wdashboard.cpp" line="63"/>
         <source>Settings</source>
         <translation>Настройки</translation>
     </message>
     <message>
-        <location filename="wdashboard.cpp" line="153"/>
+        <location filename="wdashboard.cpp" line="155"/>
         <source>Store input</source>
         <translation>Приход на склад</translation>
     </message>
     <message>
-        <location filename="wdashboard.cpp" line="157"/>
+        <location filename="wdashboard.cpp" line="159"/>
         <source>Store output</source>
         <translation>Расход со склада</translation>
     </message>
     <message>
-        <location filename="wdashboard.cpp" line="161"/>
+        <location filename="wdashboard.cpp" line="163"/>
         <source>Store movement</source>
         <translation>Перемещение</translation>
     </message>
     <message>
-        <location filename="wdashboard.cpp" line="165"/>
+        <location filename="wdashboard.cpp" line="167"/>
         <source>Store complectation</source>
         <translation>Комплектация</translation>
     </message>
     <message>
-        <location filename="wdashboard.cpp" line="169"/>
+        <location filename="wdashboard.cpp" line="171"/>
         <source>Store documents</source>
         <translation>Складские документы</translation>
     </message>
     <message>
-        <location filename="wdashboard.cpp" line="185"/>
+        <location filename="wdashboard.cpp" line="187"/>
         <source>Store inventory</source>
         <translation>Инвентаризация</translation>
     </message>
     <message>
-        <location filename="wdashboard.cpp" line="195"/>
-        <location filename="wdashboard.cpp" line="199"/>
+        <location filename="wdashboard.cpp" line="196"/>
+        <location filename="wdashboard.cpp" line="200"/>
         <source>Inventory</source>
         <translation>Инвентаризация</translation>
     </message>
     <message>
-        <location filename="wdashboard.cpp" line="215"/>
+        <location filename="wdashboard.cpp" line="216"/>
         <source>Menu review</source>
         <translation>Обзор меню</translation>
     </message>
@@ -22293,182 +23834,6 @@ This cannot be undone.</source>
         <location filename="../Reports/cr5consuptionbysalesqty.ui" line="61"/>
         <source>Հրաժարվել</source>
         <translation>Отмена</translation>
-    </message>
-</context>
-<context>
-    <name>DlgPaymentType</name>
-    <message>
-        <source>Payment type</source>
-        <translation>Тип оплаты</translation>
-    </message>
-    <message>
-        <source>Code</source>
-        <translation>Код</translation>
-    </message>
-    <message>
-        <source>Display name</source>
-        <translation>Отображаемое название</translation>
-    </message>
-    <message>
-        <source>Leave empty to use the default name</source>
-        <translation>Оставьте пустым, чтобы использовать название по умолчанию</translation>
-    </message>
-    <message>
-        <source>In Waiter</source>
-        <translation>В Waiter</translation>
-    </message>
-    <message>
-        <source>Show and allow this payment in Waiter</source>
-        <translation>Показывать и разрешать этот способ оплаты в Waiter</translation>
-    </message>
-    <message>
-        <source>Require partner</source>
-        <translation>Требовать партнёра</translation>
-    </message>
-    <message>
-        <source>Require a partner for this transfer</source>
-        <translation>При оплате этим переводом требовать партнёра</translation>
-    </message>
-</context>
-<context>
-    <name>DlgSoldItemOrders</name>
-    <message>
-        <source>Orders</source>
-        <translation>Заказы</translation>
-    </message>
-    <message>
-        <source>Header</source>
-        <translation>Заголовок</translation>
-    </message>
-    <message>
-        <source>Id</source>
-        <translation>Код</translation>
-    </message>
-    <message>
-        <source>Order</source>
-        <translation>Заказ</translation>
-    </message>
-    <message>
-        <source>Date</source>
-        <translation>Дата</translation>
-    </message>
-    <message>
-        <source>Hall</source>
-        <translation>Зал</translation>
-    </message>
-    <message>
-        <source>Table</source>
-        <translation>Стол</translation>
-    </message>
-    <message>
-        <source>Qty</source>
-        <translation>Кол-во</translation>
-    </message>
-    <message>
-        <source>Item total</source>
-        <translation>Сумма позиции</translation>
-    </message>
-    <message>
-        <source>Order total</source>
-        <translation>Сумма заказа</translation>
-    </message>
-    <message>
-        <source>%1 — %2 … %3</source>
-        <translation>%1 — %2 … %3</translation>
-    </message>
-    <message>
-        <source>No orders found for %1 in %2 … %3</source>
-        <translation>Нет заказов для %1 за %2 … %3</translation>
-    </message>
-    <message>
-        <source>Loading...</source>
-        <translation>Загрузка…</translation>
-    </message>
-    <message>
-        <source>Order not found</source>
-        <translation>Заказ не найден</translation>
-    </message>
-</context>
-<context>
-    <name>RSoldItemsReport</name>
-    <message>
-        <source>View by orders</source>
-        <translation>Посмотреть по заказам</translation>
-    </message>
-    <message>
-        <source>Select an item</source>
-        <translation>Выберите позицию</translation>
-    </message>
-    <message>
-        <source>Set the period in the filter</source>
-        <translation>Укажите период в фильтре</translation>
-    </message>
-    <message>
-        <source>Order not found</source>
-        <translation>Заказ не найден</translation>
-    </message>
-    <message>
-        <source>Order</source>
-        <translation>Заказ</translation>
-    </message>
-</context>
-<context>
-    <name>DlgCashDiscrepancy</name>
-    <message>
-        <source>Shortage / overage</source>
-        <translation>Недостача / излишек</translation>
-    </message>
-    <message>
-        <source>Date</source>
-        <translation>Дата</translation>
-    </message>
-    <message>
-        <source>Cashbox</source>
-        <translation>Касса</translation>
-    </message>
-    <message>
-        <source>Event</source>
-        <translation>Событие</translation>
-    </message>
-    <message>
-        <source>Type</source>
-        <translation>Тип</translation>
-    </message>
-    <message>
-        <source>Amount</source>
-        <translation>Сумма</translation>
-    </message>
-    <message>
-        <source>Shift</source>
-        <translation>Смена</translation>
-    </message>
-    <message>
-        <source>Shift staff</source>
-        <translation>Сотрудник смены</translation>
-    </message>
-    <message>
-        <source>Counted by</source>
-        <translation>Пересчитал</translation>
-    </message>
-    <message>
-        <source>Resolved</source>
-        <translation>Решено</translation>
-    </message>
-    <message>
-        <source>Comment</source>
-        <translation>Комментарий</translation>
-    </message>
-    <message>
-        <source>How the difference was resolved</source>
-        <translation>Как была решена разница</translation>
-    </message>
-    <message>
-        <source>Resolved by %1, %2</source>
-        <translation>Решил %1, %2</translation>
-    </message>
-    <message>
-        <source>Comment is too long</source>
-        <translation>Комментарий слишком длинный</translation>
     </message>
 </context>
 </TS>

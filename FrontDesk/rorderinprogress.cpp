@@ -7,13 +7,15 @@
 #include <QJsonObject>
 #include <QPalette>
 #include <QShowEvent>
-#include <QStyledItemDelegate>
 #include <QStyleOptionViewItem>
+#include <QStyledItemDelegate>
 #include "c5mainwindow.h"
 #include "c5message.h"
+#include "c5user.h"
 #include "c5utils.h"
 #include "ninterface.h"
 #include "struct_waiter_order.h"
+#include "ui_rabstracteditorreport.h"
 #include "worderinspector.h"
 
 namespace

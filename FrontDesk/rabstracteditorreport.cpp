@@ -17,6 +17,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QPushButton>
 #include <QResizeEvent>
@@ -201,6 +202,17 @@ RAbstractEditorReport::RAbstractEditorReport(const QString &title, QIcon icon, c
 RAbstractEditorReport::~RAbstractEditorReport()
 {
     delete ui;
+}
+
+void RAbstractEditorReport::hotKey(const QString &key)
+{
+    if(key.toLower() == QLatin1String("ctrl+f")) {
+        ui->leFilter->setFocus();
+        ui->leFilter->setSelection(0, ui->leFilter->text().length());
+        return;
+    }
+
+    C5Widget::hotKey(key);
 }
 
 QToolBar* RAbstractEditorReport::toolBar()
@@ -458,7 +470,6 @@ void RAbstractEditorReport::getData()
         for(const QJsonValue &hv : jdoc.value(QStringLiteral("hidden_columns")).toArray()) {
             mReportDefaultHiddenColumns.insert(hv.toInt());
         }
-        applyColumnVisibility();
 
         QJsonArray colWidths = jdoc.value("col_widths").toArray();
 
@@ -489,6 +500,7 @@ void RAbstractEditorReport::getData()
         for(int i = 0; i < mProxyModel->columnCount(); i++) {
             ui->tblTotal->setColumnWidth(i, ui->tbl->columnWidth(i));
         }
+        applyColumnVisibility();
 
         mProxyModel->recalcSums();
         emit mProxyModel->sumsChanged(mProxyModel->columnSums);
@@ -496,11 +508,23 @@ void RAbstractEditorReport::getData()
     });
 }
 
+QString RAbstractEditorReport::columnVisibilityKey() const
+{
+    const int mode = viewModeValue();
+    if(mode < 0) {
+        return QStringLiteral("report_columns_visible_%1").arg(mEditorName);
+    }
+    return QStringLiteral("report_columns_visible_%1_%2").arg(mEditorName).arg(mode);
+}
+
+QJsonObject RAbstractEditorReport::columnVisibilitySettings() const
+{
+    return QJsonDocument::fromJson(__c5config.getRegValue(columnVisibilityKey(), QString()).toString().toUtf8()).object();
+}
+
 void RAbstractEditorReport::applyColumnVisibility()
 {
-    const QString key = QStringLiteral("report_columns_visible_%1").arg(mEditorName);
-    const QString raw = __c5config.getRegValue(key, "").toString();
-    const QJsonObject jvis = QJsonDocument::fromJson(raw.toUtf8()).object();
+    const QJsonObject jvis = columnVisibilitySettings();
     const bool registrySet = !jvis.isEmpty();
 
     for(int i = 0; i < mProxyModel->columnCount(); ++i) {
@@ -512,6 +536,7 @@ void RAbstractEditorReport::applyColumnVisibility()
             visible = !mReportDefaultHiddenColumns.contains(i);
         }
         ui->tbl->setColumnHidden(i, !visible);
+        ui->tblTotal->setColumnHidden(i, !visible);
     }
 }
 
@@ -521,9 +546,7 @@ void RAbstractEditorReport::showColumnVisibilityDialog()
         return;
     }
 
-    const QString key = QStringLiteral("report_columns_visible_%1").arg(mEditorName);
-    const QString raw = __c5config.getRegValue(key, "").toString();
-    QJsonObject jvis = QJsonDocument::fromJson(raw.toUtf8()).object();
+    QJsonObject jvis = columnVisibilitySettings();
     const bool registrySet = !jvis.isEmpty();
     QDialog dlg(this);
     dlg.setWindowTitle(tr("Columns"));
@@ -569,9 +592,10 @@ void RAbstractEditorReport::showColumnVisibilityDialog()
             list->item(i)->setCheckState(Qt::Unchecked);
         }
     });
-    connect(btnReset, &QPushButton::clicked, list, [list] {
+    connect(btnReset, &QPushButton::clicked, this, [this, list] {
         for(int i = 0; i < list->count(); ++i) {
-            list->item(i)->setCheckState(Qt::Checked);
+            const int c = list->item(i)->data(Qt::UserRole).toInt();
+            list->item(i)->setCheckState(mReportDefaultHiddenColumns.contains(c) ? Qt::Unchecked : Qt::Checked);
         }
     });
 
@@ -587,7 +611,7 @@ void RAbstractEditorReport::showColumnVisibilityDialog()
         const bool visible = it->checkState() == Qt::Checked;
         jvis.insert(QString::number(c), visible);
     }
-    __c5config.setRegValue(key, QJsonDocument(jvis).toJson(QJsonDocument::Compact));
+    __c5config.setRegValue(columnVisibilityKey(), QJsonDocument(jvis).toJson(QJsonDocument::Compact));
     applyColumnVisibility();
 }
 
@@ -1011,6 +1035,10 @@ void RAbstractEditorReport::showColumnValueFilterDialog(int col)
     dlg.setWindowTitle(tr("Filter: %1")
                            .arg(mModel->headerData(col, Qt::Horizontal, Qt::DisplayRole).toString()));
     auto *v = new QVBoxLayout(&dlg);
+    auto *leSearch = new QLineEdit;
+    leSearch->setPlaceholderText(tr("Search..."));
+    leSearch->setClearButtonEnabled(true);
+    v->addWidget(leSearch);
     auto *list = new QListWidget;
     list->setMinimumHeight(280);
     for(const QString &val : sorted) {
@@ -1039,23 +1067,41 @@ void RAbstractEditorReport::showColumnValueFilterDialog(int col)
     v->addWidget(box);
     connect(box, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
     connect(box, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    connect(leSearch, &QLineEdit::textChanged, list, [list](const QString &text) {
+        for(int i = 0; i < list->count(); ++i) {
+            QListWidgetItem *it = list->item(i);
+            const bool match = text.isEmpty()
+                                   || it->text().contains(text, Qt::CaseInsensitive)
+                                   || it->data(Qt::UserRole).toString().contains(text, Qt::CaseInsensitive);
+            it->setHidden(!match);
+        }
+    });
     connect(btnAll, &QPushButton::clicked, list, [list] {
         for(int i = 0; i < list->count(); ++i) {
-            list->item(i)->setCheckState(Qt::Checked);
+            QListWidgetItem *it = list->item(i);
+            if(!it->isHidden()) {
+                it->setCheckState(Qt::Checked);
+            }
         }
     });
     connect(btnNone, &QPushButton::clicked, list, [list] {
         for(int i = 0; i < list->count(); ++i) {
-            list->item(i)->setCheckState(Qt::Unchecked);
+            QListWidgetItem *it = list->item(i);
+            if(!it->isHidden()) {
+                it->setCheckState(Qt::Unchecked);
+            }
         }
     });
-    connect(btnReset, &QPushButton::clicked, this, [this, col, list] {
+    connect(btnReset, &QPushButton::clicked, this, [this, col, list, leSearch] {
         mProxyModel->clearColumnValueFilter(col);
+        leSearch->clear();
         for(int i = 0; i < list->count(); ++i) {
+            list->item(i)->setHidden(false);
             list->item(i)->setCheckState(Qt::Checked);
         }
     });
     dlg.resize(500, 420);
+    leSearch->setFocus();
     if(dlg.exec() != QDialog::Accepted) {
         return;
     }

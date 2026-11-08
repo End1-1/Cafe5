@@ -62,12 +62,12 @@
     </widget>
    </item>
    <item row="0" column="1" colspan="2">
-    <widget class="QLineEdit" name="leCashboxId"/>
+    <widget class="QComboBox" name="cbCashbox"/>
    </item>
    <item row="0" column="0">
     <widget class="QLabel" name="labelCashbox">
      <property name="text">
-      <string>Cashbox id</string>
+      <string>Cashbox</string>
      </property>
     </widget>
    </item>

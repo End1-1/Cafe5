@@ -31,7 +31,7 @@
    </property>
    <item row="0" column="0">
     <widget class="QWidget" name="wheader" native="true">
-     <layout class="QGridLayout" name="gridLayout" columnminimumwidth="200,0,0,0,0,0">
+     <layout class="QGridLayout" name="gridLayout" columnminimumwidth="200,0,0,0,0,0,0,0">
       <property name="leftMargin">
        <number>1</number>
       </property>
@@ -47,40 +47,17 @@
       <property name="spacing">
        <number>2</number>
       </property>
-      <item row="0" column="0">
-       <widget class="QLabel" name="lbDate">
-        <property name="text">
-         <string>Date</string>
-        </property>
-       </widget>
-      </item>
-      <item row="0" column="1" colspan="2">
-       <widget class="C5DateEdit" name="deDate"/>
-      </item>
-      <item row="0" column="4">
-       <spacer name="horizontalSpacer">
-        <property name="orientation">
-         <enum>Qt::Orientation::Horizontal</enum>
-        </property>
-        <property name="sizeHint" stdset="0">
-         <size>
-          <width>40</width>
-          <height>20</height>
-         </size>
-        </property>
-       </spacer>
-      </item>
-      <item row="1" column="0">
-       <widget class="QLabel" name="lbDocNum">
-        <property name="text">
-         <string>Number</string>
-        </property>
-       </widget>
-      </item>
-      <item row="1" column="1" colspan="2">
+      <item row="1" column="3" colspan="2">
        <widget class="C5LineEdit" name="leDocNum"/>
       </item>
-      <item row="2" column="0" colspan="6">
+      <item row="4" column="0">
+       <widget class="QLabel" name="lbComment">
+        <property name="text">
+         <string>Comments</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="0" colspan="8">
        <widget class="C5CodeNameSelector" name="wOutputStore">
         <property name="minimumSize">
          <size>
@@ -99,7 +76,7 @@
         </property>
        </widget>
       </item>
-      <item row="3" column="0" colspan="6">
+      <item row="3" column="0" colspan="8">
        <widget class="C5CodeNameSelector" name="wInputStore">
         <property name="minimumSize">
          <size>
@@ -118,15 +95,55 @@
         </property>
        </widget>
       </item>
-      <item row="4" column="0">
-       <widget class="QLabel" name="lbComment">
+      <item row="0" column="6">
+       <spacer name="horizontalSpacer">
+        <property name="orientation">
+         <enum>Qt::Orientation::Horizontal</enum>
+        </property>
+        <property name="sizeHint" stdset="0">
+         <size>
+          <width>40</width>
+          <height>20</height>
+         </size>
+        </property>
+       </spacer>
+      </item>
+      <item row="0" column="0">
+       <widget class="QLabel" name="lbDate">
         <property name="text">
-         <string>Comments</string>
+         <string>Date</string>
         </property>
        </widget>
       </item>
-      <item row="4" column="1" colspan="5">
-       <widget class="C5LineEdit" name="leComment"/>
+      <item row="1" column="0">
+       <widget class="QLabel" name="lbDocNum">
+        <property name="text">
+         <string>Number</string>
+        </property>
+       </widget>
+      </item>
+      <item row="4" column="1" colspan="4">
+       <widget class="C5LineEdit" name="leComment">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+          <horstretch>1</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="3" colspan="2">
+       <widget class="C5DateEdit" name="deDate"/>
+      </item>
+      <item row="4" column="6">
+       <widget class="QCheckBox" name="chGoodsName">
+        <property name="text">
+         <string>Name</string>
+        </property>
+        <property name="checked">
+         <bool>true</bool>
+        </property>
+       </widget>
       </item>
      </layout>
     </widget>
@@ -136,7 +153,7 @@
      <property name="title">
       <string>Complectation</string>
      </property>
-     <layout class="QGridLayout" name="gridComplect" columnminimumwidth="200,0,0,0,0">
+     <layout class="QGridLayout" name="gridComplect" columnminimumwidth="200,0,0,0,0,0,0">
       <property name="leftMargin">
        <number>1</number>
       </property>
@@ -216,6 +233,46 @@
         </property>
        </widget>
       </item>
+      <item row="1" column="3">
+       <widget class="QLabel" name="lbComplectPrice">
+        <property name="text">
+         <string>Cost</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="4">
+       <widget class="C5LineEdit" name="leComplectationPrice">
+        <property name="maximumSize">
+         <size>
+          <width>120</width>
+          <height>16777215</height>
+         </size>
+        </property>
+        <property name="readOnly">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="5">
+       <widget class="QLabel" name="lbComplectAmount">
+        <property name="text">
+         <string>Amount</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="6">
+       <widget class="C5LineEdit" name="leComplectationAmount">
+        <property name="maximumSize">
+         <size>
+          <width>120</width>
+          <height>16777215</height>
+         </size>
+        </property>
+        <property name="readOnly">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
      </layout>
     </widget>
    </item>
@@ -252,9 +309,9 @@
       </spacer>
      </item>
      <item>
-      <widget class="QLabel" name="lbTotal">
+      <widget class="QLabel" name="lbTotalQty">
        <property name="text">
-        <string>Materials</string>
+        <string>Total qty</string>
        </property>
       </widget>
      </item>
@@ -265,12 +322,26 @@
        </property>
       </widget>
      </item>
+     <item>
+      <widget class="QLabel" name="lbTotal">
+       <property name="text">
+        <string>Total</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="C5LineEdit" name="leTotal">
+       <property name="readOnly">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
     </layout>
    </item>
    <item row="3" column="0">
     <widget class="C5TableWidget" name="tblGoods">
      <property name="columnCount">
-      <number>5</number>
+      <number>7</number>
      </property>
      <column>
       <property name="text">
@@ -297,6 +368,16 @@
        <string>Unit</string>
       </property>
      </column>
+     <column>
+      <property name="text">
+       <string>Price</string>
+      </property>
+     </column>
+     <column>
+      <property name="text">
+       <string>Total</string>
+      </property>
+     </column>
     </widget>
    </item>
   </layout>
@@ -321,6 +402,7 @@
    <class>C5CodeNameSelector</class>
    <extends>QFrame</extends>
    <header>c5codenameselector.h</header>
+   <container>1</container>
   </customwidget>
  </customwidgets>
  <resources/>

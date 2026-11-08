@@ -120,6 +120,11 @@ class Cashbox extends Auth
         $session["f_amount_revenue_raw"] = $revenue;
         $session["tender_breakdown"] = cash_ops_session_tender_breakdown($this, (int)$cashbox_session_id, $amountOpen);
         $session["sales_by_payment"] = cash_ops_session_sales_by_payment($this, (int)$cashbox_session_id);
+        $session["cashbox_balances"] = cash_ops_cashbox_session_display_balances(
+            $this,
+            (int)$cashbox_session_id,
+            $expectedCash
+        );
         return $session;
     }
 
@@ -134,17 +139,39 @@ class Cashbox extends Auth
     }
 
     /**
+     * Parse a money value from JSON: 227650, "227650", "227,650", "227.65".
+     */
+    private function parseMoneyAmount(mixed $value): float
+    {
+        if ($value === null || $value === "") {
+            return 0.0;
+        }
+        if (is_int($value) || is_float($value)) {
+            return round((float)$value, 2);
+        }
+        $s = trim(str_replace(["\xC2\xA0", " "], "", (string)$value));
+        if ($s === "") {
+            return 0.0;
+        }
+        if (preg_match('/^\d{1,3}([.,]\d{3})+$/', $s)) {
+            $s = str_replace([".", ","], "", $s);
+            return round((float)$s, 2);
+        }
+        $s = str_replace(",", ".", $s);
+        return round((float)$s, 2);
+    }
+
+    /**
      * Cash left in drawer after the previous closed session for this cashbox.
-     * Used as opening float for the next shift when client sends amount_open=0.
+     * Counted close → physical leftover (f_amount_fact).
+     * Uncounted close → recomputed expected cash (not the possibly stale column).
      */
     private function previousClosingCash(int $cashboxId, ?int $beforeSessionId = null): float
     {
         if ($cashboxId <= 0) {
             return 0.0;
         }
-        $sql = "SELECT f_id, f_amount_fact, f_amount_expected
-                FROM cash_session
-                WHERE f_cashbox_id = ? AND f_state = 2";
+        $sql = "SELECT f_id FROM cash_session WHERE f_cashbox_id = ? AND f_state = 2";
         $types = "i";
         $args = [$cashboxId];
         if ($beforeSessionId !== null && $beforeSessionId > 0) {
@@ -157,22 +184,18 @@ class Cashbox extends Auth
         if (!$prev) {
             return 0.0;
         }
-        $fact = (float)($prev["f_amount_fact"] ?? 0);
-        $expected = (float)($prev["f_amount_expected"] ?? 0);
-        if (abs($fact) >= 0.0001) {
-            return $fact;
+        $raw = $this->GetRawCashboxSession((int)$prev["f_id"]) ?: [];
+        $openAmt = (float)($raw["f_amount_open"] ?? 0);
+        if (abs($openAmt) < 0.0001 && empty($raw["f_open_counted"])) {
+            $openAmt = $this->previousClosingCash($cashboxId, (int)$prev["f_id"]);
         }
-        // Counted empty drawer inserts shortage/overage; uncounted legacy close left fact=0.
-        $reconcile = $this->select(
-            "SELECT 1 AS x FROM cash_operations
-             WHERE f_session_id = ? AND f_operation_type IN (?, ?) LIMIT 1",
-            "iii",
-            [(int)$prev["f_id"], CASH_OP_CASH_SHORTAGE, CASH_OP_CASH_OVERAGE]
-        )->fetch_assoc();
-        if ($reconcile) {
-            return 0.0;
+        require_once __DIR__ . "/../worker/cash-ops-helper.php";
+        $expected = cash_ops_session_expected_cash($this, (int)$prev["f_id"], $openAmt);
+        $fact = (float)($raw["f_amount_fact"] ?? 0);
+        if (!empty($raw["f_cash_counted"])) {
+            return round($fact, 2);
         }
-        return $expected;
+        return round($expected, 2);
     }
 
     /**
@@ -271,7 +294,12 @@ class Cashbox extends Auth
             dieWithCode("Do you want to hack close function of cashbox?");
         }
         $cashCounted = !empty($params->cash_counted);
+        // Cash left in the drawer after close (next shift opening float).
         $amountFact = (float)($params->amount_cash ?? ($params->amount_fact ?? 0));
+        $collection = round((float)($params->amount_collection ?? 0), 2);
+        if ($collection < 0) {
+            $collection = 0.0;
+        }
         $currencyId = $this->resolveCurrencyId($params, $cashboxId);
         // Always resolve opening float (explicit f_amount_open, else previous close cash).
         $amountOpen = (float)$this->resolveSessionAmountOpen(is_array($cashbox) ? $cashbox : []);
@@ -280,45 +308,48 @@ class Cashbox extends Auth
             $cashbox["f_amount_open"] = $amountOpen;
         }
         $expectedCash = cash_ops_session_expected_cash($this, (int)$cash_session["f_id"], $amountOpen);
-        $diff = $amountFact - $expectedCash;
+        $now = date("Y-m-d H:i:s");
+        $diff = 0.0;
 
-        if ($cashCounted && abs($diff) > 0.0001) {
-            $isSurplus = $diff > 0;
-            cash_ops_insert($this, [
-                "f_cashbox_id" => $cash_session["f_cashbox_id"],
-                "f_session_id" => $cash_session["f_id"],
-                "f_order_id" => "",
-                "f_user" => $userId,
-                "f_operation_type" => $isSurplus ? CASH_OP_CASH_OVERAGE : CASH_OP_CASH_SHORTAGE,
-                "f_datetime" => date("Y-m-d H:i:s"),
-                "f_payment_type_id" => PAYMENT_TYPE_CASH,
-                "f_affects_float" => 0,
-                "f_debit" => $isSurplus ? abs($diff) : 0,
-                "f_credit" => $isSurplus ? 0 : abs($diff),
-                "f_currency_id" => $currencyId,
-                "f_comment" => ($isSurplus ? Translator::t("Cashbox close surplus") : Translator::t("Cashbox close shortage"))
-                    . ": " . number_format(abs($diff), 2, ".", ""),
-            ]);
-            $shiftUserId = (int)($cashbox["f_user_open"] ?? 0);
-            cash_discrepancy_log(
-                $this,
-                CASH_DISCREPANCY_STAGE_CLOSE,
-                $diff,
-                (int)$cash_session["f_cashbox_id"],
-                (int)$cash_session["f_id"],
-                $shiftUserId > 0 ? $shiftUserId : $userId,
-                $userId,
-                $currencyId,
-                date("Y-m-d H:i:s")
-            );
-        }
-        // No cash count → cash stays in drawer; next shift opens with this amount.
-        if (!$cashCounted) {
+        if ($cashCounted) {
+            // Accounted total = left in drawer + collected. Compare to book expected.
+            $accounted = round($amountFact + $collection, 2);
+            $diff = round($accounted - $expectedCash, 2);
+            if (abs($diff) > 0.0001) {
+                // Count gap stays in cash_discrepancy. A cash_operations row
+                // was being added into the cashbox balance and drove it negative.
+                $shiftUserId = (int)($cashbox["f_user_open"] ?? 0);
+                cash_discrepancy_log(
+                    $this,
+                    CASH_DISCREPANCY_STAGE_CLOSE,
+                    $diff,
+                    (int)$cash_session["f_cashbox_id"],
+                    (int)$cash_session["f_id"],
+                    $shiftUserId > 0 ? $shiftUserId : $userId,
+                    $userId,
+                    $currencyId,
+                    $now
+                );
+            }
+            if ($collection > 0.009) {
+                $this->writeCashCollectionOps(
+                    (int)$cash_session["f_cashbox_id"],
+                    (int)$cash_session["f_id"],
+                    $userId,
+                    $collection,
+                    $currencyId,
+                    $now,
+                    trim((string)($params->collection_comment ?? ""))
+                );
+            }
+        } else {
+            // No cash count → cash stays in drawer; next shift opens with this amount.
             $amountFact = $expectedCash;
             $diff = 0.0;
+            $collection = 0.0;
         }
         $cashbox["f_state"] = 2;
-        $cashbox["f_date_close"] = date("Y-m-d H:i:s");
+        $cashbox["f_date_close"] = $now;
         $cashbox["f_user_close"] = $userId;
         $cashbox["f_amount_fact"] = $amountFact;
         $cashbox["f_amount_expected"] = $expectedCash;
@@ -326,6 +357,11 @@ class Cashbox extends Auth
         $cashbox["f_cash_counted"] = $cashCounted ? 1 : 0;
         $this->update("cash_session", $cashbox, $cashbox["f_id"]);
         $session = $this->GetCashboxSession($cash_session["f_id"]);
+        if (is_array($session)) {
+            $session["f_amount_collection"] = money_fmt($collection);
+            $session["f_amount_collection_raw"] = $collection;
+            $session["f_amount_left_in_drawer"] = money_fmt($amountFact);
+        }
         return $session;
     }
 
@@ -345,12 +381,17 @@ class Cashbox extends Auth
     public function MoveMoney($params)
     {
         require_once __DIR__ . "/../worker/cash-ops-helper.php";
-        $cash_session = $this->GetOpenCashboxSession($params->cashbox_id);
-        if (!$cash_session) {
-            die(Translator::t("No active session"));
+        $withoutSession = !empty($params->without_session);
+        $sessionId = 0;
+        if (!$withoutSession) {
+            $cash_session = $this->GetOpenCashboxSession($params->cashbox_id);
+            if (!$cash_session) {
+                die(Translator::t("No active session"));
+            }
+            $sessionId = (int)$cash_session["f_id"];
         }
         $v["f_cashbox_id"] = $params->cashbox_id;
-        $v["f_session_id"] = $cash_session["f_id"];
+        $v["f_session_id"] = $sessionId;
         $v["f_order_id"] = $params->f_order_id;
         $v["f_user"] = $this->userid;
         $v["f_operation_type"] = $this->resolveCashOperationType($params);
@@ -361,16 +402,14 @@ class Cashbox extends Auth
         } else {
             $v["f_datetime"] = date("Y-m-d H:i:s");
         }
-        $v["f_payment_type_id"] = $params->f_payment_type_id;
         $v["f_debit"] = $params->f_debit;
         $v["f_credit"] = $params->f_credit;
         $v["f_currency_id"] = $this->resolveCurrencyId($params, (int)$params->cashbox_id);
         $v["f_comment"]  = $params->f_comment;
         cash_ops_insert($this, $v);
-        $pt = (int)$v["f_payment_type_id"];
-        if (cash_ops_affects_float($pt)) {
+        if ($sessionId > 0 && $this->cashboxIsCash((int)$params->cashbox_id)) {
             $delta = (float)$v["f_debit"] - (float)$v["f_credit"];
-            cash_ops_adjust_session_float($this, (int)$cash_session["f_id"], $delta);
+            cash_ops_adjust_session_float($this, $sessionId, $delta);
         }
         $this->echoResult();
     }
@@ -382,7 +421,7 @@ class Cashbox extends Auth
             dieWithCode("id not specified");
         }
         $row = $this->select(
-            "SELECT f_id, f_cashbox_id, f_session_id, f_order_id, f_operation_type, f_payment_type_id, f_datetime, f_debit, f_credit, f_currency_id, f_comment FROM cash_operations WHERE f_id=?",
+            "SELECT op.f_id, op.f_cashbox_id, op.f_session_id, op.f_order_id, op.f_operation_type, COALESCE(cb.f_id, 1) AS f_payment_type_id, op.f_datetime, op.f_debit, op.f_credit, op.f_currency_id, op.f_comment FROM cash_operations op LEFT JOIN cash_box cb ON cb.f_id = op.f_cashbox_id WHERE op.f_id=?",
             "i",
             [$id]
         )->fetch_assoc();
@@ -404,7 +443,11 @@ class Cashbox extends Auth
         if ($id <= 0) {
             dieWithCode("id not specified");
         }
-        $existing = $this->select("SELECT f_id, f_order_id FROM cash_operations WHERE f_id=?", "i", [$id])->fetch_assoc();
+        $existing = $this->select(
+            "SELECT f_id, f_order_id, f_cashbox_id, f_session_id, f_debit, f_credit, COALESCE(f_affects_float, 0) AS f_affects_float FROM cash_operations WHERE f_id=?",
+            "i",
+            [$id]
+        )->fetch_assoc();
         if (!$existing) {
             die(Translator::t("Not found"));
         }
@@ -413,12 +456,19 @@ class Cashbox extends Auth
             die(Translator::t("Only direct cash operations can be edited."));
         }
 
+        require_once __DIR__ . "/../worker/cash-ops-helper.php";
         $v = [];
         $cashboxId = (int)($params->f_cashbox_id ?? $params->cashbox_id ?? 0);
-        if ($cashboxId > 0) {
-            $v["f_cashbox_id"] = $cashboxId;
+        if ($cashboxId <= 0) {
+            $cashboxId = (int)($params->f_payment_type_id ?? 0);
         }
-        $v["f_payment_type_id"] = (int)($params->f_payment_type_id ?? 0);
+        if ($cashboxId <= 0) {
+            dieWithCode("cashbox_id not specified");
+        }
+        ensure_cashbox_for_payment_type($this, $cashboxId);
+        $v["f_cashbox_id"] = $cashboxId;
+        $affects = payment_type_is_cash($this, $cashboxId) ? 1 : 0;
+        $v["f_affects_float"] = $affects;
         $v["f_debit"] = (float)($params->f_debit ?? 0);
         $v["f_credit"] = (float)($params->f_credit ?? 0);
         $v["f_operation_type"] = $this->resolveCashOperationType($params);
@@ -429,7 +479,9 @@ class Cashbox extends Auth
         } else {
             $v["f_datetime"] = date("Y-m-d H:i:s");
         }
-        $v["f_currency_id"] = $this->resolveCurrencyId($params);
+        $currencyRow = $this->select("SELECT f_currency_id FROM cash_box WHERE f_id=?", "i", [$cashboxId])->fetch_assoc();
+        $currencyId = (int)($currencyRow["f_currency_id"] ?? 0);
+        $v["f_currency_id"] = $currencyId > 0 ? $currencyId : 1;
         $v["f_comment"] = trim((string)($params->f_comment ?? ""));
 
         if ((float)$v["f_debit"] <= 0.009 && (float)$v["f_credit"] <= 0.009) {
@@ -439,7 +491,50 @@ class Cashbox extends Auth
             die(Translator::t("Comment is required"));
         }
 
+        $oldSession = (int)($existing["f_session_id"] ?? 0);
+        $oldBox = (int)($existing["f_cashbox_id"] ?? 0);
+        $oldAffects = (int)($existing["f_affects_float"] ?? 0) !== 0;
+        $oldDelta = $oldAffects ? ((float)$existing["f_debit"] - (float)$existing["f_credit"]) : 0.0;
+        $newDelta = $affects ? ((float)$v["f_debit"] - (float)$v["f_credit"]) : 0.0;
+        if ($oldSession > 0 && $oldBox !== $cashboxId) {
+            if (abs($oldDelta) > 0.00001) {
+                cash_ops_adjust_session_float($this, $oldSession, -$oldDelta);
+            }
+            $v["f_session_id"] = 0;
+        } elseif ($oldSession > 0 && abs($newDelta - $oldDelta) > 0.00001) {
+            cash_ops_adjust_session_float($this, $oldSession, $newDelta - $oldDelta);
+        }
+
         $this->update("cash_operations", $v, $id);
+        $this->echoResult();
+    }
+
+    public function DeleteCashOperation($params)
+    {
+        $id = (int)($params->id ?? 0);
+        if ($id <= 0) {
+            dieWithCode("id not specified");
+        }
+        $existing = $this->select(
+            "SELECT f_id, f_order_id, f_session_id, f_debit, f_credit, COALESCE(f_affects_float, 0) AS f_affects_float FROM cash_operations WHERE f_id=?",
+            "i",
+            [$id]
+        )->fetch_assoc();
+        if (!$existing) {
+            die(Translator::t("Not found"));
+        }
+        $orderId = trim((string)($existing["f_order_id"] ?? ""));
+        if ($orderId !== "") {
+            die(Translator::t("Only direct cash operations can be edited."));
+        }
+
+        $sessionId = (int)($existing["f_session_id"] ?? 0);
+        if ($sessionId > 0 && (int)$existing["f_affects_float"] !== 0) {
+            require_once __DIR__ . "/../worker/cash-ops-helper.php";
+            $delta = (float)$existing["f_debit"] - (float)$existing["f_credit"];
+            cash_ops_adjust_session_float($this, $sessionId, -$delta);
+        }
+        $this->select("DELETE FROM cash_operations WHERE f_id=?", "i", [$id], true);
         $this->echoResult();
     }
 
@@ -450,15 +545,19 @@ class Cashbox extends Auth
             dieWithCode("cashbox_id not specified");
         }
         $this->result["cashbox_id"] = $cashbox_id;
+        $amountOpen = $this->parseMoneyAmount($params->amount_open ?? 0);
         if (!empty($params->cash_counted)) {
             $this->result["open_reconcile"] = $this->openCountedSession(
                 $cashbox_id,
                 (int)$this->userid,
-                round((float)($params->amount_open ?? 0), 2),
+                $amountOpen,
                 $params
             );
         } else {
-            $this->ensureOpenSession($cashbox_id, (int)$this->userid, (float)($params->amount_open ?? 0));
+            $this->ensureOpenSession($cashbox_id, (int)$this->userid, $amountOpen);
+        }
+        if ($this->cashboxIsCash($cashbox_id)) {
+            $this->openCashlessSessions((int)$this->userid);
         }
         $cashbox = $this->GetOpenCashboxSession($cashbox_id);
         $this->result["cashbox_session"] = $cashbox ?? [];
@@ -466,7 +565,8 @@ class Cashbox extends Auth
     }
 
     /**
-     * Cash ops without a session (collection after close, office transfers) since the last close.
+     * Cash that moved the drawer with no session (collection after close, office transfers) since the last close.
+     * Shortage/overage rows are not drawer movement.
      */
     private function cashMovedOutsideSession(int $cashboxId): float
     {
@@ -483,31 +583,51 @@ class Cashbox extends Auth
             "SELECT COALESCE(SUM(f_debit), 0) - COALESCE(SUM(f_credit), 0) AS f_net
              FROM cash_operations
              WHERE f_cashbox_id = ? AND COALESCE(f_session_id, 0) = 0
-               AND f_payment_type_id = ? AND f_datetime >= ?",
-            "iis",
-            [$cashboxId, PAYMENT_TYPE_CASH, $since]
+               AND f_affects_float = 1
+               AND f_operation_type NOT IN (?, ?)
+               AND f_datetime >= ?",
+            "iiis",
+            [$cashboxId, CASH_OP_CASH_SHORTAGE, CASH_OP_CASH_OVERAGE, $since]
         )->fetch_assoc();
         return (float)($row["f_net"] ?? 0);
     }
 
     /**
+     * Cash that should be in the drawer at open: leftover of the previous close,
+     * plus drawer ops recorded after that close with no session.
+     * Not the all-time sum of cash_operations — that sum includes discrepancy rows and ignores the counted leftover.
+     */
+    private function drawerBookForOpen(int $cashboxId): float
+    {
+        return round($this->previousClosingCash($cashboxId) + $this->cashMovedOutsideSession($cashboxId), 2);
+    }
+
+    /**
      * Open with a physical cash count.
-     * The amount already in the drawer stays the opening balance.
-     * The typed amount is compared with it; only the difference is recorded.
+     * Opening float = amount typed (cash in drawer now).
+     * Book = cash left at the previous close. Same amount → no shortage/overage.
+     * A real gap is stored only in cash_discrepancy and is not a shift movement.
      *
      * @return array<string,mixed>
      */
     private function openCountedSession(int $cashboxId, int $userId, float $counted, object $params): array
     {
         require_once __DIR__ . "/../worker/cash-ops-helper.php";
-        if ($this->GetOpenedCashboxSessionId($cashboxId)) {
-            dieWithCode(Translator::t("Cashbox session is already open"));
+        $counted = round($counted, 2);
+        $existing = $this->GetOpenedCashboxSessionId($cashboxId);
+        if ($existing) {
+            return $this->applyOpenCountToSession(
+                (int)$existing["f_id"],
+                $cashboxId,
+                $userId,
+                $counted,
+                $params
+            );
         }
 
-        // Cash already in the drawer. The amount typed at open is a count of that cash,
-        // not extra money added on top of it.
-        $carry = round($this->previousClosingCash($cashboxId) + $this->cashMovedOutsideSession($cashboxId), 2);
-        $diff = round($counted - $carry, 2);
+        $currencyId = $this->resolveCurrencyId($params, $cashboxId);
+        $book = $this->drawerBookForOpen($cashboxId);
+        $diff = round($counted - $book, 2);
         $now = date("Y-m-d H:i:s");
 
         $this->beginTransaction();
@@ -516,103 +636,205 @@ class Cashbox extends Auth
             "f_cashbox_id" => $cashboxId,
             "f_user_open" => $userId,
             "f_date_open" => $now,
-            "f_amount_open" => $carry,
+            "f_amount_open" => $counted,
             "f_open_counted" => 1,
             "f_amount_fact" => 0,
             "f_amount_expected" => $counted,
-            "f_amount_difference" => 0,
+            "f_amount_difference" => $diff,
         ]);
         $session = $this->GetOpenedCashboxSessionId($cashboxId);
         $sessionId = (int)($session["f_id"] ?? 0);
-
-        if ($sessionId > 0 && abs($diff) > 0.009) {
-            $isSurplus = $diff > 0;
-            cash_ops_insert($this, [
-                "f_cashbox_id" => $cashboxId,
-                "f_session_id" => $sessionId,
-                "f_order_id" => "",
-                "f_user" => $userId,
-                "f_operation_type" => $isSurplus ? CASH_OP_CASH_OVERAGE : CASH_OP_CASH_SHORTAGE,
-                "f_datetime" => $now,
-                "f_payment_type_id" => PAYMENT_TYPE_CASH,
-                "f_affects_float" => 1,
-                "f_debit" => $isSurplus ? abs($diff) : 0,
-                "f_credit" => $isSurplus ? 0 : abs($diff),
-                "f_currency_id" => $this->resolveCurrencyId($params, $cashboxId),
-                "f_comment" => ($isSurplus ? Translator::t("Cashbox open surplus") : Translator::t("Cashbox open shortage"))
-                    . ": " . number_format(abs($diff), 2, ".", ""),
-            ]);
-            // The drawer was left by the previous shift: it is responsible for the difference.
-            $prevSession = $this->select(
-                "SELECT f_user_open, f_user_close FROM cash_session
-                 WHERE f_cashbox_id = ? AND f_state = 2 AND f_id < ?
-                 ORDER BY f_id DESC LIMIT 1",
-                "ii",
-                [$cashboxId, $sessionId]
-            )->fetch_assoc();
-            $shiftUserId = (int)($prevSession["f_user_close"] ?? 0);
-            if ($shiftUserId <= 0) {
-                $shiftUserId = (int)($prevSession["f_user_open"] ?? 0);
-            }
-            cash_discrepancy_log(
-                $this,
-                CASH_DISCREPANCY_STAGE_OPEN,
-                $diff,
-                $cashboxId,
-                $sessionId,
-                $shiftUserId > 0 ? $shiftUserId : $userId,
-                $userId,
-                $this->resolveCurrencyId($params, $cashboxId),
-                $now
-            );
-        }
+        $this->writeOpenCountDiscrepancy($cashboxId, $sessionId, $userId, $diff, $currencyId, $now);
         $this->commit();
 
+        return $this->openReconcilePayload($book, $counted, $diff);
+    }
+
+    /**
+     * Physical count on a session that was auto-opened with leftover (no count yet).
+     * Book is this session's drawer (opening float + ops that move it), not the all-time cashbox sum.
+     *
+     * @return array<string,mixed>
+     */
+    private function applyOpenCountToSession(
+        int $sessionId,
+        int $cashboxId,
+        int $userId,
+        float $counted,
+        object $params
+    ): array {
+        require_once __DIR__ . "/../worker/cash-ops-helper.php";
+        $raw = $this->GetRawCashboxSession($sessionId) ?: [];
+        if (!empty($raw["f_open_counted"])) {
+            dieWithCode(Translator::t("Cashbox session is already open"));
+        }
+        $currencyId = $this->resolveCurrencyId($params, $cashboxId);
+        $oldOpen = $this->resolveSessionAmountOpen($raw);
+        $sessionExpected = round(cash_ops_session_expected_cash($this, $sessionId, $oldOpen), 2);
+        $floatOps = round($sessionExpected - $oldOpen, 2);
+        $book = $sessionExpected;
+        $counted = round($counted, 2);
+        $diff = round($counted - $book, 2);
+        $newOpen = round($counted - $floatOps, 2);
+        $now = date("Y-m-d H:i:s");
+
+        $this->beginTransaction();
+        $this->update("cash_session", [
+            "f_amount_open" => $newOpen,
+            "f_open_counted" => 1,
+            "f_amount_expected" => $counted,
+            "f_amount_difference" => $diff,
+        ], $sessionId);
+        $this->writeOpenCountDiscrepancy($cashboxId, $sessionId, $userId, $diff, $currencyId, $now);
+        $this->commit();
+
+        return $this->openReconcilePayload($book, $counted, $diff);
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    private function openReconcilePayload(float $book, float $counted, float $diff): array
+    {
         return [
-            "f_amount_expected_cash" => money_fmt($carry),
+            "f_amount_expected_cash" => money_fmt($book),
+            "f_amount_book" => money_fmt($book),
             "f_amount_fact" => money_fmt($counted),
+            "f_amount_open" => money_fmt($counted),
             "f_amount_difference" => money_fmt(abs($diff)),
             "f_amount_difference_raw" => $diff,
         ];
     }
 
+    private function writeOpenCountDiscrepancy(
+        int $cashboxId,
+        int $sessionId,
+        int $userId,
+        float $diff,
+        int $currencyId,
+        string $now
+    ): void {
+        require_once __DIR__ . "/../worker/cash-ops-helper.php";
+        if ($sessionId <= 0 || abs($diff) <= 0.009) {
+            return;
+        }
+        // Counted cash is compared with the drawer book only.
+        // The gap stays in cash_discrepancy and is not a shift movement
+        // (no cash_operations row — that row was showing up as a payment line).
+        $prevSession = $this->select(
+            "SELECT f_user_open, f_user_close FROM cash_session
+             WHERE f_cashbox_id = ? AND f_state = 2 AND f_id < ?
+             ORDER BY f_id DESC LIMIT 1",
+            "ii",
+            [$cashboxId, $sessionId]
+        )->fetch_assoc();
+        $shiftUserId = (int)($prevSession["f_user_close"] ?? 0);
+        if ($shiftUserId <= 0) {
+            $shiftUserId = (int)($prevSession["f_user_open"] ?? 0);
+        }
+        cash_discrepancy_log(
+            $this,
+            CASH_DISCREPANCY_STAGE_OPEN,
+            $diff,
+            $cashboxId,
+            $sessionId,
+            $shiftUserId > 0 ? $shiftUserId : $userId,
+            $userId,
+            $currencyId,
+            $now
+        );
+    }
+
     public function Close($params)
     {
+        $cashboxId = (int)($params->cashbox_id ?? 0);
         $session = $this->closeSessionInternal($params);
+        if ($this->cashboxIsCash($cashboxId)) {
+            $this->closeCashlessSessions((int)$this->userid);
+        }
         $this->result["cashbox"] = $session;
         $this->echoResult();
     }
 
+    private function cashboxIsCash(int $cashboxId): bool
+    {
+        if ($cashboxId <= 0) {
+            return false;
+        }
+        require_once __DIR__ . "/../worker/cash-ops-helper.php";
+        return payment_type_is_cash($this, $cashboxId);
+    }
+
     /**
-     * Net balance per payment type for a cashbox (same basis as revenue report total).
+     * Cashless methods opened with the cash shift. No float count.
+     */
+    private function openCashlessSessions(int $userId): void
+    {
+        require_once __DIR__ . "/../worker/cash-ops-helper.php";
+        foreach ($this->cashlessCashboxIds() as $id) {
+            $this->ensureOpenSession($id, $userId, 0);
+        }
+    }
+
+    private function closeCashlessSessions(int $userId): void
+    {
+        foreach ($this->cashlessCashboxIds() as $id) {
+            if (!$this->GetOpenedCashboxSessionId($id)) {
+                continue;
+            }
+            $this->closeSessionInternal((object)[
+                "cashbox_id" => $id,
+                "cash_counted" => false,
+                "amount_fact" => 0,
+            ], $userId);
+        }
+    }
+
+    /** @return list<int> */
+    private function cashlessCashboxIds(): array
+    {
+        require_once __DIR__ . "/../worker/cash-ops-helper.php";
+        $rows = $this->select("SELECT f_id FROM cash_box")->fetch_all(MYSQLI_ASSOC);
+        $ids = [];
+        foreach ($rows as $r) {
+            $id = (int)$r["f_id"];
+            if ($id <= 0 || payment_type_is_cash($this, $id)) {
+                continue;
+            }
+            $ids[] = $id;
+        }
+        return $ids;
+    }
+
+    /**
+     * Payment method of a cashbox. The cashbox id is the method id.
+     */
+    private function cashboxPaymentTypeId(int $cashboxId): int
+    {
+        if ($cashboxId <= 0) {
+            return 0;
+        }
+        $row = $this->select("SELECT f_id FROM cash_box WHERE f_id=?", "i", [$cashboxId])->fetch_assoc();
+        return $row ? $cashboxId : 0;
+    }
+
+    /**
+     * Balance of this cashbox. The cashbox is the payment method.
      *
      * @return array<int,float> payment_type_id => available amount
      */
     private function cashboxFundsByCashbox(int $cashboxId, int $currencyId): array
     {
         require_once __DIR__ . "/../worker/cash-ops-helper.php";
-        $funds = [];
-
-        $rows = $this->select(
-            "SELECT op.f_payment_type_id,
-                    SUM(COALESCE(op.f_debit, 0) - COALESCE(op.f_credit, 0)) AS f_available
-             FROM cash_operations op
-             WHERE op.f_cashbox_id = ?
-               AND COALESCE(op.f_currency_id, 1) = ?
-             GROUP BY op.f_payment_type_id",
-            "ii",
-            [$cashboxId, $currencyId]
-        )->fetch_all(MYSQLI_ASSOC);
-
-        foreach ($rows as $r) {
-            $pt = (int)$r["f_payment_type_id"];
-            if ($pt <= 0 || !cash_ops_counts_as_funds($pt)) {
-                continue;
-            }
-            $funds[$pt] = (float)$r["f_available"];
+        $pt = $this->cashboxPaymentTypeId($cashboxId);
+        if ($pt <= 0) {
+            $pt = PAYMENT_TYPE_CASH;
         }
-
-        return $funds;
+        $available = cash_ops_cashbox_balance($this, $cashboxId, $currencyId);
+        if (!cash_ops_counts_as_funds($pt)) {
+            return [];
+        }
+        return [$pt => $available];
     }
 
     /**
@@ -627,8 +849,11 @@ class Cashbox extends Auth
         $funds = [];
 
         $rows = $this->select(
-            "SELECT f_payment_type_id, SUM(COALESCE(f_debit,0) - COALESCE(f_credit,0)) AS f_available
-             FROM cash_operations WHERE f_session_id=? GROUP BY f_payment_type_id",
+            "SELECT cb.f_id AS f_payment_type_id, SUM(COALESCE(op.f_debit,0) - COALESCE(op.f_credit,0)) AS f_available
+             FROM cash_operations op
+             JOIN cash_box cb ON cb.f_id = op.f_cashbox_id
+             WHERE op.f_session_id=? AND op.f_affects_float = 1
+             GROUP BY cb.f_id",
             "i",
             [$sessionId]
         )->fetch_all(MYSQLI_ASSOC);
@@ -648,43 +873,91 @@ class Cashbox extends Auth
 
     public function GetCashboxFunds($params)
     {
+        require_once __DIR__ . "/../worker/cash-ops-helper.php";
         $cashboxId = (int)($params->cashbox_id ?? 0);
-        if ($cashboxId <= 0) {
-            dieWithCode("cashbox_id not specified");
+        $paymentTypeId = (int)($params->payment_type_id ?? 0);
+        if ($cashboxId <= 0 && $paymentTypeId > 0) {
+            $cashboxId = cashbox_for_payment_type($this, $paymentTypeId);
         }
 
         $currencyId = $this->resolveCurrencyId($params, $cashboxId);
+        if ($cashboxId <= 0) {
+            $balance = 0.0;
+            if ($paymentTypeId > 0) {
+                $row = $this->select(
+                    "SELECT SUM(COALESCE(op.f_debit, 0) - COALESCE(op.f_credit, 0)) AS f_available
+                     FROM cash_operations op
+                     JOIN cash_box c ON c.f_id = op.f_cashbox_id
+                     WHERE COALESCE(op.f_currency_id, 1) = ?
+                       AND c.f_id = ?",
+                    "ii",
+                    [$currencyId, $paymentTypeId]
+                )->fetch_assoc();
+                $balance = round((float)($row["f_available"] ?? 0), 2);
+            }
+            $this->result["funds"] = [];
+            $this->result["balance"] = $balance;
+            $this->result["currency_id"] = $currencyId;
+            $this->echoResult();
+            return;
+        }
 
         $funds = $this->cashboxFundsByCashbox($cashboxId, $currencyId);
 
-        require_once __DIR__ . "/../worker/cash-ops-helper.php";
-        $payment = require __DIR__ . "/../worker/dict-payment.php";
         $out = [];
-        foreach ($payment["types"] as $pt) {
-            if (!cash_ops_counts_as_funds((int)$pt)) {
-                continue;
-            }
-            $available = round((float)($funds[$pt] ?? 0), 2);
-            if ($available <= 0.00001) {
-                continue;
-            }
+        $balance = 0.0;
+        foreach ($funds as $pt => $available) {
+            $available = round((float)$available, 2);
             $out[] = [
-                "f_payment_type_id" => $pt,
+                "f_payment_type_id" => (int)$pt,
                 "f_name" => payment_type_name($this, (int)$pt),
                 "f_available" => $available,
                 "f_available_fmt" => number_format($available, 2, ".", ""),
             ];
+            if ($paymentTypeId > 0 && (int)$pt === $paymentTypeId) {
+                $balance = $available;
+            }
+        }
+        if ($paymentTypeId <= 0) {
+            if (count($funds) === 1) {
+                $balance = round((float)reset($funds), 2);
+            } else {
+                foreach ($funds as $available) {
+                    $balance += (float)$available;
+                }
+                $balance = round($balance, 2);
+            }
         }
 
         $this->result["funds"] = $out;
+        $this->result["balance"] = $balance;
         $this->result["currency_id"] = $currencyId;
         $this->echoResult();
     }
 
+    /**
+     * Cashbox of a payment method. Creates the cashbox when the method does not have one yet.
+     */
+    private function ensureMethodCashbox(int $cashboxId, int $paymentTypeId): int
+    {
+        if ($cashboxId > 0) {
+            return $cashboxId;
+        }
+        require_once __DIR__ . "/../worker/cash-ops-helper.php";
+        return ensure_cashbox_for_payment_type($this, $paymentTypeId);
+    }
+
     public function TransferFunds($params)
     {
-        $sourceId = (int)($params->source_cashbox_id ?? 0);
-        $destId = (int)($params->dest_cashbox_id ?? 0);
+        require_once __DIR__ . "/../worker/cash-ops-helper.php";
+        $sourceId = $this->ensureMethodCashbox(
+            (int)($params->source_cashbox_id ?? 0),
+            (int)($params->source_payment_type_id ?? 0)
+        );
+        $destId = $this->ensureMethodCashbox(
+            (int)($params->dest_cashbox_id ?? 0),
+            (int)($params->dest_payment_type_id ?? 0)
+        );
         $items = $params->items ?? [];
 
         if ($sourceId <= 0) {
@@ -698,17 +971,13 @@ class Cashbox extends Auth
         }
 
         $currencyId = $this->resolveCurrencyId($params, $sourceId);
-        $available = $this->cashboxFundsByCashbox($sourceId, $currencyId);
 
         $transfers = [];
         foreach ((array)$items as $it) {
             $pt = (int)($it->f_payment_type_id ?? 0);
             $amount = round((float)($it->amount ?? 0), 2);
-            if ($pt <= 0 || $amount <= 0.00001) {
+            if ($amount <= 0.00001) {
                 continue;
-            }
-            if ($amount - (float)($available[$pt] ?? 0) > 0.00001) {
-                dieWithCode(Translator::t("Amount exceeds available funds"));
             }
             $transfers[] = ["pt" => $pt, "amount" => $amount];
         }
@@ -729,14 +998,18 @@ class Cashbox extends Auth
         }
 
         require_once __DIR__ . "/../worker/cash-ops-helper.php";
+        $sourceType = $this->cashboxPaymentTypeId($sourceId);
+        $destType = $this->cashboxPaymentTypeId($destId);
         foreach ($transfers as $t) {
+            $outType = $sourceType > 0 ? $sourceType : (int)$t["pt"];
+            $inType = $destType > 0 ? $destType : (int)$t["pt"];
             cash_ops_insert($this, [
                 "f_cashbox_id" => $sourceId,
                 "f_session_id" => 0,
                 "f_order_id" => "",
                 "f_user" => $this->userid,
                 "f_operation_type" => CASH_OP_TRANSFER_OUT,
-                "f_payment_type_id" => $t["pt"],
+                "f_payment_type_id" => $outType,
                 "f_datetime" => $now,
                 "f_debit" => 0,
                 "f_credit" => $t["amount"],
@@ -750,7 +1023,7 @@ class Cashbox extends Auth
                 "f_order_id" => "",
                 "f_user" => $this->userid,
                 "f_operation_type" => CASH_OP_TRANSFER_IN,
-                "f_payment_type_id" => $t["pt"],
+                "f_payment_type_id" => $inType,
                 "f_datetime" => $now,
                 "f_debit" => $t["amount"],
                 "f_credit" => 0,
@@ -763,50 +1036,53 @@ class Cashbox extends Auth
         $this->echoResult();
     }
 
-    /** Restaurant config (workstation type 5): f_collection_cashbox_id, 0 when unset. */
+    /** Restaurant/shop workstation config: f_collection_cashbox_id, 0 when unset. */
     private function collectionCashboxId(): int
     {
-        $row = $this->select(
-            "SELECT f_config FROM workstations WHERE f_type = 5 ORDER BY f_id ASC LIMIT 1"
-        )->fetch_assoc();
-        $cfg = json_decode((string)($row["f_config"] ?? "{}"), true);
-        return is_array($cfg) ? max(0, (int)($cfg["f_collection_cashbox_id"] ?? 0)) : 0;
+        foreach ([5, 2, 1] as $type) {
+            $row = $this->select(
+                "SELECT f_config FROM workstations WHERE f_type = ? ORDER BY f_id ASC LIMIT 1",
+                "i",
+                [$type]
+            )->fetch_assoc();
+            if (!$row) {
+                continue;
+            }
+            $cfg = json_decode((string)($row["f_config"] ?? "{}"), true);
+            $id = is_array($cfg) ? max(0, (int)($cfg["f_collection_cashbox_id"] ?? 0)) : 0;
+            if ($id > 0) {
+                return $id;
+            }
+        }
+        return 0;
     }
 
     /**
-     * Cash collection (encashment): cash leaves the source cashbox.
-     * With f_collection_cashbox_id set, the same amount arrives there as a transfer;
-     * otherwise only the outgoing operation is written.
+     * Write collection ops (no transaction / echo). Session float adjusted when sessionId > 0.
+     *
+     * @return int destination cashbox id (0 if only outgoing)
      */
-    public function CashCollection($params)
-    {
+    private function writeCashCollectionOps(
+        int $sourceId,
+        int $sessionId,
+        int $userId,
+        float $amount,
+        int $currencyId,
+        string $now,
+        string $userComment = ""
+    ): int {
         require_once __DIR__ . "/../worker/cash-ops-helper.php";
-
-        $sourceId = $this->resolveCashboxId($params);
-        if ($sourceId <= 0) {
-            dieWithCode(Translator::t("Source cashbox is required"));
-        }
-        $amount = round((float)($params->amount ?? 0), 2);
-        if ($amount <= 0.009) {
-            dieWithCode(Translator::t("Amount must be greater than zero"));
-        }
-
         $destId = $this->collectionCashboxId();
         if ($destId === $sourceId) {
-            dieWithCode(Translator::t("Source and destination must differ"));
+            $destId = 0;
         }
         if ($destId > 0) {
             $exists = $this->select("SELECT f_id FROM cash_box WHERE f_id=?", "i", [$destId])->fetch_assoc();
             if (!$exists) {
-                dieWithCode(translate_template('Cash collection cashbox %cashbox not found', ['%cashbox' => (string)$destId]));
+                $destId = 0;
             }
         }
 
-        $currencyId = $this->resolveCurrencyId($params, $sourceId);
-        $openSession = $this->GetOpenedCashboxSessionId($sourceId);
-        $sessionId = (int)($openSession["f_id"] ?? 0);
-
-        $userComment = trim((string)($params->comment ?? ""));
         $outComment = $destId > 0
             ? translate_template('Cash collection to cashbox %cashbox', ['%cashbox' => (string)$destId])
             : Translator::t('Cash collection');
@@ -816,14 +1092,11 @@ class Cashbox extends Auth
             $inComment .= ": " . $userComment;
         }
 
-        $now = date("Y-m-d H:i:s");
-        $this->beginTransaction();
-
         cash_ops_insert($this, [
             "f_cashbox_id" => $sourceId,
             "f_session_id" => $sessionId,
             "f_order_id" => "",
-            "f_user" => $this->userid,
+            "f_user" => $userId,
             "f_operation_type" => CASH_OP_CASH_COLLECTION,
             "f_payment_type_id" => PAYMENT_TYPE_CASH,
             "f_datetime" => $now,
@@ -841,7 +1114,7 @@ class Cashbox extends Auth
                 "f_cashbox_id" => $destId,
                 "f_session_id" => 0,
                 "f_order_id" => "",
-                "f_user" => $this->userid,
+                "f_user" => $userId,
                 "f_operation_type" => CASH_OP_TRANSFER_IN,
                 "f_payment_type_id" => PAYMENT_TYPE_CASH,
                 "f_datetime" => $now,
@@ -852,6 +1125,45 @@ class Cashbox extends Auth
             ]);
         }
 
+        return $destId;
+    }
+
+    /**
+     * Cash collection (encashment): cash leaves the source cashbox.
+     * With f_collection_cashbox_id set, the same amount arrives there as a transfer;
+     * otherwise only the outgoing operation is written.
+     */
+    public function CashCollection($params)
+    {
+        require_once __DIR__ . "/../worker/cash-ops-helper.php";
+
+        $sourceId = $this->resolveCashboxId($params);
+        if ($sourceId <= 0) {
+            dieWithCode(Translator::t("Source cashbox is required"));
+        }
+        if (!payment_type_is_cash($this, $sourceId)) {
+            dieWithCode(Translator::t("Cash collection is only for the cash payment method"));
+        }
+        $amount = round((float)($params->amount ?? 0), 2);
+        if ($amount <= 0.009) {
+            dieWithCode(Translator::t("Amount must be greater than zero"));
+        }
+
+        $currencyId = $this->resolveCurrencyId($params, $sourceId);
+        $openSession = $this->GetOpenedCashboxSessionId($sourceId);
+        $sessionId = (int)($openSession["f_id"] ?? 0);
+        $now = date("Y-m-d H:i:s");
+
+        $this->beginTransaction();
+        $destId = $this->writeCashCollectionOps(
+            $sourceId,
+            $sessionId,
+            (int)$this->userid,
+            $amount,
+            $currencyId,
+            $now,
+            trim((string)($params->comment ?? ""))
+        );
         $this->commit();
 
         $this->result["dest_cashbox_id"] = $destId;
@@ -1174,12 +1486,16 @@ class Cashbox extends Auth
 
         $op = $this->findRedeemCashOperation($debt);
         if ($op) {
+            $methodBox = ensure_cashbox_for_payment_type($this, $paymentTypeId);
             $opUpdate = [
                 "f_order_id" => $uuid,
-                "f_payment_type_id" => $paymentTypeId,
                 "f_datetime" => $opDateTime,
                 "f_comment" => $opComment,
+                "f_affects_float" => payment_type_is_cash($this, $paymentTypeId) ? 1 : 0,
             ];
+            if ($methodBox > 0) {
+                $opUpdate["f_cashbox_id"] = $methodBox;
+            }
             if ($docType === 1) {
                 $opUpdate["f_debit"] = 0;
                 $opUpdate["f_credit"] = $amount;
@@ -1269,8 +1585,10 @@ class Cashbox extends Auth
         $uuid = (string)($debt["f_doc_uuid"] ?? "");
         if ($uuid !== "") {
             $op = $this->select(
-                "SELECT f_id, f_cashbox_id, f_session_id, f_order_id, f_payment_type_id, f_datetime, f_debit, f_credit, f_comment
-                 FROM cash_operations WHERE f_order_id=? LIMIT 1",
+                "SELECT op.f_id, op.f_cashbox_id, op.f_session_id, op.f_order_id, COALESCE(cb.f_id, 1) AS f_payment_type_id, op.f_datetime, op.f_debit, op.f_credit, op.f_comment
+                 FROM cash_operations op
+                 LEFT JOIN cash_box cb ON cb.f_id = op.f_cashbox_id
+                 WHERE op.f_order_id=? LIMIT 1",
                 "s",
                 [$uuid]
             )->fetch_assoc();
@@ -1288,26 +1606,28 @@ class Cashbox extends Auth
         $opType = $docType === 1 ? CASH_OP_DEBT_REPAYMENT : CASH_OP_DEBT_RECOVERY;
         if ($docType === 1) {
             $op = $this->select(
-                "SELECT f_id, f_cashbox_id, f_session_id, f_order_id, f_payment_type_id, f_datetime, f_debit, f_credit, f_comment
-                 FROM cash_operations
-                 WHERE (f_order_id IS NULL OR f_order_id='')
-                   AND f_operation_type=?
-                   AND DATE(f_datetime)=?
-                   AND ABS(f_credit-?) < 0.009
-                 ORDER BY f_id DESC
+                "SELECT op.f_id, op.f_cashbox_id, op.f_session_id, op.f_order_id, COALESCE(cb.f_id, 1) AS f_payment_type_id, op.f_datetime, op.f_debit, op.f_credit, op.f_comment
+                 FROM cash_operations op
+                 LEFT JOIN cash_box cb ON cb.f_id = op.f_cashbox_id
+                 WHERE (op.f_order_id IS NULL OR op.f_order_id='')
+                   AND op.f_operation_type=?
+                   AND DATE(op.f_datetime)=?
+                   AND ABS(op.f_credit-?) < 0.009
+                 ORDER BY op.f_id DESC
                  LIMIT 1",
                 "isd",
                 [$opType, $date, $amount]
             )->fetch_assoc();
         } else {
             $op = $this->select(
-                "SELECT f_id, f_cashbox_id, f_session_id, f_order_id, f_payment_type_id, f_datetime, f_debit, f_credit, f_comment
-                 FROM cash_operations
-                 WHERE (f_order_id IS NULL OR f_order_id='')
-                   AND f_operation_type=?
-                   AND DATE(f_datetime)=?
-                   AND ABS(f_debit-?) < 0.009
-                 ORDER BY f_id DESC
+                "SELECT op.f_id, op.f_cashbox_id, op.f_session_id, op.f_order_id, COALESCE(cb.f_id, 1) AS f_payment_type_id, op.f_datetime, op.f_debit, op.f_credit, op.f_comment
+                 FROM cash_operations op
+                 LEFT JOIN cash_box cb ON cb.f_id = op.f_cashbox_id
+                 WHERE (op.f_order_id IS NULL OR op.f_order_id='')
+                   AND op.f_operation_type=?
+                   AND DATE(op.f_datetime)=?
+                   AND ABS(op.f_debit-?) < 0.009
+                 ORDER BY op.f_id DESC
                  LIMIT 1",
                 "isd",
                 [$opType, $date, $amount]

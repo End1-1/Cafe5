@@ -13,6 +13,7 @@ namespace Ui
 class Working;
 }
 
+class QShortcut;
 class QTableWidgetItem;
 class QTabWidget;
 class C5User;
@@ -63,6 +64,9 @@ public:
     void setActiveWidget(WOrder* w);
 
     static Working* working();
+
+    /** F12 saves the sale. Turn it off while the payment dialog handles F12 itself. */
+    void setRegisterSaleShortcutEnabled(bool enabled);
 
     int cashSessionId() const;
 
@@ -121,6 +125,8 @@ private:
 
     QMovie* mMovie;
 
+    QShortcut *mShortcutF12 = nullptr;
+
     void openSearch();
 
     void checkCashboxSession();
@@ -141,7 +147,7 @@ private:
 
     void printCloseSessionReport(const QJsonObject &cashbox, bool cashCounted);
 
-    void printDifferenceAct(const QJsonObject &cashbox);
+    void printDifferenceAct(const QJsonObject &cashbox, bool opening = false);
 
     /** Site sales: print receipt duplicate + service check, then mark f_state=2. */
     void enqueueSiteSalePrint(const QString &orderId);

@@ -12,7 +12,7 @@
 #include "ntablemodel.h"
 
 #include "c5discountredeem.h"
-#include "c5salefromstoreorder.h"
+#include "c5saledoc.h"
 
 static const QString hDebt = "90dd520c-f072-11ee-b90b-7c10c9bcac82";
 static const QString hShortDebt = "ec26fd1c-2391-11ef-a99a-7c10c9bcac82";
@@ -95,7 +95,7 @@ void NHandler::handle(const QJsonArray &ja)
                     }
 
                     case 2: {
-                        C5SaleFromStoreOrder::openOrder(mUser, ja.at(3).toString());
+                        C5SaleDoc::openDoc(mUser, ja.at(3).toString());
                         break;
                     }
                     }

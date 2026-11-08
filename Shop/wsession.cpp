@@ -2,6 +2,7 @@
 #include "c5message.h"
 #include "c5permissions.h"
 #include "c5user.h"
+#include "dqty.h"
 #include "ninterface.h"
 #include "struct_workstationitem.h"
 #include "ui_wsession.h"
@@ -75,24 +76,49 @@ void WSession::on_btnOpenCashbox_clicked()
         return;
     }
 
+    double amountOpen = 0;
+    const bool cashCounted = mWorkStation.data.value(QStringLiteral("input_cashbox_amount_before_close")).toBool();
+    if (cashCounted) {
+        amountOpen = DQty::getQty(tr("Cash in drawer"), 0, this);
+        if (amountOpen < 0) {
+            return;
+        }
+    }
+
     mOpening = true;
     ui->btnOpenCashbox->setEnabled(false);
+
+    QJsonObject openParams;
+    openParams[QStringLiteral("cashbox_id")] = mWorkStation.cashboxId();
+    openParams[QStringLiteral("amount_open")] = amountOpen;
+    if (cashCounted) {
+        openParams[QStringLiteral("cash_counted")] = true;
+    }
 
     NInterface::query1(QStringLiteral("/engine/v2/waiter/cashbox/open"),
                        mUser->mSessionKey,
                        this,
-                       {{QStringLiteral("amount_open"), 0},
-                        {QStringLiteral("cashbox_id"), mWorkStation.cashboxId()}},
+                       openParams,
                        [this](const QJsonObject &jdoc) {
                            if (mFinished) {
                                return;
                            }
 
                            mCashboxData = jdoc.value(QStringLiteral("cashbox_session")).toObject();
+                           mOpenReconcile = QJsonObject();
+
+                           const QJsonObject reconcile = jdoc.value(QStringLiteral("open_reconcile")).toObject();
+                           const double diffRaw = reconcile.value(QStringLiteral("f_amount_difference_raw")).toVariant().toDouble();
+                           if (qAbs(diffRaw) > 0.009) {
+                               mOpenReconcile = reconcile;
+                               C5Message::info((diffRaw > 0 ? tr("Cash Overage") : tr("Cash Shortage")) + ": "
+                                               + reconcile.value(QStringLiteral("f_amount_difference")).toString());
+                           }
 
                            if (mCashboxData.value(QStringLiteral("f_id")).toInt() > 0) {
                                finishSessionOpen();
                            } else {
+                               mOpenReconcile = QJsonObject();
                                mOpening = false;
                                setup();
                            }
@@ -108,7 +134,11 @@ void WSession::finishSessionOpen()
     mFinished = true;
     mOpening = true;
     ui->btnOpenCashbox->setEnabled(false);
-    emit sessionOpened(mCashboxData);
+    QJsonObject payload = mCashboxData;
+    if (!mOpenReconcile.isEmpty()) {
+        payload.insert(QStringLiteral("open_reconcile"), mOpenReconcile);
+    }
+    emit sessionOpened(payload);
 }
 
 void WSession::setup()

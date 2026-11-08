@@ -10,6 +10,7 @@ namespace Ui
 class DlgPaymentChoose;
 }
 
+class QKeyEvent;
 class QLineEdit;
 
 class DlgPaymentChoose : public C5ShopDialog
@@ -24,12 +25,25 @@ public:
     static bool getValues(C5User *user, double total, double& cash, double& card, double& idram, double& telcell, double& bank,
                           double& prepaid, double& debt, double& cashin, double& change,
                           bool &fiscal, bool readOnlyPrepaid, double maxPrepaid,
-                          QJsonObject *pinpadResponse = nullptr);
+                          QJsonObject *pinpadResponse = nullptr,
+                          const QJsonObject *stationConfig = nullptr);
 
     virtual bool keyEnter() override;
 
+    void toggleFiscal();
+
+protected:
+    void keyPressEvent(QKeyEvent *e) override;
+
 private:
-    bool fFiscal;
+    bool fFiscal = false;
+
+    /** Fiscal machine «Միշտ ֆիսկալ». F12 cannot turn printing off. */
+    bool fAlwaysFiscal = false;
+
+    bool fFiscalTogglePending = false;
+
+    void setFiscal(bool on);
 
     QJsonObject fPinpadResponse;
 
@@ -40,6 +54,8 @@ private:
     void clearAll(QLineEdit *le);
 
     void countChange();
+
+    void applyStationPayments(const QJsonObject *stationConfig);
 
     Ui::DlgPaymentChoose* ui;
 

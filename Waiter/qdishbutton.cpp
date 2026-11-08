@@ -67,7 +67,7 @@ void QDishButton::paintNewLook(QPaintEvent *pe)
         }
     }
 
-    const QString priceText = float_str(mDish->price, 2);
+    const QString priceText = float_plain(mDish->price, 2);
     QFont pf = font();
     pf.setBold(true);
     pf.setPointSize(11);
@@ -167,7 +167,7 @@ void QDishButton::paintEvent(QPaintEvent *pe)
     p.drawText(rectName, name, to);
     QRect rectPrice = option.rect;
     QFontMetrics fm(p.font());
-    QString price = float_str(mDish->price, 2);
+    QString price = float_plain(mDish->price, 2);
     rectPrice.adjust(rectPrice.width() - (fm.horizontalAdvance(price) + 5), rectPrice.height() - (fm.height() + 5), -2, -2);
     p.drawText(rectPrice, price);
 

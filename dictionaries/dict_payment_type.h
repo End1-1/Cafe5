@@ -19,5 +19,8 @@
 extern const QVector<int> payment_types;
 extern const QMap<int, const char*> payment_names;
 extern const QMap<int, QString> payment_fields;
+
+/** Built-in types use f_amount_*; a cashbox created in settings uses f_cb_<id>. */
+QString paymentAmountField(int paymentTypeId);
 extern const QMap<int, bool> payment_special;
 extern const QMap<int, bool> payment_mix;

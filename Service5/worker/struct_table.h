@@ -7,6 +7,7 @@
 struct TableItem {
     int id = 0;
     int tableState = 0;
+    int guestSignal = 0;
     int hall = 0;
     int staff = 0;
     int specialConfigId = 0;
@@ -35,6 +36,7 @@ struct JsonParser<TableItem> {
         TableItem ti;
         ti.id = jo["f_id"].toInt();
         ti.tableState = jo["f_table_state"].toInt();
+        ti.guestSignal = jo["f_guest_signal"].toInt();
         ti.hall = jo["f_hall"].toInt();
         ti.specialConfigId = jo["f_special_config"].toInt();
         ti.staff = jo["f_current_staff"].toInt();

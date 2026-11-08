@@ -69,12 +69,12 @@ class Cashbox extends Auth
         $v["f_order_id"] = $params->f_order_id;
         $v["f_user"] = $this->userid;
         $v["f_datetime"] = date("Y-m-d H:i:s");
-        $v["f_payment_type_id"] = $params->f_payment_type_id;
         $v["f_debit"] = $params->f_debit;
         $v["f_credit"] = $params->f_credit;
         $v["f_currency_id"] = $params->f_currency_id;
         $v["f_comment"]  = $params->f_comment;
-        $this->insert("cash_operations", $v);
+        require_once __DIR__ . "/../worker/cash-ops-helper.php";
+        cash_ops_insert($this, $v);
         $this->echoResult();
     }
 
@@ -120,19 +120,40 @@ class Cashbox extends Auth
         SQL;
         $today = $this->select($sql, "i", [$cash_session["f_id"]])->fetch_assoc();
         $this->select("delete from cash_operations where f_session_id=?", "i", [$cash_session["f_id"]], true);
+        require_once __DIR__ . "/../worker/cash-ops-helper.php";
         $payment = require_once __DIR__ . "/../worker/dict-payment.php";
         foreach ($payment["types"] as $pt) {
             $pn = $payment["fields"][$pt];
             if (($today[$pn] ?? 0) > 0) {
+                $box = ensure_cashbox_for_payment_type($this, (int)$pt);
+                if ($box <= 0) {
+                    $box = (int)$cash_session["f_cashbox_id"];
+                }
+                $sid = (int)$cash_session["f_id"];
+                if ($box !== (int)$cash_session["f_cashbox_id"]) {
+                    $open = $this->select(
+                        "SELECT f_id FROM cash_session WHERE f_cashbox_id=? AND f_state=1 ORDER BY f_id DESC LIMIT 1",
+                        "i",
+                        [$box]
+                    )->fetch_assoc();
+                    $sid = (int)($open["f_id"] ?? 0);
+                }
+                $comment = Translator::t("Closing") . " " . Translator::t($payment["names"][$pt]);
+                $this->select(
+                    "DELETE FROM cash_operations WHERE f_cashbox_id=? AND f_operation_type=? AND COALESCE(f_order_id, '')='' AND f_comment=?",
+                    "iis",
+                    [$box, CASH_OP_SALES_REVENUE, $comment],
+                    true
+                );
                 $this->insert("cash_operations", [
-                    "f_cashbox_id" => $cash_session["f_cashbox_id"],
-                    "f_session_id" => $cash_session["f_id"],
+                    "f_cashbox_id" => $box,
+                    "f_session_id" => $sid > 0 ? $sid : null,
                     "f_user" => $this->userid,
                     "f_operation_type" => CASH_OP_SALES_REVENUE,
-                    "f_payment_type_id" => $pt,
                     "f_datetime" => date("Y-m-d H:i:s"),
                     "f_debit" => $today[$pn],
-                    "f_comment" => Translator::t("Closing") . " " . Translator::t($payment["names"][$pt])
+                    "f_affects_float" => 0,
+                    "f_comment" => $comment,
                 ]);
             }
         }

@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>500</width>
-    <height>480</height>
+    <width>420</width>
+    <height>280</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -35,135 +35,42 @@
     </widget>
    </item>
    <item>
-    <widget class="QLabel" name="lbCash">
+    <widget class="QCheckBox" name="chkCash">
      <property name="text">
-      <string>Cash cashboxes</string>
+      <string>Cash</string>
+     </property>
+     <property name="checked">
+      <bool>true</bool>
      </property>
     </widget>
    </item>
    <item>
-    <widget class="QListWidget" name="lwCashboxes">
-     <property name="minimumSize">
-      <size>
-       <width>0</width>
-       <height>140</height>
-      </size>
-     </property>
-     <property name="maximumSize">
-      <size>
-       <width>16777215</width>
-       <height>200</height>
-      </size>
+    <widget class="QCheckBox" name="chkCard">
+     <property name="text">
+      <string>Card</string>
      </property>
     </widget>
    </item>
    <item>
-    <layout class="QHBoxLayout" name="hlCard">
-     <item>
-      <widget class="QCheckBox" name="chkCard">
-       <property name="text">
-        <string>Card</string>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="C5CodeNameSelector" name="wCardCashbox">
-       <property name="minimumSize">
-        <size>
-         <width>0</width>
-         <height>28</height>
-        </size>
-       </property>
-       <property name="frameShape">
-        <enum>QFrame::Shape::Box</enum>
-       </property>
-       <property name="selectorName" stdset="0">
-        <string>Cashbox</string>
-       </property>
-      </widget>
-     </item>
-    </layout>
+    <widget class="QCheckBox" name="chkBank">
+     <property name="text">
+      <string>Bank</string>
+     </property>
+    </widget>
    </item>
    <item>
-    <layout class="QHBoxLayout" name="hlBank">
-     <item>
-      <widget class="QCheckBox" name="chkBank">
-       <property name="text">
-        <string>Bank</string>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="C5CodeNameSelector" name="wBankCashbox">
-       <property name="minimumSize">
-        <size>
-         <width>0</width>
-         <height>28</height>
-        </size>
-       </property>
-       <property name="frameShape">
-        <enum>QFrame::Shape::Box</enum>
-       </property>
-       <property name="selectorName" stdset="0">
-        <string>Cashbox</string>
-       </property>
-      </widget>
-     </item>
-    </layout>
+    <widget class="QCheckBox" name="chkBank2">
+     <property name="text">
+      <string>Bank 2</string>
+     </property>
+    </widget>
    </item>
    <item>
-    <layout class="QHBoxLayout" name="hlBank2">
-     <item>
-      <widget class="QCheckBox" name="chkBank2">
-       <property name="text">
-        <string>Bank 2</string>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="C5CodeNameSelector" name="wBank2Cashbox">
-       <property name="minimumSize">
-        <size>
-         <width>0</width>
-         <height>28</height>
-        </size>
-       </property>
-       <property name="frameShape">
-        <enum>QFrame::Shape::Box</enum>
-       </property>
-       <property name="selectorName" stdset="0">
-        <string>Cashbox</string>
-       </property>
-      </widget>
-     </item>
-    </layout>
-   </item>
-   <item>
-    <layout class="QHBoxLayout" name="hlBank3">
-     <item>
-      <widget class="QCheckBox" name="chkBank3">
-       <property name="text">
-        <string>Bank 3</string>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="C5CodeNameSelector" name="wBank3Cashbox">
-       <property name="minimumSize">
-        <size>
-         <width>0</width>
-         <height>28</height>
-        </size>
-       </property>
-       <property name="frameShape">
-        <enum>QFrame::Shape::Box</enum>
-       </property>
-       <property name="selectorName" stdset="0">
-        <string>Cashbox</string>
-       </property>
-      </widget>
-     </item>
-    </layout>
+    <widget class="QCheckBox" name="chkBank3">
+     <property name="text">
+      <string>Bank 3</string>
+     </property>
+    </widget>
    </item>
    <item>
     <spacer name="verticalSpacer">
@@ -190,14 +97,6 @@
    </item>
   </layout>
  </widget>
- <customwidgets>
-  <customwidget>
-   <class>C5CodeNameSelector</class>
-   <extends>QFrame</extends>
-   <header location="global">c5codenameselector.h</header>
-   <container>1</container>
-  </customwidget>
- </customwidgets>
  <resources/>
  <connections>
   <connection>

@@ -36,5 +36,7 @@ private:
 
     void createWidget();
 
+    void fitToScreen();
+
     QJsonValue mId;
 };

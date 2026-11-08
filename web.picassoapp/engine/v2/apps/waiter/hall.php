@@ -3,6 +3,7 @@
 # Created: 2025-12-21 11:51:39
 # Last Modified: 2026-05-03 13:00:00
 require_once __DIR__ . "/index.php";
+require_once __DIR__ . "/../ararix/guest-session.php";
 
 class Hall extends Auth
 {
@@ -72,6 +73,15 @@ class Hall extends Auth
                 return mb_stripos($prefix, $orderNumber) !== false;
             }));
         }
+
+        $signals = guest_open_signal_map($this);
+        foreach ($tables as &$tableRow) {
+            $mark = $signals[(int)($tableRow["f_id"] ?? 0)] ?? null;
+            $tableRow["f_comment"] = $mark["comment"] ?? "";
+            $tableRow["f_guest_signal"] = (int)($mark["signal"] ?? 0);
+            $tableRow["f_guest_signals"] = $mark["kinds"] ?? [];
+        }
+        unset($tableRow);
 
         // 4. Отдаем результат
         $this->result["halls"] = $halls;

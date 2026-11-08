@@ -192,6 +192,8 @@ class ViewOrder extends Auth
         $cashSessionId = (int)($params->cash_session_id ?? 0);
         $cashboxId = (int)($params->cashbox_id ?? 0);
         $storeId = (int)($params->store_id ?? 0);
+        // Office sale document: cash ops may go outside a shift, no return-period limit.
+        $office = !empty($params->office);
 
         if ($orderId === "") {
             dieWithCode(Translator::t("Missing id"));
@@ -199,7 +201,7 @@ class ViewOrder extends Auth
         if (empty($itemsIn) || !is_array($itemsIn)) {
             dieWithCode(Translator::t("Nothing to return"));
         }
-        if ($cashSessionId <= 0) {
+        if ($cashSessionId <= 0 && !$office) {
             dieWithCode(Translator::t("Cashbox session is not open"));
         }
         if ($cashboxId <= 0) {
@@ -227,7 +229,7 @@ class ViewOrder extends Auth
         }
 
         $dateCash = (string)($src["f_datecash"] ?? "");
-        if ($dateCash !== "") {
+        if ($dateCash !== "" && !$office) {
             $days = (int)((strtotime(date("Y-m-d")) - strtotime($dateCash)) / 86400);
             if ($days > self::MAX_RETURN_DAYS) {
                 dieWithCode(Translator::t("You cannot return this item"));
@@ -289,14 +291,16 @@ class ViewOrder extends Auth
             dieWithCode(Translator::t("Nothing to return"));
         }
 
-        require_once __DIR__ . "/../waiter/cashbox.php";
-        $cc = new Cashbox();
-        $cashSession = $cc->GetRawCashboxSession($cashSessionId);
-        if (!$cashSession || (int)$cashSession["f_state"] !== 1) {
-            dieWithCode(Translator::t("Cashbox session is not open"));
-        }
-        if ((int)$cashSession["f_cashbox_id"] !== $cashboxId) {
-            dieWithCode("cash_session_id does not match cashbox");
+        if ($cashSessionId > 0) {
+            require_once __DIR__ . "/../waiter/cashbox.php";
+            $cc = new Cashbox();
+            $cashSession = $cc->GetRawCashboxSession($cashSessionId);
+            if (!$cashSession || (int)$cashSession["f_state"] !== 1) {
+                dieWithCode(Translator::t("Cashbox session is not open"));
+            }
+            if ((int)$cashSession["f_cashbox_id"] !== $cashboxId) {
+                dieWithCode("cash_session_id does not match cashbox");
+            }
         }
 
         $alloc = $this->allocateReturnPayments($odata, $payment, $returnTotal);
@@ -698,9 +702,18 @@ class ViewOrder extends Auth
             if (!cash_ops_records_payment($pt)) {
                 continue;
             }
+            $box = cashbox_for_payment_type($this, $pt);
+            if ($box <= 0) {
+                $box = $cashboxId;
+            }
+            $sid = cash_ops_ensure_open_session($this, $box, (int)$this->userid);
+            if ($sid <= 0) {
+                $sid = $cashSessionId;
+            }
+            $affects = payment_type_is_cash($this, $pt);
             cash_ops_insert($this, [
-                "f_cashbox_id" => $cashboxId,
-                "f_session_id" => $cashSessionId,
+                "f_cashbox_id" => $box,
+                "f_session_id" => $sid,
                 "f_order_id" => $returnOrderId,
                 "f_user" => $this->userid,
                 "f_operation_type" => CASH_OP_TOTAL_EXPENSES,
@@ -710,9 +723,14 @@ class ViewOrder extends Auth
                 "f_credit" => $amount,
                 "f_currency_id" => $currencyId,
                 "f_comment" => $comment,
+                "f_affects_float" => $affects ? 1 : 0,
             ]);
-            if (cash_ops_affects_float($pt)) {
-                $sessionDelta += $amount;
+            if ($affects) {
+                if ($sid === $cashSessionId) {
+                    $sessionDelta += $amount;
+                } else {
+                    cash_ops_adjust_session_float($this, $sid, -$amount);
+                }
             }
         }
         if ($sessionDelta > 0.00001) {
