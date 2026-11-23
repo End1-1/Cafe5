@@ -56,6 +56,7 @@ class WorkstationConfigWaiter extends WorkstationConfigBase
     {
         return [
             'f_cashbox_id',
+            'f_collection_cashbox_id',
             'f_payment_types',
             'f_default_hall_id',
             'f_fiscal_machine_id',
@@ -85,6 +86,7 @@ class WorkstationConfigWaiter extends WorkstationConfigBase
     {
         return [
             'f_cashbox_id' => 1,
+            'f_collection_cashbox_id' => 0,
             'f_payment_types' => [],
             'f_default_hall_id' => 1,
             'f_fiscal_machine_id' => 1,

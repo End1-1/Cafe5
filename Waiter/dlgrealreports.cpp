@@ -40,7 +40,7 @@ void DlgRealReports::showEvent(QShowEvent *e)
     }
 
     NInterface::query1("/engine/v2/waiter/reports/get-list", mUser->mSessionKey, this,
-                       {},
+                       {{QStringLiteral("cashbox_id"), mWorkStation.cashboxId()}},
     [this](const QJsonObject & jdoc) {
         for(const QJsonValue  &v : jdoc["list"].toArray()) {
             const QJsonObject &jo = v.toObject();

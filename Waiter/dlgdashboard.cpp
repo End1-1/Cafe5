@@ -122,8 +122,18 @@ void DlgDashboard::setup()
         ui->lbCashboxBalances->setVisible(false);
     } else {
         ui->lbShiftNumber->setText(QString::number(mCashboxData["f_id"].toInt()));
-        QDateTime shiftOpenDatetime = QDateTime::fromString(mCashboxData["f_date_open"].toString(), FORMAT_DATETIME_TO_STR_MYSQL);
-        ui->lbShiftOpen->setText(shiftOpenDatetime.toString(FORMAT_DATETIME_TO_STR));
+        // Server already returns datetime_fmt (dd/MM/yyyy HH:mm); also accept raw MySQL.
+        const QString rawOpen = mCashboxData.value(QStringLiteral("f_date_open")).toString();
+        QDateTime shiftOpenDatetime = QDateTime::fromString(rawOpen, FORMAT_DATETIME_TO_STR_MYSQL);
+        if (!shiftOpenDatetime.isValid()) {
+            shiftOpenDatetime = QDateTime::fromString(rawOpen, FORMAT_DATETIME_TO_STR2);
+        }
+        if (!shiftOpenDatetime.isValid()) {
+            shiftOpenDatetime = QDateTime::fromString(rawOpen, FORMAT_DATETIME_TO_STR);
+        }
+        ui->lbShiftOpen->setText(shiftOpenDatetime.isValid()
+                                     ? shiftOpenDatetime.toString(FORMAT_DATETIME_TO_STR)
+                                     : rawOpen);
         ui->lbShiftOpenUser->setText(mCashboxData["f_user_open_name"].toString());
         ui->lbShiftOrdersCount->setText(QString::number(mCashboxData["f_orders_count"].toInt()));
         QString revenue = mCashboxData.value(QStringLiteral("f_amount_revenue")).toString();

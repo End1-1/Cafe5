@@ -1,5 +1,7 @@
 #include "serverthread.h"
 #include <QCoreApplication>
+#include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -64,16 +66,33 @@ bool ServerThread::initializeDatabases()
 
     mDatabases.clear();
     fDbList.clear();
-    db.exec("select fkey, fname, concat(fkey, '.', fdb) as fuid from dblist");
+    // fkey may be NULL/empty on prod → MySQL CONCAT returns NULL → empty QHash key →
+    // tenantId stays empty → every hotel_cache_update gets 401 and socket close storm.
+    db.exec("select fkey, fname, fdb, "
+            "coalesce(nullif(concat(ifnull(fkey,''), '.', ifnull(fdb,'')), '.'), "
+            "nullif(fdb,''), nullif(fname,'')) as fuid from dblist");
 
     while(db.next()) {
-        fDbList.append(db.string("fname"));
-        mDatabases[db.string("fuid")] = db.string("fname");
-        C5SearchEngine::init(db.string("fname"), db.string("fuid"));
+        QString fuid = db.string("fuid");
+        const QString fname = db.string("fname");
+        if(fuid.isEmpty()) {
+            fuid = fname;
+        }
+        if(fuid.isEmpty()) {
+            LogWriter::write(LogWriterLevel::errors, "init",
+                             QString("dblist row skipped: empty fuid/fname (fkey=%1 fdb=%2)")
+                             .arg(db.string("fkey"), db.string("fdb")));
+            continue;
+        }
+        fDbList.append(fname);
+        mDatabases[fuid] = fname;
+        C5SearchEngine::init(fname, fuid);
     }
 
     C5SearchEngine::init(fDbList);
-    LogWriter::write(LogWriterLevel::verbose, "Initialized databases", mDatabases.values().join(","));
+    LogWriter::write(LogWriterLevel::verbose, "Initialized databases",
+                     QString("keys=[%1] values=[%2]")
+                     .arg(mDatabases.keys().join(","), mDatabases.values().join(",")));
     return true;
 }
 
@@ -216,13 +235,31 @@ QString ServerThread::getConnection(const QJsonObject &jdoc)
     return repMsg;
 }
 
-QString ServerThread::handleDll(const QJsonObject &jdoc, const QString &command)
+QString ServerThread::handlersLibraryPath(const QString &command)
 {
 #ifdef Q_OS_WIN
-    QString libraryPath = QString("%1/handlers/%2.dll").arg(qApp->applicationDirPath(), command);
+    return QString("%1/handlers/%2.dll").arg(QCoreApplication::applicationDirPath(), command);
 #else
-    QString libraryPath = QString("/opt/service5/%1.so").arg(command);
+    return QString("/opt/service5/%1.so").arg(command);
 #endif
+}
+
+QString ServerThread::resolveServerNamesAllLibrary()
+{
+    // Command is ServerNamesAll; cmake OUTPUT_NAME is historically ServerNames.
+    const QStringList names{QStringLiteral("servernamesall"), QStringLiteral("servernames")};
+    for(const QString &name : names) {
+        const QString path = handlersLibraryPath(name);
+        if(QFile::exists(path)) {
+            return path;
+        }
+    }
+    return {};
+}
+
+QString ServerThread::handleDll(const QJsonObject &jdoc, const QString &command)
+{
+    const QString libraryPath = handlersLibraryPath(command);
     QLibrary l(libraryPath);
     QString repMsg;
     QJsonObject jrep;
@@ -248,12 +285,96 @@ QString ServerThread::handleDll(const QJsonObject &jdoc, const QString &command)
                 jrep["errorCode"] = jresponse.value("errorCode").toInt(4);
                 jrep["errorMessage"] = err;
                 repMsg = QJsonDocument(jrep).toJson(QJsonDocument::Compact);
+            } else {
+                if(!jresponse.contains("errorCode")) {
+                    jresponse["errorCode"] = 0;
+                }
+                repMsg = QJsonDocument(jresponse).toJson(QJsonDocument::Compact);
             }
         }
     }
 
     l.unload();
     return repMsg;
+}
+
+QString ServerThread::handleServerNamesAll(const QJsonObject &jdoc)
+{
+    // Legacy clients expect ONLY ServerNames DLL shape (host/database/settings/...).
+    // Do not append dblist rows — they lack host and break old connection pickers.
+    QJsonObject jrep;
+    const QString libraryPath = resolveServerNamesAllLibrary();
+    if(libraryPath.isEmpty()) {
+        jrep["errorCode"] = 2;
+        jrep["errorMessage"] = "Library not found";
+        jrep["library"] = handlersLibraryPath(QStringLiteral("servernamesall"));
+        jrep["tried"] = QJsonArray{
+            handlersLibraryPath(QStringLiteral("servernamesall")),
+            handlersLibraryPath(QStringLiteral("servernames"))
+        };
+        LogWriter::write(LogWriterLevel::errors, "ServerNamesAll",
+                         QString("dll missing. tried: %1 ; %2")
+                         .arg(handlersLibraryPath(QStringLiteral("servernamesall")),
+                              handlersLibraryPath(QStringLiteral("servernames"))));
+        return QJsonDocument(jrep).toJson(QJsonDocument::Compact);
+    }
+
+    QLibrary l(libraryPath);
+    if(!l.load()) {
+        jrep["errorCode"] = 2;
+        jrep["errorMessage"] = QString("Library load failed: %1").arg(l.errorString());
+        jrep["library"] = libraryPath;
+        LogWriter::write(LogWriterLevel::errors, "ServerNamesAll", jrep["errorMessage"].toString());
+        return QJsonDocument(jrep).toJson(QJsonDocument::Compact);
+    }
+
+    const QByteArray handlerName = jdoc["handler"].toString().toLatin1();
+    handler h = reinterpret_cast<handler>(l.resolve(handlerName.constData()));
+    if(!h) {
+        l.unload();
+        jrep["errorCode"] = 3;
+        jrep["errorMessage"] = "Handler not found";
+        jrep["handler"] = jdoc["handler"].toString();
+        return QJsonDocument(jrep).toJson(QJsonDocument::Compact);
+    }
+
+    QJsonObject jDll;
+    QString err;
+    if(!h(jdoc, jDll, err)) {
+        l.unload();
+        // Old DLL looks only at applicationDirPath()/handlers; service cwd may differ.
+        // Fallback: read servername.ini next to the loaded DLL (same REMOTE_ALL contract).
+        if(err.contains(QStringLiteral("Server not configured"), Qt::CaseInsensitive)) {
+            const QString iniPath = QFileInfo(libraryPath).absolutePath() + QLatin1String("/servername.ini");
+            QFile ini(iniPath);
+            if(ini.open(QIODevice::ReadOnly)) {
+                const QJsonObject jconf = QJsonDocument::fromJson(ini.readAll()).object();
+                const QString section = jdoc["params"].toObject()["name"].toString();
+                QJsonObject jret;
+                jret["result"] = jconf.value(section).toArray();
+                jret["errorCode"] = 0;
+                LogWriter::write(LogWriterLevel::verbose, "ServerNamesAll",
+                                 QString("dll config fallback ok ini=%1 section=%2 count=%3")
+                                 .arg(iniPath, section)
+                                 .arg(jret["result"].toArray().size()));
+                return QJsonDocument(jret).toJson(QJsonDocument::Compact);
+            }
+            err = QString("%1 | fallback ini missing: %2").arg(err, iniPath);
+        }
+        jrep["errorCode"] = jDll.value("errorCode").toInt(4);
+        jrep["errorMessage"] = err;
+        LogWriter::write(LogWriterLevel::errors, "ServerNamesAll", err);
+        return QJsonDocument(jrep).toJson(QJsonDocument::Compact);
+    }
+    l.unload();
+
+    if(!jDll.contains("errorCode")) {
+        jDll["errorCode"] = 0;
+    }
+    const QJsonArray result = jDll["result"].toArray();
+    LogWriter::write(LogWriterLevel::verbose, "ServerNamesAll",
+                     QString("legacy dll ok path=%1 count=%2").arg(libraryPath).arg(result.size()));
+    return QJsonDocument(jDll).toJson(QJsonDocument::Compact);
 }
 
 void ServerThread::registerSocket(const QJsonObject &jdoc, QWebSocket *ws)
@@ -280,11 +401,20 @@ void ServerThread::registerSocket(const QJsonObject &jdoc, QWebSocket *ws)
             int port = 3306;
             if (db.open("127.0.0.1", "service5", "root", "root5", port)) {
                 db[":n"] = database;
-                db.exec("select concat(fkey, '.', fdb) as fuid, fname from dblist "
+                db.exec("select fname, fdb, "
+                        "coalesce(nullif(concat(ifnull(fkey,''), '.', ifnull(fdb,'')), '.'), "
+                        "nullif(fdb,''), nullif(fname,'')) as fuid from dblist "
                         "where fname=:n or fdb=:n or fpath=:n limit 1");
                 if (db.next()) {
-                    const QString fuid = db.string("fuid");
+                    QString fuid = db.string("fuid");
                     const QString fname = db.string("fname");
+                    if (fuid.isEmpty() || fuid == QLatin1String(".")) {
+                        fuid = fname;
+                    }
+                    if (fuid.isEmpty()) {
+                        fail(0, "database/key not found");
+                        return;
+                    }
                     if (!mDatabases.contains(fuid)) {
                         mDatabases[fuid] = fname;
                         fDbList.append(fname);
@@ -339,7 +469,11 @@ void ServerThread::registerSocket(const QJsonObject &jdoc, QWebSocket *ws)
         fail(0, "Code 112");
         return;
     }
-    ss.tenantId = dbk.key();
+    QString tenant = dbk.key();
+    if (tenant.isEmpty()) {
+        tenant = dbk.value();
+    }
+    ss.tenantId = tenant;
     ss.databaseName = dbk.value();
     ss.userId = userId;
     LogWriter::write(LogWriterLevel::verbose,
@@ -353,10 +487,37 @@ void ServerThread::unregisterSocket(const QJsonObject &jdoc, QWebSocket *ws)
     qDebug() << "unregister_socket";
 }
 
+void ServerThread::postSocketText(QWebSocket *ws, const QString &message)
+{
+    // Always marshal via ServerThread (stable context). QWebSocket as invoke context
+    // races with deleteLater on disconnect → AV in Qt6Core under broadcast load.
+    QPointer<QWebSocket> sock(ws);
+    if(!sock) {
+        return;
+    }
+    QMetaObject::invokeMethod(this, [sock, message]() {
+        if(sock) {
+            sock->sendTextMessage(message);
+        }
+    }, Qt::QueuedConnection);
+}
+
+void ServerThread::postSocketClose(QWebSocket *ws)
+{
+    QPointer<QWebSocket> sock(ws);
+    if(!sock) {
+        return;
+    }
+    QMetaObject::invokeMethod(this, [sock]() {
+        if(sock) {
+            sock->close();
+        }
+    }, Qt::QueuedConnection);
+}
+
 QString ServerThread::updateHotelCache(const QJsonObject &jdoc)
 {
     // handleCommand runs on QThreadPool; QWebSocket lives on ServerThread's thread.
-    // Sending from a worker enables QSocketNotifier off-thread → Qt warning / UB.
     const QString payload = QString::fromUtf8(QJsonDocument(jdoc).toJson(QJsonDocument::Compact));
     const QString database = jdoc.value(QStringLiteral("database")).toString();
 
@@ -364,7 +525,7 @@ QString ServerThread::updateHotelCache(const QJsonObject &jdoc)
     {
         QMutexLocker ml(&mSocketMutex);
         for (const SocketStruct &ss : qAsConst(fSockets)) {
-            if (!ss.socket || ss.tenantId.isEmpty()) {
+            if (!ss.socket || (ss.tenantId.isEmpty() && ss.databaseName.isEmpty())) {
                 continue;
             }
             if (!database.isEmpty()
@@ -376,14 +537,7 @@ QString ServerThread::updateHotelCache(const QJsonObject &jdoc)
     }
 
     for (const QPointer<QWebSocket> &ws : targets) {
-        if (!ws) {
-            continue;
-        }
-        QMetaObject::invokeMethod(ws, [ws, payload]() {
-            if (ws) {
-                ws->sendTextMessage(payload);
-            }
-        }, Qt::QueuedConnection);
+        postSocketText(ws.data(), payload);
     }
 
     return QJsonDocument(QJsonObject{{"errorCode", 0}}).toJson(QJsonDocument::Compact);
@@ -400,7 +554,7 @@ QString ServerThread::broadcastSiteSalePrint(const QJsonObject &jdoc)
     {
         QMutexLocker ml(&mSocketMutex);
         for (const SocketStruct &ss : qAsConst(fSockets)) {
-            if (!ss.socket || ss.tenantId.isEmpty()) {
+            if (!ss.socket || (ss.tenantId.isEmpty() && ss.databaseName.isEmpty())) {
                 continue;
             }
             if (!database.isEmpty()
@@ -412,14 +566,7 @@ QString ServerThread::broadcastSiteSalePrint(const QJsonObject &jdoc)
     }
 
     for (const QPointer<QWebSocket> &ws : targets) {
-        if (!ws) {
-            continue;
-        }
-        QMetaObject::invokeMethod(ws, [ws, out]() {
-            if (ws) {
-                ws->sendTextMessage(out);
-            }
-        }, Qt::QueuedConnection);
+        postSocketText(ws.data(), out);
     }
 
     return QJsonDocument(QJsonObject{{"errorCode", 0}}).toJson(QJsonDocument::Compact);
@@ -454,7 +601,10 @@ void ServerThread::onNewConnection()
     connect(ws, &QWebSocket::textMessageReceived, this, &ServerThread::onTextMessage);
     connect(ws, &QWebSocket::binaryMessageReceived, this, &ServerThread::onBinaryMessage);
     connect(ws, &QWebSocket::disconnected, this, &ServerThread::onDisconnected);
-    fSockets[ws] = SocketStruct{ws, "", "", 0};
+    {
+        QMutexLocker ml(&mSocketMutex);
+        fSockets[ws] = SocketStruct{ws, "", "", 0};
+    }
 }
 
 void ServerThread::onDisconnected()
@@ -518,7 +668,7 @@ void ServerThread::onTextMessage(const QString &msg)
                 if(!wsCopy)
                     return;
 
-                QMetaObject::invokeMethod(wsCopy, [wsCopy, repMsg, uuid]() {
+                QMetaObject::invokeMethod(this, [wsCopy, repMsg, uuid]() {
                     if(wsCopy) {
                         LogWriterVerbose("REPLY " + uuid, repMsg);
                         wsCopy->sendTextMessage(repMsg);
@@ -572,7 +722,7 @@ void ServerThread::onBinaryMessage(const QByteArray &msg)
                 if(!wsCopy)
                     return;
 
-                QMetaObject::invokeMethod(wsCopy, [wsCopy, repMsg, uuid]() {
+                QMetaObject::invokeMethod(this, [wsCopy, repMsg, uuid]() {
                     if(wsCopy) {
                         LogWriter::write(LogWriterLevel::verbose, "REPLY " + uuid, repMsg);
                         wsCopy->sendBinaryMessage(repMsg.toUtf8());
@@ -595,21 +745,18 @@ void ServerThread::handleCommand(SocketStruct ws, const QJsonObject &jdoc, QStri
         return;
     }
 
-    bool allowAnonymous = command == "who?" || command == "get_db_list" || command == "get_connection";
+    // servernamesall is always anonymous; if DLL is missing handleServerNamesAll returns error 2.
+    bool allowAnonymous = command == "who?" || command == "get_db_list" || command == "get_connection"
+            || command == "servernamesall";
+    // Registered sockets may have empty tenantId when dblist.fkey is NULL; databaseName is set.
+    const bool socketRegistered = !ws.tenantId.isEmpty() || !ws.databaseName.isEmpty();
 
-    if (!allowAnonymous && ws.tenantId.isEmpty()) {
+    if (!allowAnonymous && !socketRegistered) {
         jrep["errorCode"] = 401;
         jrep["errorMessage"] = "Unauthorized";
         repMsg = QJsonDocument(jrep).toJson(QJsonDocument::Compact);
         LogWriterError(repMsg);
-        auto wsSafe = QPointer<QWebSocket>(ws.socket);
-        QMetaObject::invokeMethod(
-            ws.socket,
-            [wsSafe]() {
-                if (wsSafe)
-                    wsSafe->close();
-            },
-            Qt::QueuedConnection);
+        // Do not close here: hotel clients reconnect in a storm and crash the process.
         return;
     }
 
@@ -626,6 +773,8 @@ void ServerThread::handleCommand(SocketStruct ws, const QJsonObject &jdoc, QStri
             repMsg = getDbList(jdoc);
         } else if(command == "get_connection") {
             repMsg = getConnection(jdoc);
+        } else if(command == "servernamesall") {
+            repMsg = handleServerNamesAll(jdoc);
         } else if (command == "hotel_cache_update") {
             repMsg = updateHotelCache(jdoc);
         } else if (command == "site_sale_print") {

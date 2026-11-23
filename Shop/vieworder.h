@@ -3,6 +3,7 @@
 
 #include "c5shopdialog.h"
 #include <QJsonObject>
+#include <QStringList>
 #include <functional>
 
 namespace Ui
@@ -74,6 +75,15 @@ private:
     void submitReturn(const QJsonObject &fiscalInfo);
 
     bool printPartialTaxback(double returnAmount, QJsonObject &fiscalOut, QString &err);
+
+    /** DataMatrix for a goods row (Qt::UserRole + 20). Empty if none. */
+    QString rowEmarks(int row) const;
+
+    /** All marks on the order — for full-ticket taxback only. */
+    QStringList allOrderEmarks() const;
+
+    /** Marks only for rows with return qty > 0 — partial fiscal return. */
+    QStringList eMarksForSelectedReturn() const;
 };
 
 #endif // VIEWORDER_H

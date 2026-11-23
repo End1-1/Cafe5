@@ -22,6 +22,9 @@ public:
     void setDisplayContext(bool bistroMode, bool isPreorder,
                            double orderServiceFactor, double orderDiscountFactor);
 
+    /** Empty text hides the guest group separator above the dish row. */
+    void setGuestSectionHeader(const QString &title);
+
     void setCheckMode(bool v);
 
     void setChecked(bool v);

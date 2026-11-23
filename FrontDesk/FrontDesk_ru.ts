@@ -4029,6 +4029,11 @@
         <source>Saved</source>
         <translation>Сохранено</translation>
     </message>
+    <message>
+        <location filename="c5salaryeditor.cpp" line="662"/>
+        <source>Salary is already paid from the cashbox. Remove the cashbox payment and continue?</source>
+        <translation>Зарплата уже выплачена из кассы. Удалить оплату из кассы и продолжить?</translation>
+    </message>
 </context>
 <context>
     <name>C5SalaryPaymentEditor</name>
@@ -4065,9 +4070,13 @@
         <translation type="vanished">Касса не выбрана: выплата не будет списана ни с одной кассы. Продолжить?</translation>
     </message>
     <message>
-        <location filename="c5salarypaymenteditor.cpp" line="471"/>
         <source>Not enough money in the cashbox: balance %1, payment %2. Save anyway?</source>
-        <translation>В кассе недостаточно денег: остаток %1, выплата %2. Сохранить всё равно?</translation>
+        <translation type="vanished">В кассе недостаточно денег: остаток %1, выплата %2. Сохранить всё равно?</translation>
+    </message>
+    <message>
+        <location filename="c5salarypaymenteditor.cpp" line="471"/>
+        <source>Salary is already paid from the cashbox. Remove the cashbox payment and continue?</source>
+        <translation>Зарплата уже выплачена из кассы. Удалить оплату из кассы и продолжить?</translation>
     </message>
     <message>
         <location filename="c5salarypaymenteditor.cpp" line="488"/>
@@ -7102,6 +7111,11 @@ warning</source>
         <translation>Удалите это количество через список полуфабрикатов</translation>
     </message>
     <message>
+        <location filename="c5storeinput.cpp" line="1372"/>
+        <source>Inventory surplus</source>
+        <translation>Излишек инвентаризации</translation>
+    </message>
+    <message>
         <location filename="c5storeinput.cpp" line="1379"/>
         <source>Imported from inventory surplus </source>
         <translation>Импортировано из излишка инвентаризации </translation>
@@ -7882,6 +7896,11 @@ barcode</source>
         <location filename="c5storeoutput.cpp" line="346"/>
         <source> empty qty</source>
         <translation> пустое кол-во</translation>
+    </message>
+    <message>
+        <location filename="c5storeoutput.cpp" line="423"/>
+        <source>Inventory deficit</source>
+        <translation>Недостача инвентаризации</translation>
     </message>
     <message>
         <location filename="c5storeoutput.cpp" line="430"/>
@@ -20767,6 +20786,28 @@ Lines: %6</source>
         <source>Job failed</source>
         <translation>Задание не выполнено</translation>
     </message>
+    <message>
+        <location filename="../NTable/ninterface.cpp" line="83"/>
+        <source>Prices %1 of %2</source>
+        <translation>Цены %1 из %2</translation>
+    </message>
+    <message>
+        <location filename="../NTable/ninterface.cpp" line="85"/>
+        <source>Item %1 of %2
+Shortage %3 of %4</source>
+        <translation>Позиция %1 из %2
+Минус %3 из %4</translation>
+    </message>
+    <message>
+        <location filename="../NTable/ninterface.cpp" line="87"/>
+        <source>Posting %1 lines</source>
+        <translation>Проведение, строк: %1</translation>
+    </message>
+    <message>
+        <location filename="../NTable/ninterface.cpp" line="89"/>
+        <source>Item %1 of %2</source>
+        <translation>Позиция %1 из %2</translation>
+    </message>
 </context>
 <context>
     <name>NLoadingDlg</name>
@@ -21504,6 +21545,66 @@ to Excel</source>
 movement</source>
         <translation>Движение
 наличных</translation>
+    </message>
+    <message>
+        <location filename="rcashmovement.cpp" line="138"/>
+        <source>Open purchase</source>
+        <translation>Открыть закуп</translation>
+    </message>
+    <message>
+        <location filename="rcashmovement.cpp" line="140"/>
+        <source>Open salary</source>
+        <translation>Открыть зарплату</translation>
+    </message>
+    <message>
+        <location filename="rcashmovement.cpp" line="142"/>
+        <source>Open order</source>
+        <translation>Открыть заказ</translation>
+    </message>
+    <message>
+        <location filename="rcashmovement.cpp" line="144"/>
+        <source>Open cash document</source>
+        <translation>Открыть кассовый документ</translation>
+    </message>
+    <message>
+        <location filename="rcashmovement.cpp" line="201"/>
+        <source>Store movement</source>
+        <translation>Перемещение</translation>
+    </message>
+    <message>
+        <location filename="rcashmovement.cpp" line="207"/>
+        <source>Store complectation</source>
+        <translation>Комплектация</translation>
+    </message>
+    <message>
+        <location filename="rcashmovement.cpp" line="213"/>
+        <source>Store input</source>
+        <translation>Приход на склад</translation>
+    </message>
+    <message>
+        <location filename="rcashmovement.cpp" line="219"/>
+        <source>Store output</source>
+        <translation>Расход со склада</translation>
+    </message>
+    <message>
+        <location filename="rcashmovement.cpp" line="225"/>
+        <source>Unsupported document type</source>
+        <translation>Неподдерживаемый тип документа</translation>
+    </message>
+    <message>
+        <location filename="rcashmovement.cpp" line="245"/>
+        <source>Document not found</source>
+        <translation>Документ не найден</translation>
+    </message>
+    <message>
+        <location filename="rcashmovement.cpp" line="267"/>
+        <source>Order not found</source>
+        <translation>Заказ не найден</translation>
+    </message>
+    <message>
+        <location filename="rcashmovement.cpp" line="271"/>
+        <source>Order</source>
+        <translation>Заказ</translation>
     </message>
 </context>
 <context>
@@ -22312,6 +22413,26 @@ Existing write-offs will be removed and sales will be posted again.</source>
 </context>
 <context>
     <name>RWorkstationConfigWaiter</name>
+    <message>
+        <location filename="rworkstationconfigwaiter.ui" line="48"/>
+        <source>Cash after collection</source>
+        <translation>Касса после инкассации</translation>
+    </message>
+    <message>
+        <location filename="rworkstationconfigwaiter.ui" line="55"/>
+        <source>If a cashbox is selected, cash collection is moved there. If not selected, the common workstation setting is used. When that is also empty, the amount only leaves this cashbox.</source>
+        <translation>Если касса выбрана, инкассация перемещается в неё. Если не выбрана, используется настройка общей станции. Если и там пусто — сумма только списывается с кассы.</translation>
+    </message>
+    <message>
+        <location filename="rworkstationconfigwaiter.cpp" line="112"/>
+        <source>Not selected</source>
+        <translation>Не выбрано</translation>
+    </message>
+    <message>
+        <location filename="rworkstationconfigwaiter.cpp" line="130"/>
+        <source>Unknown (%1)</source>
+        <translation>Неизвестно (%1)</translation>
+    </message>
     <message>
         <location filename="rworkstationconfigwaiter.ui" line="108"/>
         <source>New look</source>
@@ -23834,6 +23955,72 @@ This cannot be undone.</source>
         <location filename="../Reports/cr5consuptionbysalesqty.ui" line="61"/>
         <source>Հրաժարվել</source>
         <translation>Отмена</translation>
+    </message>
+</context>
+<context>
+    <name>RSalary</name>
+    <message>
+        <source>Issue salary</source>
+        <translation>Выдать зарплату</translation>
+    </message>
+    <message>
+        <source>Not enough money in the cashbox: balance %1, payment %2. Save anyway?</source>
+        <translation type="vanished">В кассе недостаточно денег: остаток %1, выплата %2. Сохранить всё равно?</translation>
+    </message>
+    <message>
+        <source>Salary issued</source>
+        <translation>Зарплата выдана</translation>
+    </message>
+    <message>
+        <source>Show accrual and payment history</source>
+        <translation>Показать историю начислений/выплат</translation>
+    </message>
+</context>
+<context>
+    <name>DlgSalaryPay</name>
+    <message>
+        <source>Issue salary</source>
+        <translation>Выдать зарплату</translation>
+    </message>
+    <message>
+        <source>No balance</source>
+        <translation>Задолженности нет</translation>
+    </message>
+    <message>
+        <source>Amount</source>
+        <translation>Сумма</translation>
+    </message>
+    <message>
+        <source>Cashbox</source>
+        <translation>Касса</translation>
+    </message>
+    <message>
+        <source>Payment settings</source>
+        <translation>Настройки оплаты</translation>
+    </message>
+    <message>
+        <source>We owe: %1</source>
+        <translation>Мы должны: %1</translation>
+    </message>
+    <message>
+        <source>Employee owes us: %1</source>
+        <translation>Сотрудник должен нам: %1</translation>
+    </message>
+    <message>
+        <source>Enter the amount</source>
+        <translation>Введите сумму</translation>
+    </message>
+    <message>
+        <source>Select a cashbox</source>
+        <translation>Выберите кассу</translation>
+    </message>
+    <message>
+        <source>Not from cashbox</source>
+        <translation>Не из кассы</translation>
+    </message>
+    <message>
+        <source>Enable payment methods available for salary payment</source>
+        <translation>Включите способы оплаты, доступные для выплаты зарплаты</translation>
     </message>
 </context>
 </TS>

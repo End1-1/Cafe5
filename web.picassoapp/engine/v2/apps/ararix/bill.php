@@ -20,13 +20,9 @@ class Bill extends Db
         if ($mode === "") {
             $mode = "one";
         }
-        if ($mode === "by_seat" || $mode === "seat" || $mode === "per_seat") {
-            guest_fail(422, "SEAT_UNSUPPORTED", "Order lines have no seat. The bill is one for the table.", [
-                "seat_supported" => false,
-            ]);
-        }
-        if ($mode !== "one") {
-            guest_fail(400, "VALIDATION_FAILED", "mode must be one");
+        $bySeat = $mode === "by_seat" || $mode === "seat" || $mode === "per_seat";
+        if (!$bySeat && $mode !== "one") {
+            guest_fail(400, "VALIDATION_FAILED", "mode must be one or by_seat");
         }
 
         $keyRow = guest_require_table_key($this);
@@ -41,13 +37,53 @@ class Bill extends Db
             guest_fail(409, "NO_ORDERS", "There is no open order on this table");
         }
 
+        $guestNo = null;
+        $alreadyClosed = false;
+        if ($bySeat) {
+            if (empty($payload["guests_split"])) {
+                guest_fail(422, "SEAT_UNSUPPORTED", "Order lines have no seat. The bill is one for the table.", [
+                    "seat_supported" => false,
+                ]);
+            }
+            $guestNo = guest_request_seat($params);
+            if ($guestNo === null) {
+                guest_fail(422, "GUEST_REQUIRED", "guest is required to close one guest bill");
+            }
+            $bucket = null;
+            foreach ($payload["guests"] as $guest) {
+                if ((int)($guest["no"] ?? 0) === $guestNo) {
+                    $bucket = $guest;
+                    break;
+                }
+            }
+            $hasItems = is_array($bucket) && !empty($bucket["items"]);
+            $alreadyClosed = is_array($bucket) && !empty($bucket["bill_closed"]);
+            if (!$hasItems && !$alreadyClosed) {
+                guest_fail(409, "NO_ORDERS", "This guest has no dishes", [
+                    "guest" => $guestNo,
+                ]);
+            }
+            if (!$alreadyClosed) {
+                guest_store_seats($this, $headerId, true, $guestNo);
+                $payload = guest_session_payload($this, $headerId, Translator::$locale ?? "hy");
+                if (!$payload) {
+                    guest_fail(409, "NO_ORDERS", "There is no open order on this table");
+                }
+            }
+        }
+
         $signal = guest_signal_open($this, $tableId, $headerId, "bill");
         unset($payload["date_open"], $payload["time_open"], $payload["date_close"], $payload["time_close"]);
 
         $this->result["payment_status"] = guest_payment_status($payload);
         $this->result["already_requested"] = !empty($signal["already_open"]);
-        $this->result["mode"] = "one";
-        $this->result["seat_supported"] = false;
+        $this->result["mode"] = $bySeat ? "by_seat" : "one";
+        $this->result["seat_supported"] = !empty($payload["guests_split"]);
+        if ($bySeat) {
+            $this->result["guest"] = $guestNo;
+            $this->result["bill_closed"] = true;
+            $this->result["already_closed"] = $alreadyClosed;
+        }
         $this->result["table"] = $payload["table"];
         $this->result["hall"] = $payload["hall"];
         $this->result["call"] = [

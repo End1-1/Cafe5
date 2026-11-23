@@ -73,17 +73,11 @@ function Export-InstallerDatabases([string]$Www) {
         cmd /c $restore
         if ($LASTEXITCODE -ne 0) { throw "restore into $tmpDb failed" }
 
-        Write-Host "clear $tmpDb (cleardb all)"
+        Write-Host "clear $tmpDb (cleardb all, no cafe menu seed)"
         $clear = Join-Path $ServerFiles "clear-for-installer.sql"
         $clearCmd = "`"$mysql`" --protocol=tcp -h $srcHost -P 3306 -u $srcUser --default-character-set=utf8mb4 $tmpDb < `"$clear`""
         cmd /c $clearCmd
         if ($LASTEXITCODE -ne 0) { throw "clear of $tmpDb failed" }
-
-        Write-Host "menu seed into $tmpDb"
-        $menuSeed = Join-Path $ServerFiles "menu-seed.sql"
-        $menuCmd = "`"$mysql`" --protocol=tcp -h $srcHost -P 3306 -u $srcUser --default-character-set=utf8mb4 $tmpDb < `"$menuSeed`""
-        cmd /c $menuCmd
-        if ($LASTEXITCODE -ne 0) { throw "menu seed of $tmpDb failed" }
 
         $picassoSql = Join-Path $sqlOut "picasso.sql"
         & $dump --protocol=tcp -h $srcHost -P 3306 -u $srcUser --single-transaction --routines --triggers --events --default-character-set=utf8mb4 --hex-blob --result-file=$picassoSql $tmpDb

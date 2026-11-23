@@ -3,6 +3,7 @@
 #include <QStringList>
 #include <QJsonDocument>
 #include <QJsonParseError>
+#include <algorithm>
 #include <cmath>
 #include "c5jsonparser.h"
 #include "c5utils.h"
@@ -49,10 +50,13 @@ struct WaiterOrder {
 
         return true;
     }
-    bool isReadyForPrecheck()
+    bool isReadyForPrecheck(int guestFilter = 0) const
     {
-        for(auto d : dishes) {
+        for(const auto &d : dishes) {
             if(d.state != DISH_STATE_OK) {
+                continue;
+            }
+            if (guestFilter > 0 && d.guestNo() != guestFilter) {
                 continue;
             }
 
@@ -159,8 +163,9 @@ struct WaiterOrder {
         return c;
     }
 
-    /** Client-side bill amounts (same rules as waiter order.php CountAmounts). */
-    WaiterOrderCalculatedAmounts calculatedAmounts(bool includeUnprinted = false) const
+    /** Client-side bill amounts (same rules as waiter order.php CountAmounts).
+     *  guestFilter > 0: only lines for that seat (package children follow parent). */
+    WaiterOrderCalculatedAmounts calculatedAmounts(bool includeUnprinted = false, int guestFilter = 0) const
     {
         const bool isPreorder = (state == ORDER_STATE_PREORDER);
         const double orderServiceFactor = serviceFactor();
@@ -189,11 +194,31 @@ struct WaiterOrder {
                 }
             }
 
+            if (guestFilter > 0 && d.guestNo() != guestFilter) {
+                continue;
+            }
+
             if (!isPreorder && !includeUnprinted && !d.isPrinted()) {
                 continue;
             }
 
-            amounts.subtotal += d.price * d.qty;
+            const double lineSub = d.price * d.qty;
+            const double lineDue = d.lineAmount(isPreorder, includeUnprinted,
+                                               orderServiceFactor, orderDiscountFactor);
+            if (!std::isfinite(lineSub) || !std::isfinite(lineDue)
+                || !std::isfinite(d.price) || !std::isfinite(d.qty)
+                || !std::isfinite(orderServiceFactor) || !std::isfinite(orderDiscountFactor)) {
+                qWarning() << "calculatedAmounts: non-finite dish"
+                           << "id" << d.id
+                           << "price" << d.price
+                           << "qty" << d.qty
+                           << "service" << orderServiceFactor
+                           << "discount" << orderDiscountFactor
+                           << "lineDue" << lineDue;
+                continue;
+            }
+
+            amounts.subtotal += lineSub;
 
             if (d.countService()) {
                 amounts.serviceAmount += d.price * orderServiceFactor * d.qty;
@@ -202,25 +227,33 @@ struct WaiterOrder {
                 amounts.discountAmount += d.price * orderDiscountFactor * d.qty;
             }
 
-            amounts.totalDue += d.lineAmount(isPreorder, includeUnprinted,
-                                             orderServiceFactor, orderDiscountFactor);
+            amounts.totalDue += lineDue;
         }
 
-        /* Same ROUND BILL as waiter order.php CountAmounts */
-        amounts.totalDue = qRound(amounts.totalDue * 100.0) / 100.0;
-        amounts.serviceAmount = qRound(amounts.serviceAmount * 100.0) / 100.0;
+        /* Same ROUND BILL as waiter order.php CountAmounts.
+         * Do not use qRound(double): Qt6 asserts (fail-fast 0xc0000409) on NaN/Inf / out-of-int. */
+        auto round2 = [](double v) -> double {
+            if (!std::isfinite(v)) {
+                return 0.0;
+            }
+            return std::round(v * 100.0) / 100.0;
+        };
+        amounts.totalDue = round2(amounts.totalDue);
+        amounts.serviceAmount = round2(amounts.serviceAmount);
+        amounts.subtotal = round2(amounts.subtotal);
+        amounts.discountAmount = round2(amounts.discountAmount);
         const bool hasService = (orderServiceFactor > 0.0001) || (amounts.serviceAmount > 0.0001);
         if (hasService) {
             const double base100 = std::floor(amounts.totalDue / 100.0) * 100.0;
-            const double remainder = qRound((amounts.totalDue - base100) * 100.0) / 100.0;
-            if (remainder >= 0.01 && qAbs(remainder - 50.0) >= 0.01) {
+            const double remainder = round2(amounts.totalDue - base100);
+            if (remainder >= 0.01 && std::fabs(remainder - 50.0) >= 0.01) {
                 if (remainder < 50.0 && (amounts.serviceAmount + 0.0001 >= remainder)) {
-                    amounts.serviceAmount = qRound((amounts.serviceAmount - remainder) * 100.0) / 100.0;
-                    amounts.totalDue = qRound((amounts.totalDue - remainder) * 100.0) / 100.0;
+                    amounts.serviceAmount = round2(amounts.serviceAmount - remainder);
+                    amounts.totalDue = round2(amounts.totalDue - remainder);
                 } else {
-                    const double add = qRound((100.0 - remainder) * 100.0) / 100.0;
-                    amounts.serviceAmount = qRound((amounts.serviceAmount + add) * 100.0) / 100.0;
-                    amounts.totalDue = qRound((amounts.totalDue + add) * 100.0) / 100.0;
+                    const double add = round2(100.0 - remainder);
+                    amounts.serviceAmount = round2(amounts.serviceAmount + add);
+                    amounts.totalDue = round2(amounts.totalDue + add);
                 }
             }
         }
@@ -228,9 +261,61 @@ struct WaiterOrder {
         return amounts;
     }
 
-    double calculatedTotalDue(bool includeUnprinted = false) const
+    double calculatedTotalDue(bool includeUnprinted = false, int guestFilter = 0) const
     {
-        return calculatedAmounts(includeUnprinted).totalDue;
+        return calculatedAmounts(includeUnprinted, guestFilter).totalDue;
+    }
+
+    bool guestsSplit() const
+    {
+        const QJsonObject seats = data.value(QStringLiteral("f_guest_seats")).toObject();
+        if (seats.contains(QStringLiteral("split"))) {
+            return seats.value(QStringLiteral("split")).toVariant().toInt() == 1;
+        }
+        for (const WaiterDish &d : dishes) {
+            if (d.state == DISH_STATE_OK && d.guestNo() > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    QList<int> guestSeatsClosed() const
+    {
+        QList<int> closed;
+        const QJsonArray arr = data.value(QStringLiteral("f_guest_seats")).toObject()
+                                   .value(QStringLiteral("closed")).toArray();
+        for (const QJsonValue &v : arr) {
+            const int n = v.toVariant().toInt();
+            if (n > 0 && !closed.contains(n)) {
+                closed.append(n);
+            }
+        }
+        std::sort(closed.begin(), closed.end());
+        return closed;
+    }
+
+    bool guestBillClosed(int guestNo) const
+    {
+        return guestNo > 0 && guestSeatsClosed().contains(guestNo);
+    }
+
+    int maxGuestNo() const
+    {
+        int maxNo = data.value(QStringLiteral("f_guests_count")).toVariant().toInt();
+        if (maxNo < 1) {
+            maxNo = 1;
+        }
+        for (const WaiterDish &d : dishes) {
+            if (d.state != DISH_STATE_OK) {
+                continue;
+            }
+            maxNo = qMax(maxNo, d.guestNo());
+        }
+        for (int n : guestSeatsClosed()) {
+            maxNo = qMax(maxNo, n);
+        }
+        return qBound(1, maxNo, 30);
     }
 };
 

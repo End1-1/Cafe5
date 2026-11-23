@@ -435,7 +435,8 @@ class OrderInProgress
 
     private function fetchLiveRows(int $kitchenStatus = 0): array
     {
-        $statusWhere = 'ogp.f_status >= 1 AND ogp.f_status <= 4';
+        // Live "All statuses" = unfinished kitchen lines only (same idea as waiter in-progress).
+        $statusWhere = 'ogp.f_status >= 1 AND ogp.f_status < 4';
         if ($kitchenStatus >= 1 && $kitchenStatus <= 4) {
             $statusWhere = 'ogp.f_status = ' . (int)$kitchenStatus;
         }
@@ -723,5 +724,59 @@ EOD;
         $order['calc_queue'] = $ord->GetCalcQueue($params->id);
 
         return ['order' => $order];
+    }
+
+    /**
+     * Mark every unfinished kitchen line (f_status 1..3) as served (4).
+     * Superadmin only — checked by Editors::ClearOrders.
+     *
+     * @return array{cleared: int}
+     */
+    public function clearOrders($params)
+    {
+        unset($params);
+
+        $countSql = <<<EOD
+        SELECT COUNT(*) AS c
+        FROM o_goods_process ogp
+        INNER JOIN o_header oh ON oh.f_id = ogp.f_header AND oh.f_state IN (1, 2)
+        INNER JOIN o_goods og ON og.f_id = ogp.f_id AND og.f_state = 1
+        WHERE ogp.f_status >= 1 AND ogp.f_status < 4
+        EOD;
+        $countRow = $this->db->select($countSql)->fetch_assoc();
+        $cleared = (int)($countRow['c'] ?? 0);
+
+        if ($cleared <= 0) {
+            return ['cleared' => 0];
+        }
+
+        $jsonTimePath = '$.f_status_4_1_time';
+        $sql = <<<EOD
+        UPDATE o_goods_process ogp
+        INNER JOIN o_header oh ON oh.f_id = ogp.f_header AND oh.f_state IN (1, 2)
+        INNER JOIN o_goods og ON og.f_id = ogp.f_id AND og.f_state = 1
+        SET ogp.f_status = 4,
+            ogp.f_data = JSON_REMOVE(
+                JSON_SET(
+                    COALESCE(ogp.f_data, '{}'),
+                    '{$jsonTimePath}',
+                    COALESCE(
+                        NULLIF(JSON_UNQUOTE(JSON_EXTRACT(ogp.f_data, '{$jsonTimePath}')), ''),
+                        NULLIF(JSON_UNQUOTE(JSON_EXTRACT(ogp.f_data, '\$."$jsonTimePath"')), ''),
+                        NULLIF(JSON_UNQUOTE(JSON_EXTRACT(ogp.f_data, '$.jsonTimePath')), ''),
+                        DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s')
+                    ),
+                    '$.f_substatus', 1
+                ),
+                '\$."$jsonTimePath"',
+                '$.jsonTimePath',
+                '\$.$jsonTimePath'
+            )
+        WHERE ogp.f_status >= 1 AND ogp.f_status < 4
+        EOD;
+
+        $this->db->select($sql, '', [], true);
+
+        return ['cleared' => $cleared];
     }
 }

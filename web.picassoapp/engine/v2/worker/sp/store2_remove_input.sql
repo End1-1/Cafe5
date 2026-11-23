@@ -16,10 +16,13 @@ BEGIN
         SET sql_safe_updates = 0;
 
         -- Проверка на реальные продажи (кроме самого прихода)
+        -- Только своя партия (f_id = f_doc_row_id). Закрытый минус чужим документом не блокирует удаление:
+        -- его расходы были до этого прихода.
         IF EXISTS (SELECT 1
                    FROM store_moves sm
                             JOIN store_stock ss ON sm.f_batch_id = ss.f_id
                    WHERE ss.f_doc = p_doc_uuid
+                     AND ss.f_id = ss.f_doc_row_id
                      AND sm.f_doc <> p_doc_uuid) THEN
             RETURN JSON_OBJECT('status', 2, 'msg', 'already_sold_cannot_delete');
         END IF;

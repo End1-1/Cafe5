@@ -33,14 +33,21 @@ class StoreMove extends Auth
         }
         $jobId = async_job_create($this, "store_input", $this->currentUserId(), $doc);
         async_job_respond_and_continue(["job_id" => $jobId]);
-        async_job_run($this, $jobId, function () use ($doc) {
-            return $this->postInput($doc);
+        async_job_run($this, $jobId, function () use ($doc, $jobId) {
+            return $this->postInput($doc, $jobId);
         });
     }
 
     /** @throws StoreInputError */
-    private function postInput($doc): array
+    private function postInput($doc, ?string $jobId = null): array
     {
+        if ($jobId === null || $jobId === "") {
+            $jobId = null;
+        } else {
+            $doc->job_id = $jobId;
+            $lineCount = (isset($doc->items) && is_array($doc->items)) ? count($doc->items) : 0;
+            $this->writeJobProgress($jobId, "start", 0, $lineCount, 0, 0);
+        }
         $json = json_encode($doc, JSON_UNESCAPED_UNICODE);
         $result = $this->runStoreOperation([(int)($doc->doc_store_in ?? 0)], function () use ($json) {
             $res = $this->callStoreFunction("sf_store2_input", $json);
@@ -60,9 +67,12 @@ class StoreMove extends Auth
             }
         }
         if (!empty($items)) {
-            $this->updateLastInputPrices($items);
+            $this->updateLastInputPrices($items, $jobId);
             $worker = require __DIR__ . "/../../worker/ws-notify.php";
             $worker->updatePrices($items);
+        }
+        if ($jobId !== null) {
+            $this->clearJobProgress($jobId);
         }
         return [
             "version" => (int)($result["version"] ?? 0),
@@ -92,9 +102,12 @@ class StoreMove extends Auth
      * Catalog price is refreshed outside the posting transaction: c_goods is shared with the
      * menu editors, and holding it inside the stock transaction coupled their locks.
      */
-    private function updateLastInputPrices(array $items): void
+    private function updateLastInputPrices(array $items, ?string $jobId = null): void
     {
+        $total = count($items);
+        $n = 0;
         foreach ($items as $item) {
+            $n++;
             $itemId = (int)($item["item_id"] ?? 0);
             $price = (float)($item["price"] ?? 0);
             if ($itemId <= 0 || $price <= 0) {
@@ -106,7 +119,26 @@ class StoreMove extends Auth
                 [$price, $itemId, $itemId],
                 true
             );
+            if ($jobId !== null && ($n === 1 || $n === $total || $n % 10 === 0)) {
+                $this->writeJobProgress($jobId, "price", $n, $total, 0, 0);
+            }
         }
+    }
+
+    /** Visible to other sessions immediately: store_job_progress is MyISAM. */
+    private function writeJobProgress(string $jobId, string $stage, int $done, int $total, int $subDone, int $subTotal): void
+    {
+        $this->select(
+            "replace into store_job_progress (f_id, f_stage, f_done, f_total, f_sub_done, f_sub_total) values (?, ?, ?, ?, ?, ?)",
+            "ssiiii",
+            [$jobId, $stage, $done, $total, $subDone, $subTotal],
+            true
+        );
+    }
+
+    private function clearJobProgress(string $jobId): void
+    {
+        $this->select("delete from store_job_progress where f_id=?", "s", [$jobId], true);
     }
 
     /**

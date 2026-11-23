@@ -35,14 +35,23 @@ function Replace-Token([string]$Path) {
     }
 }
 
-function Invoke-Checked([string]$File, [string[]]$ArgumentList, [string]$What) {
-    Log "$What : $File $($ArgumentList -join ' ')"
+function Invoke-Native([string]$File, [string[]]$ArgumentList) {
+    # Windows PowerShell 5.1 turns native stderr into a terminating error when
+    # $ErrorActionPreference is Stop, and 2>$null does not swallow it.
     $pref = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
-    & $File @ArgumentList 2>&1 | ForEach-Object { Log ("$_") }
+    $out = & $File @ArgumentList 2>&1 | Out-String
+    $code = $LASTEXITCODE
     $ErrorActionPreference = $pref
-    if ($LASTEXITCODE -ne 0) {
-        throw "$What failed (exit $LASTEXITCODE)"
+    return @{ Code = $code; Output = $out.Trim() }
+}
+
+function Invoke-Checked([string]$File, [string[]]$ArgumentList, [string]$What) {
+    Log "$What : $File $($ArgumentList -join ' ')"
+    $run = Invoke-Native $File $ArgumentList
+    if ($run.Output) { Log $run.Output }
+    if ($run.Code -ne 0) {
+        throw "$What failed (exit $($run.Code))"
     }
 }
 
@@ -106,14 +115,20 @@ try {
     throw
 }
 $ready = $false
+$mysqlBase = @("--protocol=tcp", "-h", "127.0.0.1", "-P", "3306", "-u", "root")
+$lastMysql = ""
 for ($i = 0; $i -lt 30; $i++) {
-    & $mysql --protocol=tcp -h 127.0.0.1 -P 3306 -u root -e "SELECT 1" 2>$null
-    if ($LASTEXITCODE -eq 0) { $ready = $true; break }
-    & $mysql --protocol=tcp -h 127.0.0.1 -P 3306 -u root "-p$DbPass" -e "SELECT 1" 2>$null
-    if ($LASTEXITCODE -eq 0) { $ready = $true; break }
+    $probe = Invoke-Native $mysql ($mysqlBase + @("-e", "SELECT 1"))
+    if ($probe.Code -eq 0) { $ready = $true; break }
+    $probe = Invoke-Native $mysql ($mysqlBase + @("-p$DbPass", "-e", "SELECT 1"))
+    if ($probe.Code -eq 0) { $ready = $true; break }
+    $lastMysql = $probe.Output
     Start-Sleep -Seconds 1
 }
-if (-not $ready) { throw "MariaDB did not accept connections on 127.0.0.1:3306" }
+if (-not $ready) {
+    if ($lastMysql) { Log $lastMysql }
+    throw "MariaDB did not accept connections on 127.0.0.1:3306"
+}
 
 $sql = @"
 CREATE DATABASE IF NOT EXISTS $DbName CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
@@ -122,10 +137,11 @@ CREATE USER IF NOT EXISTS 'root'@'127.0.0.1' IDENTIFIED BY '$DbPass';
 GRANT ALL PRIVILEGES ON *.* TO 'root'@'127.0.0.1' WITH GRANT OPTION;
 FLUSH PRIVILEGES;
 "@
-& $mysql --protocol=tcp -h 127.0.0.1 -P 3306 -u root -e $sql 2>$null
-if ($LASTEXITCODE -ne 0) {
-    & $mysql --protocol=tcp -h 127.0.0.1 -P 3306 -u root "-p$DbPass" -e $sql
-    if ($LASTEXITCODE -ne 0) { throw "failed to set MariaDB root password / database" }
+$grant = Invoke-Native $mysql ($mysqlBase + @("-e", $sql))
+if ($grant.Code -ne 0) {
+    $grant = Invoke-Native $mysql ($mysqlBase + @("-p$DbPass", "-e", $sql))
+    if ($grant.Output) { Log $grant.Output }
+    if ($grant.Code -ne 0) { throw "failed to set MariaDB root password / database" }
 }
 Log "database password set"
 
@@ -174,17 +190,23 @@ try {
     Log "Defender exclusion skipped: $($_.Exception.Message)"
 }
 $apacheName = "Apache2.4"
-$apacheBin = "`"$httpd`" -k runservice"
-$apacheQc = & sc.exe qc $apacheName 2>&1 | Out-String
-if ($apacheQc -match "SERVICE_NAME:\s*Apache2\.4") {
-    Log "configure service Apache2.4"
-    & sc.exe config $apacheName binPath= $apacheBin start= auto DisplayName= "Apache2.4"
-    if ($LASTEXITCODE -ne 0) { throw "sc config Apache2.4 failed ($LASTEXITCODE)" }
-} else {
-    Log "create service Apache2.4"
-    & sc.exe create $apacheName binPath= $apacheBin start= auto DisplayName= "Apache2.4" depend= Tcpip/Afd
-    if ($LASTEXITCODE -ne 0) { throw "sc create Apache2.4 failed ($LASTEXITCODE)" }
+$httpdConf = ($Root + "\apache\conf\httpd.conf") -replace '\\', '/'
+# httpd is compiled with HTTPD_ROOT="/apache". sc.exe create + "-k runservice"
+# does not write the registry parameters Apache reads at service start, so the
+# process exits 1 before it opens error.log. httpd -k install stores -f.
+Invoke-Checked $httpd @("-t", "-f", $httpdConf) "apache config"
+Log "reinstall service Apache2.4"
+Invoke-Native sc.exe @("stop", $apacheName) | Out-Null
+Invoke-Native $httpd @("-k", "uninstall", "-n", $apacheName) | Out-Null
+Invoke-Native sc.exe @("delete", $apacheName) | Out-Null
+for ($i = 0; $i -lt 15; $i++) {
+    if (-not (Get-Service -Name $apacheName -ErrorAction SilentlyContinue)) { break }
+    Start-Sleep -Seconds 1
 }
+if (Get-Service -Name $apacheName -ErrorAction SilentlyContinue) {
+    throw "Apache2.4 is still registered; reboot and run the installer again"
+}
+Invoke-Checked $httpd @("-k", "install", "-n", $apacheName, "-f", $httpdConf) "install Apache2.4"
 & sc.exe description $apacheName "Picasso Apache" | Out-Null
 & netsh advfirewall firewall add rule name="Picasso Apache 80" dir=in action=allow protocol=TCP localport=80 | Out-Null
 & netsh advfirewall firewall add rule name="Picasso Apache httpd" dir=in action=allow program="$httpd" enable=yes | Out-Null
@@ -192,9 +214,10 @@ Log "firewall rules added before Apache start"
 Get-Process httpd -ErrorAction SilentlyContinue | Where-Object {
     $_.Path -and $_.Path.StartsWith($Root, [System.StringComparison]::OrdinalIgnoreCase)
 } | Stop-Process -Force -ErrorAction SilentlyContinue
-& sc.exe stop $apacheName | Out-Null
+Invoke-Native sc.exe @("stop", $apacheName) | Out-Null
 Log "start Apache2.4"
-& sc.exe start $apacheName 2>&1 | ForEach-Object { Log "$_" }
+$apacheStart = Invoke-Native sc.exe @("start", $apacheName)
+if ($apacheStart.Output) { Log $apacheStart.Output }
 $apacheRunning = $false
 $apacheStopped = $false
 for ($i = 0; $i -lt 60; $i++) {
@@ -213,6 +236,14 @@ if (-not $apacheRunning) {
         Get-Content $apacheErr -Tail 40 | ForEach-Object { Log $_ }
     } else {
         Log "apache error.log is missing"
+    }
+    try {
+        Get-WinEvent -FilterHashtable @{ LogName = "Application"; StartTime = (Get-Date).AddMinutes(-10) } -MaxEvents 40 -ErrorAction Stop |
+            Where-Object { $_.Message -match "Apache|httpd|AH00" } |
+            Select-Object -First 5 |
+            ForEach-Object { Log $_.Message }
+    } catch {
+        Log "application event log unavailable: $($_.Exception.Message)"
     }
     $ErrorActionPreference = $pref
     if ($apacheStopped) { throw "Apache2.4 stopped during start" }

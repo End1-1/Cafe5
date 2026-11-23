@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QDate>
 #include <QLabel>
 #include <QVector>
 #include "c5widget.h"
@@ -47,7 +48,7 @@ public:
     int addGoods(int goods, const QString &name, double qty, const QString &unit, double price, double total,
                  const QString &comment, const QString &adgt);
 
-    void fillFromInventory(const QList<InventoryDiff> &surpluses);
+    void fillFromInventory(const QList<InventoryDiff> &surpluses, const QDate &docDate);
 
 protected:
 

@@ -127,6 +127,8 @@
     "invalidPIN": "Սխալ PIN",
     "customerNotFound": "Հաճախորդը չի գտնվել",
     "Access denied": "Մուտքն արգելված է",
+    "Incorrect login or password": "Սխալ մուտքանուն կամ գաղտնաբառ",
+    "Login forbidden": "Մուտքն արգելված է",
     "UUID": "UUID",
     "Discount type": "Զեղչի տեսակ",
     "Code": "Կոդ",
@@ -314,6 +316,7 @@
     "Historical": "Պատմություն",
     "Pending detailed report configuration": "Նշեք անհրաժեշտ դաշտերը",
     "Historical on date": "Պատմություն",
+    "Balance on date": "Մնացորդը ըստ ամսաթվի",
     "Please select a cashbox": "Նշեք դրամարկղը",
     "Period": "Ժամանակահատված",
     "Final Balance": "Վերջնական մնացորդ",
@@ -550,5 +553,15 @@
     "Table is busy, try again": "Սեղանը զբաղված է, կրկին փորձեք",
     "The document has returns and cannot be changed": "Փաստաթուղթն ունի վերադարձներ, այն հնարավոր չէ փոխել",
     "This document was created by an old version and cannot be changed": "Փաստաթուղթը ստեղծվել է հին տարբերակով, այն հնարավոր չէ փոխել",
-    "row": "տող"
+    "row": "տող",
+    "Employee is required": "Աշխատակիցը պարտադիր է",
+    "Amount is required": "Նշեք գումարը",
+    "Invalid salary date": "Աշխատավարձի ամսաթիվը սխալ է",
+    "Employee not found": "Աշխատակիցը չի գտնվել",
+    "Set the employee position first": "Նախ նշեք աշխատակցի պաշտոնը",
+    "Salary for this date is already recorded with another payment source": "Այս ամսաթվի աշխատավարձն արդեն գրանցված է այլ վճարման աղբյուրից",
+    "Open": "Բաց է",
+    "Shift is open": "Հերթափոխը բաց է",
+    "Salary is already paid from the cashbox. Choose a cashbox or remove the payment document.": "Աշխատավարձն արդեն վճարվել է դրամարկղից։ Ընտրեք դրամարկղ կամ ջնջեք վճարման փաստաթուղթը։",
+    "Salary is already paid from the cashbox. Remove the cashbox payment and continue?": "Աշխատավարձն արդեն վճարվել է դրամարկղից։ Ջնջե՞լ դրամարկղի վճարումը և շարունակել։"
 }

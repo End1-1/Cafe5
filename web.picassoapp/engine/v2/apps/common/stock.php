@@ -109,6 +109,40 @@ class Stock extends Auth
         $this->echoResult();
     }
 
+    /** Last input price for surplus store-input. Written onto f_storeid when the card points at another goods. */
+    public function LastInputPrices($params)
+    {
+        $ids = [];
+        foreach ($params->items ?? [] as $id) {
+            $id = (int)$id;
+            if ($id > 0) {
+                $ids[$id] = $id;
+            }
+        }
+        if ($ids === []) {
+            $this->result["data"] = [];
+            $this->echoResult();
+            return;
+        }
+        $in = implode(",", $ids);
+        $sql = <<<EOD
+        SELECT g.f_id AS item_id,
+               ROUND(IFNULL(src.f_lastinputprice, 0), 2) AS f_lastinputprice
+        FROM c_goods g
+        LEFT JOIN c_goods src
+            ON src.f_id = IF(IFNULL(g.f_storeid, 0) = 0, g.f_id, g.f_storeid)
+        WHERE g.f_id IN ($in)
+        EOD;
+        $rows = $this->select($sql)->fetch_all(MYSQLI_ASSOC);
+        foreach ($rows as &$r) {
+            $r["item_id"] = (int)$r["item_id"];
+            $r["f_lastinputprice"] = (float)$r["f_lastinputprice"];
+        }
+        unset($r);
+        $this->result["data"] = $rows;
+        $this->echoResult();
+    }
+
     public function SaveInventory($params)
     {
         // 1. Сначала определяем ID документа

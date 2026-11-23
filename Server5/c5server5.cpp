@@ -156,7 +156,7 @@ void C5Server5::on_btnApply_clicked()
     __s.setValue("protocol", ui->cbProtocol->currentText());
     NDataProvider::mProtocol = ui->cbProtocol->currentText() + "://";
     NDataProvider::mHost = ui->leServer->text();
-    fHttp->createHttpQuery("/engine/login.php", QJsonObject{{"method", 2}, {"pin", ui->leSecret->text()}}, SLOT(
+    fHttp->createHttpQuery("/engine/v2/login.php", QJsonObject{{"method", 2}, {"pin", ui->leSecret->text()}}, SLOT(
         applyResponse(QJsonObject)));
 }
 

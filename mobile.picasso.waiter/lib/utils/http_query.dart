@@ -130,7 +130,7 @@ class HttpQuery {
 }
 
 bool _isAuthRoute(String route) {
-  return route.contains('user-login/') || route.endsWith('engine/login.php');
+  return route.contains('user-login/') || route.endsWith('engine/v2/login.php');
 }
 
 String _errorText(String raw) {

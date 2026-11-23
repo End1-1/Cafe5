@@ -163,6 +163,17 @@ class User extends Auth
 
     public function FingerprintLogin($params)
     {
+        require_once __DIR__ . "/../../worker/migrations.php";
+        $migrationError = ensureDbMigrations();
+        if ($migrationError) {
+            dieWithCode($migrationError);
+        }
+        require_once __DIR__ . "/../../worker/routines.php";
+        $routinesError = ensureStoredRoutines();
+        if ($routinesError) {
+            dieWithCode($routinesError);
+        }
+
         require_once __DIR__ . "/../../worker/uuid.php";
 
         $userId = $this->userId($params);

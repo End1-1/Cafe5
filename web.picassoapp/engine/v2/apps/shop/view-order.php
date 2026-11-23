@@ -117,6 +117,7 @@ class ViewOrder extends Auth
                 b.f_return,
                 COALESCE(b.f_returnedqty, 0) AS f_returnedqty,
                 b.f_type,
+                b.f_emarks,
                 b.f_data,
                 g.f_name,
                 g.f_scancode,
@@ -132,6 +133,10 @@ class ViewOrder extends Auth
             $gdata = json_decode($row["f_data"] ?? "{}", true) ?: [];
             $qty = (float)$row["f_qty"];
             $returned = (float)$row["f_returnedqty"];
+            $emarks = trim((string)($row["f_emarks"] ?? ""));
+            if ($emarks === "") {
+                $emarks = trim((string)($gdata["f_emarks"] ?? ""));
+            }
             $goods[] = [
                 "f_id" => $row["f_id"],
                 "f_row" => (int)$row["f_row"],
@@ -146,6 +151,7 @@ class ViewOrder extends Auth
                 "f_return" => (int)$row["f_return"],
                 "f_returnedqty" => $returned,
                 "f_qty_available" => max(0.0, $qty - $returned),
+                "f_emarks" => $emarks,
                 "f_service" => (int)$row["f_service"],
                 "f_type" => (int)$row["f_type"],
                 "f_is_service" => !empty($gdata["f_is_service"]) || ((int)$row["f_service"] !== 0),

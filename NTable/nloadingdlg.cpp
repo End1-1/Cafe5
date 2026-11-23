@@ -60,6 +60,15 @@ void NLoadingDlg::setTitle(const QString &title)
 {
     ui->lbTitle->setText(title);
     ui->lbTitle->setWordWrap(true);
+    ui->lbTitle->setAlignment(Qt::AlignHCenter | Qt::AlignVCenter);
+    if (title.contains(QLatin1Char('\n')) && width() < 360) {
+        setMinimumSize(360, 160);
+        adjustSize();
+        if (QWidget *host = parentWidget()) {
+            const QRect area = host->window()->geometry();
+            move(area.center() - rect().center());
+        }
+    }
 }
 
 void NLoadingDlg::hide()

@@ -26,9 +26,9 @@ namespace {
 
 constexpr int kSalaryTypePayment = 2;
 
-const QString kRegCashbox = QStringLiteral("salary_payment_cashbox");
-const QString kRegCashboxName = QStringLiteral("salary_payment_cashbox_name");
-const QString kRegPaymentType = QStringLiteral("salary_payment_type");
+const QString kPayRegCashbox = QStringLiteral("salary_payment_cashbox");
+const QString kPayRegCashboxName = QStringLiteral("salary_payment_cashbox_name");
+const QString kPayRegPaymentType = QStringLiteral("salary_payment_type");
 
 } // namespace
 
@@ -451,9 +451,9 @@ void C5SalaryPaymentEditor::saveDocument()
     params[QStringLiteral("cashbox_id")] = cashboxId;
     params[QStringLiteral("payment_type_id")] = paymentTypeId;
 
-    __c5config.setRegValue(kRegCashbox, cashboxId);
-    __c5config.setRegValue(kRegCashboxName, mCurrentPayment.cashboxName);
-    __c5config.setRegValue(kRegPaymentType, paymentTypeId);
+    __c5config.setRegValue(kPayRegCashbox, cashboxId);
+    __c5config.setRegValue(kPayRegCashboxName, mCurrentPayment.cashboxName);
+    __c5config.setRegValue(kPayRegPaymentType, paymentTypeId);
 
     sendSave(params);
 }
@@ -465,16 +465,23 @@ void C5SalaryPaymentEditor::sendSave(QJsonObject params)
                        this,
                        params,
                        [this, params](const QJsonObject &jo) mutable {
-                           if (jo.value(QStringLiteral("need_confirm")).toBool()) {
-                               const double balance = jo.value(QStringLiteral("balance")).toVariant().toDouble();
-                               const double total = jo.value(QStringLiteral("total")).toVariant().toDouble();
-                               if (C5Message::question(tr("Not enough money in the cashbox: balance %1, payment %2. Save anyway?")
-                                                           .arg(float_str(balance, 2), float_str(total, 2)))
+                           if (jo.value(QStringLiteral("need_remove_cash_payment")).toBool()) {
+                               QString msg = jo.value(QStringLiteral("message")).toString();
+                               if (msg.isEmpty()) {
+                                   msg = tr("Salary is already paid from the cashbox. Remove the cashbox payment and continue?");
+                               }
+                               if (C5Message::question(msg, tr("Remove"), tr("Cancel"))
                                        != QDialog::Accepted) {
                                    return;
                                }
-                               params[QStringLiteral("confirm_low_balance")] = 1;
-                               sendSave(params);
+                               NInterface::query1(QStringLiteral("/engine/v2/officen/salary/remove-document"),
+                                                  mUser->mSessionKey,
+                                                  this,
+                                                  {{QStringLiteral("date"), params.value(QStringLiteral("date")).toString()},
+                                                   {QStringLiteral("f_type"), kSalaryTypePayment}},
+                                                  [this, params](const QJsonObject &) {
+                                                      sendSave(params);
+                                                  });
                                return;
                            }
                            C5Message::info(tr("Saved"));
@@ -535,9 +542,9 @@ void C5SalaryPaymentEditor::applyPaymentSource(const QJsonObject &payment)
         preset.cashboxName = payment.value(QStringLiteral("f_cashbox_name")).toString();
         preset.paymentTypeId = payment.value(QStringLiteral("f_payment_type_id")).toVariant().toInt();
     } else {
-        preset.cashboxId = __c5config.getRegValue(kRegCashbox, 0).toInt();
-        preset.cashboxName = __c5config.getRegValue(kRegCashboxName).toString();
-        preset.paymentTypeId = __c5config.getRegValue(kRegPaymentType, PAYMENT_TYPE_CASH).toInt();
+        preset.cashboxId = __c5config.getRegValue(kPayRegCashbox, 0).toInt();
+        preset.cashboxName = __c5config.getRegValue(kPayRegCashboxName).toString();
+        preset.paymentTypeId = __c5config.getRegValue(kPayRegPaymentType, PAYMENT_TYPE_CASH).toInt();
     }
     selectPayment(preset);
 }

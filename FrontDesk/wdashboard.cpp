@@ -22,6 +22,7 @@
 #include "rconsumedgoods.h"
 #include "rsolditemsreport.h"
 #include "rdebts.h"
+#include "rsalary.h"
 #include "rmenureviewreport.h"
 #include "rorderinprogress.h"
 #include "rtotalreviewreport.h"
@@ -172,7 +173,7 @@ QWidget* WDashboard::createForm(const QString &name, QIcon icon)
     }
 
     if (name == "form_salary") {
-        return new RAbstractEditorReport(tr("Salary"), icon, name);
+        return new RSalary(tr("Salary"), icon, name);
     }
 
     if (name == "form_store_moves") {

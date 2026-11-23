@@ -52,6 +52,15 @@ void WaiterDishWidget::setDisplayContext(bool bistroMode, bool isPreorder,
     mOrderDiscountFactor = orderDiscountFactor;
 }
 
+void WaiterDishWidget::setGuestSectionHeader(const QString &title)
+{
+    const bool on = !title.trimmed().isEmpty();
+    ui->lbGuestSection->setVisible(on);
+    if (on) {
+        ui->lbGuestSection->setText(title);
+    }
+}
+
 void WaiterDishWidget::pulish()
 {
     ui->lbTimeOfDish->style()->unpolish(ui->lbTimeOfDish);

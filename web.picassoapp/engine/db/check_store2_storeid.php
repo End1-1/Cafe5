@@ -61,5 +61,5 @@ if ($allOk) {
     echo "All checked functions look like the f_storeid version.\n";
     exit(0);
 }
-echo "Some functions are OLD or missing — re-apply the corresponding engine/db/sp/*.sql\n";
+echo "Some functions are OLD or missing — re-apply the corresponding engine/v2/worker/sp/*.sql\n";
 exit(1);

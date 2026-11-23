@@ -3,6 +3,7 @@
 #include <QDialog>
 #include <QJsonObject>
 #include <QPair>
+#include <QShowEvent>
 #include <QVector>
 
 #include "dlgstoreinputpayment.h"
@@ -43,7 +44,11 @@ private slots:
     void onPaymentChanged(int index);
     void onPaymentConfigClicked();
 
+protected:
+    void showEvent(QShowEvent *event) override;
+
 private:
+    void fitToContent();
     void initPayment();
     void rebuildPaymentCombo();
     void selectPayment(const StorePaymentPreset &preset);

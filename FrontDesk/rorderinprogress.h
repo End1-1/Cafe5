@@ -12,11 +12,15 @@ class ROrderInProgress : public RAbstractEditorReport
 public:
     ROrderInProgress(const QString &title, QIcon icon, const QString &editorName);
 
+    QToolBar *toolBar() override;
+
 protected:
     void showEvent(QShowEvent *e) override;
     void hideEvent(QHideEvent *e) override;
 
     void applyFilter() override;
+
+    void adjustDefaultColumnWidths() override;
 
 protected slots:
     void on_tbl_doubleClicked(const QModelIndex &index) override;
@@ -31,8 +35,7 @@ private:
     void stopAutoReload();
 
     void openOrderInspector(const QString &orderId);
-
-    void tuneReportTableLayout();
+    void clearOrders();
 
     QTimer mReloadTimer;
 };

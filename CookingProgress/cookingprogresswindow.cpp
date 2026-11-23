@@ -8,6 +8,7 @@
 #include <QLabel>
 #include <QShowEvent>
 #include <QVBoxLayout>
+#include "c5message.h"
 #include "c5user.h"
 #include "ninterface.h"
 
@@ -76,14 +77,25 @@ void CookingProgressWindow::on_btnExit_clicked()
 void CookingProgressWindow::pollQueue()
 {
     ui->lbClock->setText(QDateTime::currentDateTime().toString(QStringLiteral("dd.MM.yyyy HH:mm:ss")));
-    NInterface::query1(QStringLiteral("/engine/v2/waiter/in-progress/get"),
-                       mUser->mSessionKey,
-                       this,
-                       {},
-                       [this](const QJsonObject &jdoc) {
-                           mOrders = jdoc.value(QStringLiteral("data")).toArray();
-                           rebuildBoards();
-                       });
+    NInterface::query(
+        QStringLiteral("/engine/v2/waiter/in-progress/get"),
+        mUser->mSessionKey,
+        this,
+        {},
+        [this](const QJsonObject &jdoc) {
+            mOrders = jdoc.value(QStringLiteral("data")).toArray();
+            rebuildBoards();
+        },
+        [this](const QJsonObject &jerr) {
+            static bool shown = false;
+            if(!shown) {
+                shown = true;
+                const QString msg = jerr.value(QStringLiteral("errorMessage")).toString();
+                C5Message::error(msg.isEmpty() ? tr("Failed to load cooking queue") : msg);
+            }
+            return true;
+        },
+        false);
 }
 
 void CookingProgressWindow::clearLayout(QVBoxLayout *layout)

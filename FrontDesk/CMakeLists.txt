@@ -933,6 +933,8 @@ add_executable(OfficeN ${APP_SOURCES}
     rsolditemsreport.h rsolditemsreport.cpp
     dlgsolditemorders.h dlgsolditemorders.cpp
     rdebts.h rdebts.cpp
+    rsalary.h rsalary.cpp
+    dlgsalarypay.h dlgsalarypay.cpp dlgsalarypay.ui
     dlgdebtsredeem.h dlgdebtsredeem.cpp dlgdebtsredeem.ui
     storeinputxmlimport.h storeinputxmlimport.cpp
     dlgstoreinputxmlinvoicepick.h dlgstoreinputxmlinvoicepick.cpp dlgstoreinputxmlinvoicepick.ui

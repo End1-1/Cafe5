@@ -76,7 +76,7 @@ class OrderStatus extends Db
 
         $dishes = $this->select(
             <<<EOD
-            SELECT og.f_qty, og.f_price, og.f_total, og.f_state AS f_line_state,
+            SELECT og.f_qty, og.f_price, og.f_total, og.f_state AS f_line_state, og.f_data,
                    g.f_name AS f_name,
                    COALESCE(ogp.f_status, 0) AS f_process_status
             FROM o_goods og
@@ -98,11 +98,13 @@ class OrderStatus extends Db
             if ($ps > 0) {
                 $minKitchen = $minKitchen === null ? $ps : min($minKitchen, $ps);
             }
+            $lineData = guest_decode_line($d["f_data"] ?? null);
             $items[] = [
                 "name" => (string)($d["f_name"] ?? ""),
                 "qty" => (float)($d["f_qty"] ?? 0),
                 "price" => (float)($d["f_price"] ?? 0),
                 "total" => (float)($d["f_total"] ?? 0),
+                "guest" => guest_line_guest_no($lineData),
                 "kitchen_status" => $ps,
                 "kitchen_status_code" => $this->kitchenStatusCode($ps),
                 "kitchen_status_name" => $this->kitchenStatusName($ps),

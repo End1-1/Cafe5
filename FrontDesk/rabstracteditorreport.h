@@ -1,10 +1,12 @@
 #pragma once
 
 #include "c5widget.h"
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QModelIndex>
 #include <QSet>
+#include <QStringList>
 #include <QVariant>
 
 namespace Ui
@@ -16,6 +18,7 @@ class RAbstractEditorTableModel;
 class RFilterProxyModel;
 class RAbstractEditorDialog;
 class QButtonGroup;
+class QTimer;
 class QToolButton;
 
 class RAbstractEditorReport : public C5Widget
@@ -52,6 +55,8 @@ protected:
 
     virtual void removeAction();
 
+    void removeSelectedDocuments(const QString &route, const QStringList &ids);
+
     QJsonObject filterObject(const QString &name) const;
 
     QJsonArray reportFilterValues() const { return mFilterValues; }
@@ -64,11 +69,16 @@ protected:
 
     virtual void applyFilter();
 
+    /** Opens the report filter. settingsPrefix selects the saved field values. values in, accepted values out. */
+    bool editReportFilter(const QString &settingsPrefix, QJsonArray &values);
+
     RAbstractEditorDialog* createEditorDialog(const QString &editorName);
 
     void getData();
 
     void setFilterValue(const QString &name, const QJsonValue &value);
+
+    void replaceFilterValues(const QJsonArray &values);
 
     void setViewModeFilterValue(int value);
 
@@ -78,7 +88,14 @@ protected:
 
     void persistCurrentFilters();
 
+    int viewModeValue() const;
+
     QString filterWidgetPrefix() const;
+
+    /** Called after content sizing and before saved widths are restored. */
+    virtual void adjustDefaultColumnWidths();
+
+    bool hasUserColumnWidth(int column) const;
 
     Ui::RAbstractEditorReport *ui = nullptr;
 
@@ -111,13 +128,33 @@ private:
 
     bool mUpdatingViewModeScroll = false;
 
+    bool mAdjustingColumns = false;
+
+    QHash<int, int> mColumnWidths;
+
+    QString mPendingColumnWidthKey;
+
+    QJsonObject mPendingColumnWidths;
+
+    QTimer *mColumnWidthSaveTimer = nullptr;
+
     void showColumnVisibilityDialog();
 
     void applyColumnVisibility();
 
+    int reportStorageViewMode() const;
+
     QString columnVisibilityKey() const;
 
     QJsonObject columnVisibilitySettings() const;
+
+    QString columnWidthKey() const;
+
+    QJsonObject columnWidthSettings() const;
+
+    void rememberUserColumnWidth(int column, int width);
+
+    void flushPendingColumnWidths();
 
     void showColumnValueFilterDialog(int column);
 
@@ -134,6 +171,4 @@ private:
     void syncViewModeScrollRange();
 
     void scrollViewModeBy(int delta);
-
-    int viewModeValue() const;
 };

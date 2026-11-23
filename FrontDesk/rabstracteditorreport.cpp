@@ -14,6 +14,7 @@
 #include <QFontMetrics>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QItemSelectionModel>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -30,6 +31,7 @@
 #include <QTimer>
 #include <QToolButton>
 #include <QUrl>
+#include <QVector>
 #include <QVBoxLayout>
 #include <QtGlobal>
 #include "c5config.h"
@@ -83,6 +85,19 @@ public:
         const QJsonArray row = mRows[index.row()].toArray();
 
         return row.at(index.column()).toVariant();
+    }
+
+    bool removeRows(int row, int count, const QModelIndex &parent) override
+    {
+        if(parent.isValid() || row < 0 || count < 1 || row + count > mRows.size()) {
+            return false;
+        }
+        beginRemoveRows(parent, row, row + count - 1);
+        for(int i = 0; i < count; ++i) {
+            mRows.removeAt(row);
+        }
+        endRemoveRows();
+        return true;
     }
 
     QVariant headerData(int section, Qt::Orientation o, int role) const override
@@ -147,8 +162,22 @@ RAbstractEditorReport::RAbstractEditorReport(const QString &title, QIcon icon, c
     connect(ui->tbl->horizontalHeader(), &QHeaderView::sectionClicked, this, [this](int index) {
         mProxyModel->sort(index, mProxyModel->sortOrder() == Qt::AscendingOrder ? Qt::DescendingOrder : Qt::AscendingOrder);
     });
+    ui->tbl->horizontalHeader()->setStretchLastSection(false);
+    ui->tbl->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
+    ui->tblTotal->horizontalHeader()->setStretchLastSection(false);
+    mColumnWidthSaveTimer = new QTimer(this);
+    mColumnWidthSaveTimer->setSingleShot(true);
+    mColumnWidthSaveTimer->setInterval(200);
+    connect(mColumnWidthSaveTimer, &QTimer::timeout, this, [this] { flushPendingColumnWidths(); });
     connect(ui->tbl->horizontalHeader(), &QHeaderView::sectionResized, this, [this](int index, int oldSize, int newSize) {
-        ui->tblTotal->setColumnWidth(index, newSize);
+        Q_UNUSED(oldSize);
+        if(mAdjustingColumns || index < 0 || newSize <= 0) {
+            return;
+        }
+        rememberUserColumnWidth(index, newSize);
+        if(index < ui->tblTotal->columnCount()) {
+            ui->tblTotal->setColumnWidth(index, newSize);
+        }
     });
     {
         QHeaderView *header = ui->tbl->horizontalHeader();
@@ -201,6 +230,7 @@ RAbstractEditorReport::RAbstractEditorReport(const QString &title, QIcon icon, c
 
 RAbstractEditorReport::~RAbstractEditorReport()
 {
+    flushPendingColumnWidths();
     delete ui;
 }
 
@@ -436,6 +466,30 @@ void RAbstractEditorReport::on_tbl_doubleClicked(const QModelIndex &index)
     }
 }
 
+namespace {
+
+class ColumnLayoutGuard
+{
+public:
+    explicit ColumnLayoutGuard(bool &flag)
+        : mFlag(flag)
+        , mPrevious(flag)
+    {
+        mFlag = true;
+    }
+
+    ~ColumnLayoutGuard()
+    {
+        mFlag = mPrevious;
+    }
+
+private:
+    bool &mFlag;
+    bool mPrevious;
+};
+
+} // namespace
+
 void RAbstractEditorReport::getData()
 {
     NInterface::query1("/engine/v2/officen/editors/get-all", mUser->mSessionKey, this, {
@@ -465,23 +519,38 @@ void RAbstractEditorReport::getData()
         mProxyModel->numericCols = mProxyModel->columnSums.keys();
         mModel->setJson(jdoc);
         mProxyModel->clearAllColumnValueFilters();
-        ui->tbl->resizeColumnsToContents();
         mReportDefaultHiddenColumns.clear();
         for(const QJsonValue &hv : jdoc.value(QStringLiteral("hidden_columns")).toArray()) {
             mReportDefaultHiddenColumns.insert(hv.toInt());
         }
 
-        QJsonArray colWidths = jdoc.value("col_widths").toArray();
-
-        for (const QJsonValue &jcValue : colWidths) {
-            if (jcValue.isObject()) {
-                QJsonObject jc = jcValue.toObject();
-
-                int column = jc.value("col").toInt();
-                int width = jc.value("width").toInt(100);
-
-                ui->tbl->setColumnWidth(column, width);
+        {
+            const ColumnLayoutGuard guard(mAdjustingColumns);
+            mColumnWidths.clear();
+            QHeaderView *header = ui->tbl->horizontalHeader();
+            header->setStretchLastSection(false);
+            header->setSectionResizeMode(QHeaderView::Interactive);
+            for(int i = 0; i < header->count(); ++i) {
+                ui->tbl->setColumnHidden(i, false);
+                ui->tblTotal->setColumnHidden(i, false);
             }
+            ui->tbl->resizeColumnsToContents();
+
+            const QJsonObject savedWidths = columnWidthSettings();
+            const QJsonArray colWidths = jdoc.value(QStringLiteral("col_widths")).toArray();
+            for(const QJsonValue &jcValue : colWidths) {
+                if(!jcValue.isObject()) {
+                    continue;
+                }
+                const QJsonObject jc = jcValue.toObject();
+                const int column = jc.value(QStringLiteral("col")).toInt();
+                const int width = jc.value(QStringLiteral("width")).toInt();
+                const QString key = QString::number(column);
+                if(width > 0 && !(savedWidths.contains(key) && savedWidths.value(key).toInt() > 0)) {
+                    ui->tbl->setColumnWidth(column, width);
+                }
+            }
+            adjustDefaultColumnWidths();
         }
 
         QJsonObject jtoolBar = jdoc["toolbar"].toObject();
@@ -496,10 +565,6 @@ void RAbstractEditorReport::getData()
         }
 
         ui->tblTotal->setColumnCount(mProxyModel->columnCount());
-
-        for(int i = 0; i < mProxyModel->columnCount(); i++) {
-            ui->tblTotal->setColumnWidth(i, ui->tbl->columnWidth(i));
-        }
         applyColumnVisibility();
 
         mProxyModel->recalcSums();
@@ -508,9 +573,39 @@ void RAbstractEditorReport::getData()
     });
 }
 
+int RAbstractEditorReport::reportStorageViewMode() const
+{
+    QString name = mViewModeFilterName;
+    int defaultValue = -1;
+    bool found = false;
+
+    for(int i = 0; i < mFilterWidget.size(); ++i) {
+        const QJsonObject jo = mFilterWidget.at(i).toObject();
+        if(jo.value(QStringLiteral("type")).toString() != QStringLiteral("viewmode")) {
+            continue;
+        }
+        found = true;
+        if(name.isEmpty()) {
+            name = jo.value(QStringLiteral("name")).toString();
+        }
+        defaultValue = jo.value(QStringLiteral("default")).toInt(1);
+        break;
+    }
+
+    if(!found || name.isEmpty()) {
+        return -1;
+    }
+
+    const QJsonObject current = filterObject(name);
+    if(current.isEmpty()) {
+        return defaultValue;
+    }
+    return current.value(name).toInt(defaultValue);
+}
+
 QString RAbstractEditorReport::columnVisibilityKey() const
 {
-    const int mode = viewModeValue();
+    const int mode = reportStorageViewMode();
     if(mode < 0) {
         return QStringLiteral("report_columns_visible_%1").arg(mEditorName);
     }
@@ -522,22 +617,134 @@ QJsonObject RAbstractEditorReport::columnVisibilitySettings() const
     return QJsonDocument::fromJson(__c5config.getRegValue(columnVisibilityKey(), QString()).toString().toUtf8()).object();
 }
 
+QString RAbstractEditorReport::columnWidthKey() const
+{
+    const int mode = reportStorageViewMode();
+    if(mode < 0) {
+        return QStringLiteral("report_columns_width_%1").arg(mEditorName);
+    }
+    return QStringLiteral("report_columns_width_%1_%2").arg(mEditorName).arg(mode);
+}
+
+QJsonObject RAbstractEditorReport::columnWidthSettings() const
+{
+    const QString storageKey = columnWidthKey();
+    if(!mPendingColumnWidthKey.isEmpty() && mPendingColumnWidthKey == storageKey) {
+        return mPendingColumnWidths;
+    }
+    return QJsonDocument::fromJson(__c5config.getRegValue(storageKey, QString()).toString().toUtf8()).object();
+}
+
+bool RAbstractEditorReport::hasUserColumnWidth(int column) const
+{
+    const QJsonObject saved = columnWidthSettings();
+    const QString key = QString::number(column);
+    return saved.contains(key) && saved.value(key).toInt() > 0;
+}
+
+void RAbstractEditorReport::rememberUserColumnWidth(int column, int width)
+{
+    if(column < 0 || width <= 0) {
+        return;
+    }
+
+    const QString storageKey = columnWidthKey();
+    if(mPendingColumnWidthKey != storageKey) {
+        flushPendingColumnWidths();
+        mPendingColumnWidths = QJsonDocument::fromJson(
+            __c5config.getRegValue(storageKey, QString()).toString().toUtf8()).object();
+        mPendingColumnWidthKey = storageKey;
+    }
+
+    mColumnWidths.insert(column, width);
+    mPendingColumnWidths.insert(QString::number(column), width);
+    mColumnWidthSaveTimer->start();
+}
+
+void RAbstractEditorReport::flushPendingColumnWidths()
+{
+    if(!mColumnWidthSaveTimer || mPendingColumnWidthKey.isEmpty()) {
+        return;
+    }
+
+    mColumnWidthSaveTimer->stop();
+    __c5config.setRegValue(mPendingColumnWidthKey,
+                           QString::fromUtf8(QJsonDocument(mPendingColumnWidths).toJson(QJsonDocument::Compact)));
+    mPendingColumnWidthKey.clear();
+}
+
+void RAbstractEditorReport::adjustDefaultColumnWidths()
+{
+}
+
 void RAbstractEditorReport::applyColumnVisibility()
 {
+    if(!mProxyModel) {
+        return;
+    }
+
+    const int cols = mProxyModel->columnCount();
+    if(cols <= 0) {
+        return;
+    }
+
+    if(ui->tblTotal->columnCount() != cols) {
+        ui->tblTotal->setColumnCount(cols);
+    }
+
+    QHeaderView *header = ui->tbl->horizontalHeader();
+    const QJsonObject savedWidths = columnWidthSettings();
     const QJsonObject jvis = columnVisibilitySettings();
     const bool registrySet = !jvis.isEmpty();
+    QVector<int> widths(cols, 0);
+    QVector<bool> visible(cols, true);
 
-    for(int i = 0; i < mProxyModel->columnCount(); ++i) {
+    for(int i = 0; i < cols; ++i) {
         const QString ckey = QString::number(i);
-        bool visible;
         if(registrySet) {
-            visible = jvis.contains(ckey) ? jvis.value(ckey).toBool() : true;
+            visible[i] = jvis.contains(ckey) ? jvis.value(ckey).toBool() : true;
         } else {
-            visible = !mReportDefaultHiddenColumns.contains(i);
+            visible[i] = !mReportDefaultHiddenColumns.contains(i);
         }
-        ui->tbl->setColumnHidden(i, !visible);
-        ui->tblTotal->setColumnHidden(i, !visible);
+
+        int width = 0;
+        if(savedWidths.contains(ckey) && savedWidths.value(ckey).toInt() > 0) {
+            width = savedWidths.value(ckey).toInt();
+        } else if(mColumnWidths.value(i) > 0) {
+            width = mColumnWidths.value(i);
+        } else if(!header->isSectionHidden(i)) {
+            width = header->sectionSize(i);
+        }
+        widths[i] = width;
     }
+
+    const ColumnLayoutGuard guard(mAdjustingColumns);
+    const QSignalBlocker blockMain(header);
+    const QSignalBlocker blockTotal(ui->tblTotal->horizontalHeader());
+    header->setStretchLastSection(false);
+    header->setSectionResizeMode(QHeaderView::Fixed);
+
+    for(int i = 0; i < cols; ++i) {
+        if(widths[i] > 0) {
+            header->resizeSection(i, widths[i]);
+        }
+        ui->tbl->setColumnHidden(i, !visible[i]);
+        ui->tblTotal->setColumnHidden(i, !visible[i]);
+    }
+
+    // Hiding section 0 sizes it to 0 before it is marked hidden, and Qt then
+    // gives that width to section 1. Put each logical column's width back.
+    for(int i = 0; i < cols; ++i) {
+        if(widths[i] > 0) {
+            header->resizeSection(i, widths[i]);
+            mColumnWidths.insert(i, widths[i]);
+        }
+        if(visible[i] && widths[i] > 0) {
+            ui->tblTotal->setColumnWidth(i, widths[i]);
+        }
+    }
+
+    header->setSectionResizeMode(QHeaderView::Interactive);
 }
 
 void RAbstractEditorReport::showColumnVisibilityDialog()
@@ -651,6 +858,17 @@ int RAbstractEditorReport::reportColumnFromEnd(int offsetFromEnd) const
     return colCount + offsetFromEnd;
 }
 
+bool RAbstractEditorReport::editReportFilter(const QString &settingsPrefix, QJsonArray &values)
+{
+    RFilterDialog df(mUser);
+    df.buildWidget(settingsPrefix, mFilterWidget, mEditorName, values);
+    if(df.exec() != QDialog::Accepted) {
+        return false;
+    }
+    values = df.filterValues();
+    return true;
+}
+
 void RAbstractEditorReport::applyFilter()
 {
     RFilterDialog df(mUser);
@@ -699,6 +917,11 @@ void RAbstractEditorReport::setFilterValue(const QString &name, const QJsonValue
     QJsonObject obj;
     obj.insert(name, value);
     mFilterValues.append(obj);
+}
+
+void RAbstractEditorReport::replaceFilterValues(const QJsonArray &values)
+{
+    mFilterValues = values;
 }
 
 void RAbstractEditorReport::overrideFilterValues(const QJsonArray &values)
@@ -946,37 +1169,84 @@ void RAbstractEditorReport::scrollViewModeBy(int delta)
 
 void RAbstractEditorReport::removeAction()
 {
-    QModelIndex index = ui->tbl->currentIndex();
-    if (!index.isValid()) {
+    QList<int> proxyRows;
+    QSet<int> seenRows;
+    if(QItemSelectionModel *selection = ui->tbl->selectionModel()) {
+        const QModelIndexList selected = selection->selectedIndexes();
+        for(const QModelIndex &idx : selected) {
+            if(!idx.isValid() || seenRows.contains(idx.row())) {
+                continue;
+            }
+            seenRows.insert(idx.row());
+            proxyRows.append(idx.row());
+        }
+    }
+    if(proxyRows.isEmpty() && ui->tbl->currentIndex().isValid()) {
+        proxyRows.append(ui->tbl->currentIndex().row());
+    }
+    if(proxyRows.isEmpty()) {
         return;
     }
-    const QModelIndex srcIndex = mProxyModel->mapToSource(index);
-    if (!srcIndex.isValid()) {
+
+    QStringList ids;
+    for(int proxyRow : proxyRows) {
+        const QModelIndex srcIndex = mProxyModel->mapToSource(mProxyModel->index(proxyRow, 0));
+        if(!srcIndex.isValid()) {
+            continue;
+        }
+        const QString id = mModel->data(mModel->index(srcIndex.row(), 0), Qt::DisplayRole).toString();
+        if(!id.isEmpty() && !ids.contains(id)) {
+            ids.append(id);
+        }
+    }
+    if(ids.isEmpty()) {
         return;
     }
-    if (C5Message::question(tr("Do you want to delete the selected document?")) != QDialog::Accepted) {
+
+    QString route;
+    if(mEditorName == QLatin1String("form_store_documents") || mEditorName == QLatin1String("form_store_moves")) {
+        route = QStringLiteral("/engine/v2/common/store-move/remove");
+    } else if(mEditorName == QLatin1String("form_inventory_documents")) {
+        route = QStringLiteral("/engine/v2/common/stock/remove-inventory");
+    } else {
         return;
     }
-    const QString id = mModel->data(mModel->index(srcIndex.row(), 0), Qt::DisplayRole).toString();
-    if (id.isEmpty()) {
+
+    QString question = tr("Do you want to delete the selected document?");
+    if(ids.size() > 1) {
+        question += QStringLiteral(" (%1)").arg(ids.size());
+    }
+    if(C5Message::question(question) != QDialog::Accepted) {
         return;
     }
-    if (mEditorName == "form_store_documents" || mEditorName == "form_store_moves") {
-        NInterface::query1("/engine/v2/common/store-move/remove",
-                           mUser->mSessionKey,
-                           this,
-                           {{"id", id}},
-                           [this, srcIndex](const QJsonObject &) { mModel->removeRow(srcIndex.row()); });
+    removeSelectedDocuments(route, ids);
+}
+
+void RAbstractEditorReport::removeSelectedDocuments(const QString &route, const QStringList &ids)
+{
+    if(ids.isEmpty()) {
         return;
     }
-    if (mEditorName == "form_inventory_documents") {
-        NInterface::query1("/engine/v2/common/stock/remove-inventory",
-                           mUser->mSessionKey,
-                           this,
-                           {{"id", id}},
-                           [this, srcIndex](const QJsonObject &) { mModel->removeRow(srcIndex.row()); });
-        return;
-    }
+    QStringList rest = ids;
+    const QString id = rest.takeFirst();
+    NInterface::query(route,
+                      mUser->mSessionKey,
+                      this,
+                      {{QStringLiteral("id"), id}},
+                      [this, route, rest, id](const QJsonObject &) {
+                          for(int r = 0; r < mModel->rowCount(QModelIndex()); ++r) {
+                              if(mModel->data(mModel->index(r, 0), Qt::DisplayRole).toString() == id) {
+                                  mModel->removeRow(r);
+                                  break;
+                              }
+                          }
+                          mProxyModel->refreshSums();
+                          removeSelectedDocuments(route, rest);
+                      },
+                      [](const QJsonObject &) { return false; },
+                      true,
+                      NDataProvider::kDefaultTransferTimeoutMs,
+                      false);
 }
 
 RAbstractEditorDialog* RAbstractEditorReport::createEditorDialog(const QString &editorName)

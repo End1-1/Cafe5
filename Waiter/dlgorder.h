@@ -109,7 +109,8 @@ private:
 
     bool mNewLook = false;
 
-    int mNewLookGuest = 1;
+    /** 0 = all seats; >0 = selected guest seat. */
+    int mNewLookGuest = 0;
 
     int mNewLookDishGroup = 0;
 
@@ -134,6 +135,16 @@ private:
     void buildNewLookParts();
 
     void refreshNewLookGuests();
+
+    void selectNewLookGuest(int guestNo);
+
+    int dishGuestNo(const WaiterDish &d) const;
+
+    bool dishVisibleForGuestFilter(const WaiterDish &d) const;
+
+    void groupDishesByGuestForDisplay();
+
+    void syncGuestSectionHeaders();
 
     void markNewLookDept(int dept);
 

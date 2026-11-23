@@ -117,6 +117,7 @@ class GuestOrder extends Auth
         }
 
         $keyRow = guest_require_table_key($this);
+        $guestNo = guest_request_seat($params);
         $idemKey = trim((string)($params->idempotency_key ?? ""));
         if ($idemKey === "" || strlen($idemKey) < 8 || strlen($idemKey) > 64) {
             guest_fail(400, "VALIDATION_FAILED", "idempotency_key is required (8..64 chars)");
@@ -141,6 +142,7 @@ class GuestOrder extends Auth
             }
 
             $openId = guest_open_header_id($this, $place["table_id"]);
+            $split = guest_assert_seat($this, $openId, $guestNo, true);
             $ord = new Order();
             $ord->bindSessionUser($place["staff_id"]);
             $appended = $openId !== null;
@@ -176,6 +178,9 @@ class GuestOrder extends Auth
             foreach ($built["lines"] as $line) {
                 $lineData = $line["f_data"];
                 $lineData["f_guest_round_id"] = $roundId;
+                if ($guestNo !== null) {
+                    $lineData["f_guest_no"] = $guestNo;
+                }
                 $dish = [
                     "silent" => true,
                     "order_id" => $orderId,
@@ -201,6 +206,7 @@ class GuestOrder extends Auth
                 }
                 $ord->AddDish((object)$dish);
             }
+            guest_store_seats($this, $orderId, $split);
 
             if (!$appended) {
                 $ord->update("o_header", ["f_public_token" => $token], $orderId);
@@ -249,7 +255,12 @@ class GuestOrder extends Auth
 
     public function Validate($params)
     {
-        guest_require_table_key($this);
+        $keyRow = guest_require_table_key($this);
+        $guestNo = guest_request_seat($params);
+        if ($guestNo !== null) {
+            $openId = guest_open_header_id($this, (int)$keyRow["table"]["f_id"]);
+            guest_assert_seat($this, $openId, $guestNo, false);
+        }
         $built = $this->buildCart($params, false);
         $this->result["ok"] = empty($built["price_changed"]);
         $this->result["amount_total"] = $built["amount_total"];
@@ -325,12 +336,18 @@ class GuestOrder extends Auth
                 "f_package_name" => (string)$item["f_package_name"],
                 "kitchen_status" => (int)$item["kitchen_status"],
                 "kitchen_status_code" => (string)$item["kitchen_status_code"],
+                "guest" => (int)($item["guest"] ?? 0),
             ];
+        }
+        $roundGuest = 0;
+        if ($round["items"] !== []) {
+            $roundGuest = (int)($round["items"][0]["guest"] ?? 0);
         }
         $this->result["order"] = [
             "f_id" => (string)$payload["f_id"],
             "f_round_id" => $roundId,
             "seq" => (int)$round["seq"],
+            "guest" => $roundGuest,
             "f_prefix" => (string)$payload["number"],
             "f_state" => (int)$payload["state"],
             "f_amounttotal" => (float)$round["amount_total"],

@@ -4027,6 +4027,11 @@
         <source>Saved</source>
         <translation>Պահպանված է</translation>
     </message>
+    <message>
+        <location filename="c5salaryeditor.cpp" line="662"/>
+        <source>Salary is already paid from the cashbox. Remove the cashbox payment and continue?</source>
+        <translation>Աշխատավարձն արդեն վճարվել է դրամարկղից։ Ջնջե՞լ դրամարկղի վճարումը և շարունակել։</translation>
+    </message>
 </context>
 <context>
     <name>C5SalaryPaymentEditor</name>
@@ -4063,9 +4068,13 @@
         <translation type="vanished">Դրամարկղն ընտրված չէ. վճարումը ոչ մի դրամարկղից չի դուրս գրվի։ Շարունակե՞լ</translation>
     </message>
     <message>
-        <location filename="c5salarypaymenteditor.cpp" line="471"/>
         <source>Not enough money in the cashbox: balance %1, payment %2. Save anyway?</source>
-        <translation>Դրամարկղում բավարար գումար չկա. մնացորդ %1, վճարում %2։ Պահպանե՞լ այնուամենայնիվ</translation>
+        <translation type="vanished">Դրամարկղում բավարար գումար չկա. մնացորդ %1, վճարում %2։ Պահպանե՞լ այնուամենայնիվ</translation>
+    </message>
+    <message>
+        <location filename="c5salarypaymenteditor.cpp" line="471"/>
+        <source>Salary is already paid from the cashbox. Remove the cashbox payment and continue?</source>
+        <translation>Աշխատավարձն արդեն վճարվել է դրամարկղից։ Ջնջե՞լ դրամարկղի վճարումը և շարունակել։</translation>
     </message>
     <message>
         <location filename="c5salarypaymenteditor.cpp" line="488"/>
@@ -7299,6 +7308,11 @@ warning</source>
         <translation>Արանց կոդ ապրանք ավելացնել հնարավոր չէ</translation>
     </message>
     <message>
+        <location filename="c5storeinput.cpp" line="1372"/>
+        <source>Inventory surplus</source>
+        <translation>Գույքագրման ավելցուկ</translation>
+    </message>
+    <message>
         <location filename="c5storeinput.cpp" line="1379"/>
         <source>Imported from inventory surplus </source>
         <translation>Ներմուծված է գույքագրման արձյունքում</translation>
@@ -7906,6 +7920,11 @@ barcode</source>
         <location filename="c5storeoutput.cpp" line="346"/>
         <source> empty qty</source>
         <translation>քանակ չկա</translation>
+    </message>
+    <message>
+        <location filename="c5storeoutput.cpp" line="423"/>
+        <source>Inventory deficit</source>
+        <translation>Գույքագրման պակասորդ</translation>
     </message>
     <message>
         <location filename="c5storeoutput.cpp" line="430"/>
@@ -20804,6 +20823,28 @@ Lines: %6</source>
         <source>Job failed</source>
         <translation>Առաջադրանքը չկատարվեց</translation>
     </message>
+    <message>
+        <location filename="../NTable/ninterface.cpp" line="83"/>
+        <source>Prices %1 of %2</source>
+        <translation>Գներ %1 / %2</translation>
+    </message>
+    <message>
+        <location filename="../NTable/ninterface.cpp" line="85"/>
+        <source>Item %1 of %2
+Shortage %3 of %4</source>
+        <translation>Տող %1 / %2
+Մինուս %3 / %4</translation>
+    </message>
+    <message>
+        <location filename="../NTable/ninterface.cpp" line="87"/>
+        <source>Posting %1 lines</source>
+        <translation>Գրանցում, տողեր՝ %1</translation>
+    </message>
+    <message>
+        <location filename="../NTable/ninterface.cpp" line="89"/>
+        <source>Item %1 of %2</source>
+        <translation>Տող %1 / %2</translation>
+    </message>
 </context>
 <context>
     <name>NLoadingDlg</name>
@@ -21541,6 +21582,66 @@ Excel</translation>
 movement</source>
         <translation>Դրամի
 շարժ</translation>
+    </message>
+    <message>
+        <location filename="rcashmovement.cpp" line="138"/>
+        <source>Open purchase</source>
+        <translation>Բացել գնումը</translation>
+    </message>
+    <message>
+        <location filename="rcashmovement.cpp" line="140"/>
+        <source>Open salary</source>
+        <translation>Բացել աշխատավարձը</translation>
+    </message>
+    <message>
+        <location filename="rcashmovement.cpp" line="142"/>
+        <source>Open order</source>
+        <translation>Բացել պատվերը</translation>
+    </message>
+    <message>
+        <location filename="rcashmovement.cpp" line="144"/>
+        <source>Open cash document</source>
+        <translation>Բացել դրամարկղի փաստաթուղթը</translation>
+    </message>
+    <message>
+        <location filename="rcashmovement.cpp" line="201"/>
+        <source>Store movement</source>
+        <translation>Պահեստի տեղաշարժ</translation>
+    </message>
+    <message>
+        <location filename="rcashmovement.cpp" line="207"/>
+        <source>Store complectation</source>
+        <translation>Կոմպլեկտավորում պահեստում</translation>
+    </message>
+    <message>
+        <location filename="rcashmovement.cpp" line="213"/>
+        <source>Store input</source>
+        <translation>Պահեստի մուտք</translation>
+    </message>
+    <message>
+        <location filename="rcashmovement.cpp" line="219"/>
+        <source>Store output</source>
+        <translation>Պահեստի ելք</translation>
+    </message>
+    <message>
+        <location filename="rcashmovement.cpp" line="225"/>
+        <source>Unsupported document type</source>
+        <translation>Չաջակցվող փաստաթղթի տեսակ</translation>
+    </message>
+    <message>
+        <location filename="rcashmovement.cpp" line="245"/>
+        <source>Document not found</source>
+        <translation>Փաստաթուղթը չի գտնվել</translation>
+    </message>
+    <message>
+        <location filename="rcashmovement.cpp" line="267"/>
+        <source>Order not found</source>
+        <translation>Պատվերը չի գտնվել</translation>
+    </message>
+    <message>
+        <location filename="rcashmovement.cpp" line="271"/>
+        <source>Order</source>
+        <translation>Պատվեր</translation>
     </message>
 </context>
 <context>
@@ -22341,6 +22442,26 @@ Existing write-offs will be removed and sales will be posted again.</source>
 </context>
 <context>
     <name>RWorkstationConfigWaiter</name>
+    <message>
+        <location filename="rworkstationconfigwaiter.ui" line="48"/>
+        <source>Cash after collection</source>
+        <translation>Ինկասացիայից հետո դրամարկղ</translation>
+    </message>
+    <message>
+        <location filename="rworkstationconfigwaiter.ui" line="55"/>
+        <source>If a cashbox is selected, cash collection is moved there. If not selected, the common workstation setting is used. When that is also empty, the amount only leaves this cashbox.</source>
+        <translation>Եթե դրամարկղը ընտրված է, ինկասացիան տեղափոխվում է այնտեղ։ Եթե չի ընտրված, օգտագործվում է ընդհանուր կայանի կարգավորումը։ Եթե այնտեղ էլ դատարկ է, գումարը միայն դուրս է գրվում դրամարկղից։</translation>
+    </message>
+    <message>
+        <location filename="rworkstationconfigwaiter.cpp" line="112"/>
+        <source>Not selected</source>
+        <translation>Չի ընտրված</translation>
+    </message>
+    <message>
+        <location filename="rworkstationconfigwaiter.cpp" line="130"/>
+        <source>Unknown (%1)</source>
+        <translation>Անհայտ (%1)</translation>
+    </message>
     <message>
         <source>Cashbox id</source>
         <translation type="vanished">Դրամարկղի ID</translation>
@@ -23863,6 +23984,72 @@ This cannot be undone.</source>
         <location filename="../Reports/cr5consuptionbysalesqty.ui" line="61"/>
         <source>Հրաժարվել</source>
         <translation>Հրաժարվել</translation>
+    </message>
+</context>
+<context>
+    <name>RSalary</name>
+    <message>
+        <source>Issue salary</source>
+        <translation>Տալ աշխատավարձ</translation>
+    </message>
+    <message>
+        <source>Not enough money in the cashbox: balance %1, payment %2. Save anyway?</source>
+        <translation type="vanished">Դրամարկղում բավարար գումար չկա. մնացորդ %1, վճարում %2։ Պահպանե՞լ այնուամենայնիվ</translation>
+    </message>
+    <message>
+        <source>Salary issued</source>
+        <translation>Աշխատավարձը տրված է</translation>
+    </message>
+    <message>
+        <source>Show accrual and payment history</source>
+        <translation>Ցույց տալ հաշվեգրումների/վճարումների պատմությունը</translation>
+    </message>
+</context>
+<context>
+    <name>DlgSalaryPay</name>
+    <message>
+        <source>Issue salary</source>
+        <translation>Տալ աշխատավարձ</translation>
+    </message>
+    <message>
+        <source>No balance</source>
+        <translation>Պարտք չկա</translation>
+    </message>
+    <message>
+        <source>Amount</source>
+        <translation>Գումար</translation>
+    </message>
+    <message>
+        <source>Cashbox</source>
+        <translation>Դրամարկղ</translation>
+    </message>
+    <message>
+        <source>Payment settings</source>
+        <translation>Վճարման կարգավորումներ</translation>
+    </message>
+    <message>
+        <source>We owe: %1</source>
+        <translation>Մենք պարտք ենք՝ %1</translation>
+    </message>
+    <message>
+        <source>Employee owes us: %1</source>
+        <translation>Աշխատակիցը մեզ պարտք է՝ %1</translation>
+    </message>
+    <message>
+        <source>Enter the amount</source>
+        <translation>Մուտքագրեք գումարը</translation>
+    </message>
+    <message>
+        <source>Select a cashbox</source>
+        <translation>Ընտրեք դրամարկղը</translation>
+    </message>
+    <message>
+        <source>Not from cashbox</source>
+        <translation>Ոչ դրամարկղից</translation>
+    </message>
+    <message>
+        <source>Enable payment methods available for salary payment</source>
+        <translation>Միացրեք աշխատավարձի վճարման եղանակները</translation>
     </message>
 </context>
 </TS>

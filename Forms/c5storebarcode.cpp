@@ -249,14 +249,13 @@ bool C5StoreBarcode::printOneBarcode60x30(const QString &code, const QString &pr
     const QString fontFamily = currentLabelFontFamily();
     QFont f(fontFamily);
 
-    // Top row: name (left, 2 lines) | price + դր. (right, same baseline)
+    // Top: name. Price + "դր." is one centered line at the bottom.
     // After scale-to-mm, use pixelSize so "3" = 3 mm (pointSize would be scaled again).
     const qreal margin = 1.2;
-    const qreal priceW = 18.0; // ~5 digits + " դր."
-    const qreal gap = 1.5;
-    const qreal nameW = pageW - margin * 2 - priceW - gap;
     const qreal topY = 0.8;
     const qreal topH = 10.0;
+    const qreal nameX = margin + 2.0;
+    const qreal nameW = pageW - nameX - margin;
 
     f.setPixelSize(3);
     f.setBold(true);
@@ -268,26 +267,16 @@ bool C5StoreBarcode::printOneBarcode60x30(const QString &code, const QString &pr
         const qreal s = 0.9; // −10%
         p.save();
         p.scale(s, s);
-        p.drawText(QRectF((margin + 2.0) / s, topY / s, nameW / s, topH / s),
+        p.drawText(QRectF(nameX / s, topY / s, nameW / s, topH / s),
                    name.trimmed(), nameOpt);
         p.restore();
     }
 
-    f.setPixelSize(3);
-    f.setBold(true);
-    p.setFont(f);
-    const QString priceText = QStringLiteral("%1 դր.").arg(price.trimmed());
-    {
-        const qreal s = 0.9 * 1.3; // base −10%, then +30%
-        p.save();
-        p.scale(s, s);
-        p.drawText(QRectF((pageW - margin - priceW - 2.0) / s, topY / s, priceW / s, topH / s),
-                   priceText,
-                   Qt::AlignRight | Qt::AlignTop);
-        p.restore();
-    }
+    // Bottom line: price and դր. on one centered row. Bars are shortened to free this band.
+    const qreal priceH = 6.0;
+    const qreal priceY = pageH - priceH - 0.3;
 
-    // Bottom: barcode + code digits
+    // Barcode + code digits above the price line.
     // DrawBarcode(..., iY0, iY10, iY11, ...) uses iY10/iY11 as bar HEIGHT, not bottom Y.
     if(!barcode.isEmpty()) {
         Barcode128 bc;
@@ -307,7 +296,7 @@ bool C5StoreBarcode::printOneBarcode60x30(const QString &code, const QString &pr
             ok = bc.Encode128B(raw.constData());
         }
         const qreal barTop = 11.0;
-        const qreal barH = 12.0;
+        const qreal barH = 12.0 / 1.5;
         if(ok && bc.GetEncodeLength() > 0) {
             const qreal availW = pageW - margin * 2;
             qreal penW = availW / bc.GetEncodeLength();
@@ -320,11 +309,25 @@ bool C5StoreBarcode::printOneBarcode60x30(const QString &code, const QString &pr
         f.setPixelSize(3);
         f.setBold(false);
         p.setFont(f);
-        // Place under bars with bottom margin so descenders are not clipped.
-        const qreal codeY = barTop + barH + 0.4;
-        p.drawText(QRectF(margin, codeY, pageW - margin * 2, pageH - codeY - 0.5),
+        const qreal codeY = barTop + barH + 0.3;
+        const qreal codeH = qMax(3.0, priceY - codeY - 0.2);
+        p.drawText(QRectF(margin, codeY, pageW - margin * 2, codeH),
                    barcode,
                    Qt::AlignHCenter | Qt::AlignTop);
+    }
+
+    f.setPixelSize(3);
+    f.setBold(true);
+    p.setFont(f);
+    {
+        const qreal s = 0.9 * 1.3 * 1.5;
+        const QString priceText = QStringLiteral("%1 դր.").arg(price.trimmed());
+        p.save();
+        p.scale(s, s);
+        p.drawText(QRectF(margin / s, priceY / s, (pageW - margin * 2) / s, priceH / s),
+                   int(Qt::AlignHCenter | Qt::AlignVCenter | Qt::TextDontClip),
+                   priceText);
+        p.restore();
     }
 
     return printer->printerState() != QPrinter::Error;

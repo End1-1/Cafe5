@@ -980,7 +980,9 @@ function cash_discrepancy_log(
 
 /**
  * Expected cash in drawer = opening balance + operations that move the drawer.
- * Shortage/overage (close or open count) have f_affects_float = 0, so they stay out.
+ * Salary saved again can be stored with no shift. That cash still left the drawer
+ * during this shift, so those rows reduce the close total.
+ * Shortage/overage are not salary rows and stay out.
  */
 function cash_ops_session_expected_cash(object $db, int $sessionId, float|int|string|null $amountOpen = 0): float
 {
@@ -992,5 +994,32 @@ function cash_ops_session_expected_cash(object $db, int $sessionId, float|int|st
         "i",
         [$sessionId]
     )->fetch_assoc();
-    return $amountOpen + (float)($row["f_net"] ?? 0);
+    $net = (float)($row["f_net"] ?? 0);
+    if ($sessionId <= 0) {
+        return $amountOpen + $net;
+    }
+    $session = $db->select(
+        "SELECT f_cashbox_id, f_date_open, f_date_close FROM cash_session WHERE f_id = ?",
+        "i",
+        [$sessionId]
+    )->fetch_assoc();
+    $openedAt = trim((string)($session["f_date_open"] ?? ""));
+    $cashboxId = (int)($session["f_cashbox_id"] ?? 0);
+    if ($openedAt === "" || $cashboxId <= 0) {
+        return $amountOpen + $net;
+    }
+    $until = trim((string)($session["f_date_close"] ?? ""));
+    if ($until === "") {
+        $until = date("Y-m-d H:i:s");
+    }
+    $loose = $db->select(
+        "SELECT COALESCE(SUM(f_debit), 0) - COALESCE(SUM(f_credit), 0) AS f_net
+         FROM cash_operations
+         WHERE f_cashbox_id = ? AND f_operation_type = ?
+           AND COALESCE(f_session_id, 0) = 0
+           AND f_datetime >= ? AND f_datetime <= ?",
+        "iiss",
+        [$cashboxId, CASH_OP_SALARIES, $openedAt, $until]
+    )->fetch_assoc();
+    return $amountOpen + $net + (float)($loose["f_net"] ?? 0);
 }

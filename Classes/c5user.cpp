@@ -74,7 +74,7 @@ int C5User::group()
 
 void C5User::authByUsernamePass(const QString & username, const QString & pass, NInterface * n,  std::function<void(const QJsonObject&)> callback)
 {
-    n->createHttpQueryLambda("/engine/login.php",
+    n->createHttpQueryLambda("/engine/v2/login.php",
     QJsonObject{{"method", 1},
         {"username", username},
         {"password", pass}}, [this, callback](const QJsonObject & jdoc) {
@@ -87,7 +87,7 @@ void C5User::authByUsernamePass(const QString & username, const QString & pass, 
 
 void C5User::authByPinPass(const QString & pin, const QString & pass, NInterface * n, std::function<void(const QJsonObject&)> callback)
 {
-    n->createHttpQueryLambda("/engine/login.php",
+    n->createHttpQueryLambda("/engine/v2/login.php",
     QJsonObject{{"method", 6},
         {"pin", pin},
         {"pass", pass}}, [this, callback](const QJsonObject & jdoc) {
@@ -173,7 +173,7 @@ void C5User::setUserData(const QJsonObject &jdoc)
 
 void C5User::authorize(const QString & pin, NInterface * n, std::function<void (const QJsonObject&)> callback, std::function<void ()> errorCallback)
 {
-    n->createHttpQueryLambda("/engine/login.php",
+    n->createHttpQueryLambda("/engine/v2/login.php",
     QJsonObject{{"method", 2},
         {"pin", pin}}, [this, callback](const QJsonObject & jdoc) {
         setUserData(jdoc);

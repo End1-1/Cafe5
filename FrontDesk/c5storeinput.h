@@ -80,7 +80,7 @@ public:
     int addGoods(int goods, const QString &name, double qty, const QString &unit, double price, double total,
                  const QString &comment, const QString &adgt);
 
-    void fillFromInventory(const QList<InventoryDiff> &surpluses);
+    void fillFromInventory(const QList<InventoryDiff> &surpluses, const QDate &docDate);
 
     bool importInvoiceData(const StoreInputXmlInvoice &invoice,
                            bool askReplaceGoods,

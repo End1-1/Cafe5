@@ -1036,10 +1036,20 @@ class Cashbox extends Auth
         $this->echoResult();
     }
 
-    /** Restaurant/shop workstation config: f_collection_cashbox_id, 0 when unset. */
-    private function collectionCashboxId(): int
+    /**
+     * Destination of cash collection.
+     * Waiter station that owns $sourceId wins when its f_collection_cashbox_id is set.
+     * Otherwise the first common (5) or smart (2) station with a value. 0 = cash out only.
+     */
+    private function collectionCashboxId(int $sourceId = 0): int
     {
-        foreach ([5, 2, 1] as $type) {
+        if ($sourceId > 0) {
+            $fromWaiter = $this->waiterCollectionCashboxId($sourceId);
+            if ($fromWaiter > 0) {
+                return $fromWaiter;
+            }
+        }
+        foreach ([5, 2] as $type) {
             $row = $this->select(
                 "SELECT f_config FROM workstations WHERE f_type = ? ORDER BY f_id ASC LIMIT 1",
                 "i",
@@ -1051,6 +1061,28 @@ class Cashbox extends Auth
             $cfg = json_decode((string)($row["f_config"] ?? "{}"), true);
             $id = is_array($cfg) ? max(0, (int)($cfg["f_collection_cashbox_id"] ?? 0)) : 0;
             if ($id > 0) {
+                return $id;
+            }
+        }
+        return 0;
+    }
+
+    /** f_collection_cashbox_id of a waiter station whose drawer is $sourceId. */
+    private function waiterCollectionCashboxId(int $sourceId): int
+    {
+        $rows = $this->select(
+            "SELECT f_config FROM workstations WHERE f_type = 1 ORDER BY f_id ASC"
+        )->fetch_all(MYSQLI_ASSOC);
+        foreach ($rows as $row) {
+            $cfg = json_decode((string)($row["f_config"] ?? "{}"), true);
+            if (!is_array($cfg)) {
+                continue;
+            }
+            if ((int)($cfg["f_cashbox_id"] ?? 0) !== $sourceId) {
+                continue;
+            }
+            $id = max(0, (int)($cfg["f_collection_cashbox_id"] ?? 0));
+            if ($id > 0 && $id !== $sourceId) {
                 return $id;
             }
         }
@@ -1072,7 +1104,7 @@ class Cashbox extends Auth
         string $userComment = ""
     ): int {
         require_once __DIR__ . "/../worker/cash-ops-helper.php";
-        $destId = $this->collectionCashboxId();
+        $destId = $this->collectionCashboxId($sourceId);
         if ($destId === $sourceId) {
             $destId = 0;
         }

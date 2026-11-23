@@ -4,7 +4,7 @@
 # Last modified 2025-12-12 14:13:54
 #
 # Структура файла простая. Не добавлять ничего другого.
-# 1. Вверху — только пересоздание функций из engine/db/sp.
+# 1. Вверху — только пересоздание функций из engine/v2/worker/sp.
 # 2. Дальше — версии: $v и $sql[$v]. В блоке версии только SQL этой версии.
 # 3. Цикл выполняет версии новее s_app.f_version и на этом файл заканчивается.
 # Не писать после цикла отдельные try, проверки «если колонки нет» и повтор того же SQL.
@@ -16,7 +16,7 @@ require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../functions/db.php';
 
 #update stored procedures
-$folder = __DIR__ . '/sp';
+$folder = __DIR__ . '/../v2/worker/sp';
 $pdo = new PDO("mysql:host=127.0.0.1;dbname={$dbname};charset=utf8", $dbuser, $dbpass);
 
 $skippedFiles = [];
@@ -1453,6 +1453,24 @@ EOD;
 $v = 254;
 $sql[$v] = <<<EOD
 update s_app set f_version = '$v' where lower(f_app)='db';
+EOD;
+
+$v = 255;
+$sql[$v] = <<<EOD
+update s_app set f_version = '$v' where lower(f_app)='db';
+ALTER TABLE s_user ADD COLUMN IF NOT EXISTS f_login_window TINYINT NOT NULL DEFAULT 0;
+UPDATE s_user u
+INNER JOIN s_db_access a ON a.f_user = u.f_id AND a.f_permit = 1
+SET u.f_login_window = 1
+WHERE COALESCE(u.f_login_window, 0) = 0;
+CREATE TABLE IF NOT EXISTS store_job_progress (
+    f_id CHAR(36) NOT NULL PRIMARY KEY,
+    f_stage VARCHAR(16) NOT NULL DEFAULT '',
+    f_done INT NOT NULL DEFAULT 0,
+    f_total INT NOT NULL DEFAULT 0,
+    f_sub_done INT NOT NULL DEFAULT 0,
+    f_sub_total INT NOT NULL DEFAULT 0
+) ENGINE=MyISAM;
 EOD;
 
 $update_verision = intval(stmtall("select * from s_app where lower(f_app)='db'")->fetch_assoc()["f_version"]);

@@ -480,6 +480,12 @@ void WOrder::changeQty()
         return;
     }
 
+    auto const &og = ui->tblData->getData(row, 0).value<WaiterDish>();
+    if (!og.emarks().isEmpty()) {
+        C5Message::error(tr("Quantity cannot be changed for an item with DataMatrix"));
+        return;
+    }
+
     double qty = DQty::getQty(tr("Quantity"), 0, this);
 
     if (qty < 0.001) {
@@ -494,6 +500,12 @@ void WOrder::changeQty(double qty)
     int row = ui->tblData->currentRow();
 
     if (row < 0) {
+        return;
+    }
+
+    auto const &og = ui->tblData->getData(row, 0).value<WaiterDish>();
+    if (!og.emarks().isEmpty()) {
+        C5Message::error(tr("Quantity cannot be changed for an item with DataMatrix"));
         return;
     }
 
@@ -608,20 +620,28 @@ int WOrder::lastRow()
 void WOrder::comma()
 {
     clearCode();
+    int row = ui->tblData->currentRow();
+    if (row >= 0) {
+        auto const &og = ui->tblData->getData(row, 0).value<WaiterDish>();
+        if (!og.emarks().isEmpty()) {
+            C5Message::error(tr("Quantity cannot be changed for an item with DataMatrix"));
+            return;
+        }
+    }
     //TODO
     // if (__c5config.getValue(param_shop_deny_qtychange).toInt() == 0) {
     //     int row = ui->tblData->currentRow();
-
+    //
     //     if (row < 0) {
     //         return;
     //     }
-
+    //
     //     double qty = DQty::getQty(tr("Box"), 0, this);
-
+    //
     //     if (qty < 0.001) {
     //         return;
     //     }
-
+    //
     //     setQtyOfRow(row, qty);
     // }
 }
@@ -1172,6 +1192,11 @@ bool WOrder::setQtyOfRow(int row, double qty)
     auto const &og = ui->tblData->getData(row, 0).value<WaiterDish>();
     if (og.id.isEmpty()) {
         C5Message::error("Error og.id.isEmpty == true");
+        return false;
+    }
+
+    if (!og.emarks().isEmpty()) {
+        C5Message::error(tr("Quantity cannot be changed for an item with DataMatrix"));
         return false;
     }
 

@@ -31,12 +31,17 @@ private:
     QString getDbList(const QJsonObject &jdoc);
     QString getConnection(const QJsonObject &jdoc);
     QString handleDll(const QJsonObject &jdoc, const QString &command);
+    QString handleServerNamesAll(const QJsonObject &jdoc);
+    static QString handlersLibraryPath(const QString &command);
+    static QString resolveServerNamesAllLibrary();
     void registerSocket(const QJsonObject &jdoc, QWebSocket *ws);
     void unregisterSocket(const QJsonObject &jdoc, QWebSocket *ws);
     QString updateHotelCache(const QJsonObject &jdoc);
     QString broadcastSiteSalePrint(const QJsonObject &jdoc);
     QString armsoft(const QJsonObject &jdoc);
     void handleCommand(SocketStruct ws, const QJsonObject &jdoc, QString &repMsg);
+    void postSocketText(QWebSocket *ws, const QString &message);
+    void postSocketClose(QWebSocket *ws);
 
 private slots:
     void retryInitialize();

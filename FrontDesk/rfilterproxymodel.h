@@ -21,6 +21,7 @@ public:
     bool hasColumnValueFilter(int col) const;
     QSet<QString> columnAllowedValues(int col) const;
     void recalcSums();
+    void refreshSums();
     double sumForColumn(int col) const;
     QHash<int, double> columnSums;
     /// Columns whose footer shows the last visible row value (e.g. running balance), not a sum.

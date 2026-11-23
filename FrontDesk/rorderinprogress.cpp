@@ -2,13 +2,16 @@
 #include <QAbstractItemModel>
 #include <QBrush>
 #include <QColor>
+#include <QDialog>
 #include <QHeaderView>
 #include <QHideEvent>
 #include <QJsonObject>
 #include <QPalette>
+#include <QPointer>
 #include <QShowEvent>
 #include <QStyleOptionViewItem>
 #include <QStyledItemDelegate>
+#include <QToolBar>
 #include "c5mainwindow.h"
 #include "c5message.h"
 #include "c5user.h"
@@ -114,34 +117,22 @@ ROrderInProgress::ROrderInProgress(const QString &title, QIcon icon, const QStri
     }
 }
 
-void ROrderInProgress::tuneReportTableLayout()
+void ROrderInProgress::adjustDefaultColumnWidths()
 {
     if(!ui->tbl->model() || ui->tbl->model()->columnCount() <= kColStatusText) {
         return;
     }
-
-    if(QHeaderView *hdr = ui->tbl->horizontalHeader()) {
-        hdr->setSectionResizeMode(kColStatusText, QHeaderView::ResizeToContents);
+    if(hasUserColumnWidth(kColStatusText)) {
+        return;
     }
-
-    const int statusW = ui->tbl->columnWidth(kColStatusText);
-    if(statusW < 120) {
+    if(ui->tbl->columnWidth(kColStatusText) < 120) {
         ui->tbl->setColumnWidth(kColStatusText, 120);
     }
 }
 
 void ROrderInProgress::onTableModelReset()
 {
-    ui->tbl->resizeColumnsToContents();
     ui->tbl->resizeRowsToContents();
-    tuneReportTableLayout();
-
-    const int cols = ui->tbl->model() ? ui->tbl->model()->columnCount() : 0;
-    ui->tblTotal->setColumnCount(cols);
-
-    for(int i = 0; i < cols; ++i) {
-        ui->tblTotal->setColumnWidth(i, ui->tbl->columnWidth(i));
-    }
 }
 
 bool ROrderInProgress::isLiveQueueMode() const
@@ -179,6 +170,51 @@ void ROrderInProgress::applyFilter()
     RAbstractEditorReport::applyFilter();
     stopAutoReload();
     startAutoReload();
+}
+
+QToolBar *ROrderInProgress::toolBar()
+{
+    const bool firstBuild = (fToolBar == nullptr);
+    QToolBar *tb = RAbstractEditorReport::toolBar();
+    if(firstBuild && tb && mUser && mUser->group() == 1) {
+        tb->addAction(QIcon(QStringLiteral(":/broom.png")),
+                      tr("Clear orders"),
+                      this,
+                      [this] { clearOrders(); });
+    }
+    return tb;
+}
+
+void ROrderInProgress::clearOrders()
+{
+    if(!mUser || mUser->group() != 1) {
+        C5Message::error(tr("Access denied"));
+        return;
+    }
+
+    if(C5Message::question(tr("Mark all unfinished kitchen lines as served to the guest?\n"
+                              "They will leave the live queue."))
+       != QDialog::Accepted) {
+        return;
+    }
+
+    QPointer<ROrderInProgress> self(this);
+    NInterface::query1(QStringLiteral("/engine/v2/officen/editors/clear-orders"),
+                       mUser->mSessionKey,
+                       this,
+                       {{QStringLiteral("editor"), mEditorName}},
+                       [self](const QJsonObject &jo) {
+                           if(!self) {
+                               return;
+                           }
+                           const int cleared = jo.value(QStringLiteral("cleared")).toInt();
+                           if(cleared <= 0) {
+                               C5Message::info(tr("Nothing to clear."));
+                           } else {
+                               C5Message::info(tr("Cleared %1 kitchen line(s).").arg(cleared));
+                           }
+                           self->getData();
+                       });
 }
 
 void ROrderInProgress::openOrderInspector(const QString &orderId)

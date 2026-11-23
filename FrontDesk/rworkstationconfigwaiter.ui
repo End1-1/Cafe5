@@ -41,6 +41,20 @@
    <item>
     <widget class="QWidget" name="generalWidget" native="true">
      <layout class="QFormLayout" name="formLayout">
+      <item row="0" column="0">
+       <widget class="QLabel" name="labelCollectionCashbox">
+        <property name="text">
+         <string>Cash after collection</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="1">
+       <widget class="QComboBox" name="cbCollectionCashbox">
+        <property name="toolTip">
+         <string>If a cashbox is selected, cash collection is moved there. If not selected, the common workstation setting is used. When that is also empty, the amount only leaves this cashbox.</string>
+        </property>
+       </widget>
+      </item>
       <item row="1" column="0">
        <widget class="QLabel" name="labelHall">
         <property name="text">

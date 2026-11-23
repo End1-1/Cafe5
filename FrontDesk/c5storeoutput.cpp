@@ -412,22 +412,20 @@ int C5StoreOutput::addGoods(int goods,
     return row;
 }
 
-void C5StoreOutput::fillFromInventory(const QList<InventoryDiff> &surpluses)
+void C5StoreOutput::fillFromInventory(const QList<InventoryDiff> &surpluses, const QDate &docDate)
 {
     mSemireadyBatches.clear();
+    const QDate date = docDate.isValid() ? docDate : QDate::currentDate();
+    ui->deDate->setDate(date);
     ui->tblGoods->setRowCount(0);
 
     for (const auto &s : surpluses) {
-        // Добавляем строку товара
-        // addGoods вернет индекс созданной строки
-        int row = addGoods(s.goodsId, s.goodsName, s.qty, s.unitName, s.price, s.qty * s.price, "Inventory deficit", "");
-
-        // Дополнительно можно подкрасить эти строки или поставить фокус
+        int row = addGoods(s.goodsId, s.goodsName, s.qty, s.unitName, s.price, s.qty * s.price, tr("Inventory deficit"), "");
         ui->tblGoods->lineEdit(row, col_comment)->setReadOnly(true);
     }
 
-    countTotal(); // Пересчитываем итоги документа
-    ui->leComment->setText(tr("Imported from inventory deficit ") + QDate::currentDate().toString(FORMAT_DATE_TO_STR));
+    countTotal();
+    ui->leComment->setText(tr("Imported from inventory deficit ") + date.toString(FORMAT_DATE_TO_STR));
 }
 
 void C5StoreOutput::setDocEnabled(bool v)

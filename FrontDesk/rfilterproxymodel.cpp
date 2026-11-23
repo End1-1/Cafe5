@@ -171,6 +171,12 @@ bool RFilterProxyModel::lessThan(const QModelIndex &left, const QModelIndex &rig
     return QString::localeAwareCompare(l, r) < 0;
 }
 
+void RFilterProxyModel::refreshSums()
+{
+    recalcSums();
+    emit sumsChanged(columnSums);
+}
+
 void RFilterProxyModel::recalcSums()
 {
     int rows = rowCount();

@@ -1,18 +1,28 @@
 #include "dlgapikey.h"
 #include "ui_dlgapikey.h"
+#include "c5message.h"
 #include "c5user.h"
 #include "ninterface.h"
 #include <QJsonObject>
+#include <QRegularExpression>
+#include <QSignalBlocker>
+#include <QVariant>
 
-DlgApiKey::DlgApiKey(C5User *user, const QString &partner, QWidget *parent)
+DlgApiKey::DlgApiKey(C5User *user, int id, QWidget *parent)
     : QDialog(parent)
     , ui(new Ui::DlgApiKey)
     , mUser(user)
-    , mPartner(partner)
+    , mId(id)
 {
     ui->setupUi(this);
+    ui->btnDelete->setVisible(mId > 0);
+    setWindowTitle(mId > 0 ? tr("Edit API key") : tr("New API key"));
+
     connect(ui->buttonBox, &QDialogButtonBox::accepted, this, &DlgApiKey::trySave);
     connect(ui->buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    connect(ui->btnDelete, &QPushButton::clicked, this, &DlgApiKey::tryDelete);
+    connect(ui->leCode, &QLineEdit::textChanged, this, &DlgApiKey::onPartnerEdited);
+
     loadData();
 }
 
@@ -21,16 +31,78 @@ DlgApiKey::~DlgApiKey()
     delete ui;
 }
 
+void DlgApiKey::fillTables(const QJsonArray &tables, int selectedId)
+{
+    const QSignalBlocker blocker(ui->cbTable);
+    ui->cbTable->clear();
+    ui->cbTable->addItem(tr("Not bound to a table"), 0);
+
+    bool found = selectedId <= 0;
+    for (const QJsonValue &v : tables) {
+        const QJsonObject obj = v.toObject();
+        const int id = obj.value(QStringLiteral("f_id")).toInt();
+        if (id <= 0) {
+            continue;
+        }
+        QString label = obj.value(QStringLiteral("f_label")).toString().trimmed();
+        if (label.isEmpty()) {
+            const QString hall = obj.value(QStringLiteral("f_hall_name")).toString().trimmed();
+            const QString name = obj.value(QStringLiteral("f_name")).toString().trimmed();
+            if (!hall.isEmpty() && !name.isEmpty()) {
+                label = hall + QStringLiteral(" / ") + name;
+            } else if (!name.isEmpty()) {
+                label = name;
+            } else {
+                label = QString::number(id);
+            }
+        }
+        ui->cbTable->addItem(label, id);
+        if (id == selectedId) {
+            found = true;
+        }
+    }
+
+    if (!found && selectedId > 0) {
+        ui->cbTable->addItem(tr("Unknown table #%1").arg(selectedId), selectedId);
+    }
+
+    const int idx = ui->cbTable->findData(selectedId);
+    ui->cbTable->setCurrentIndex(idx >= 0 ? idx : 0);
+}
+
+void DlgApiKey::applyPartnerMeta(const QString &partner)
+{
+    const QString key = partner.trimmed().toLower();
+    for (const QJsonValue &v : mPartners) {
+        const QJsonObject obj = v.toObject();
+        if (obj.value(QStringLiteral("f_partner")).toString().compare(key, Qt::CaseInsensitive) == 0) {
+            ui->leName->setText(obj.value(QStringLiteral("f_title")).toString());
+            ui->lblHint->setText(obj.value(QStringLiteral("f_hint")).toString());
+            return;
+        }
+    }
+    ui->leName->setText(key);
+    ui->lblHint->clear();
+}
+
 void DlgApiKey::applyRow(const QJsonObject &row)
 {
-    mPartner = row.value(QStringLiteral("f_partner")).toString();
-    ui->leCode->setText(mPartner);
+    mId = row.value(QStringLiteral("f_id")).toInt(mId);
+    ui->btnDelete->setVisible(mId > 0);
+    const QString partner = row.value(QStringLiteral("f_partner")).toString();
+    {
+        const QSignalBlocker blocker(ui->leCode);
+        ui->leCode->setText(partner);
+    }
     ui->leName->setText(row.value(QStringLiteral("f_title")).toString());
     ui->leToken->setText(row.value(QStringLiteral("f_token")).toString());
     ui->cbEnabled->setChecked(row.value(QStringLiteral("f_enabled")).toVariant().toInt() != 0);
     ui->lblHint->setText(row.value(QStringLiteral("f_hint")).toString());
     const bool hasKey = row.value(QStringLiteral("f_has_key")).toVariant().toInt() != 0;
     ui->leToken->setPlaceholderText(hasKey ? tr("Leave empty to keep the current key") : QString());
+    if (ui->leName->text().trimmed().isEmpty()) {
+        applyPartnerMeta(partner);
+    }
 }
 
 void DlgApiKey::loadData()
@@ -39,23 +111,75 @@ void DlgApiKey::loadData()
                        mUser->mSessionKey,
                        this,
                        {{QStringLiteral("editor"), QStringLiteral("form_api_keys")},
-                        {QStringLiteral("partner"), mPartner}},
+                        {QStringLiteral("id"), mId}},
                        [this](const QJsonObject &jdoc) {
-                           applyRow(jdoc.value(QStringLiteral("row")).toObject());
+                           mPartners = jdoc.value(QStringLiteral("partners")).toArray();
+                           const QString help = jdoc.value(QStringLiteral("help")).toString().trimmed();
+                           if (!help.isEmpty()) {
+                               ui->lblHelp->setText(help);
+                           }
+                           const QJsonObject row = jdoc.value(QStringLiteral("row")).toObject();
+                           applyRow(row);
+                           fillTables(jdoc.value(QStringLiteral("tables")).toArray(),
+                                      row.value(QStringLiteral("f_table_id")).toVariant().toInt());
                        });
+}
+
+void DlgApiKey::onPartnerEdited(const QString &text)
+{
+    applyPartnerMeta(text);
 }
 
 void DlgApiKey::trySave()
 {
+    static const QRegularExpression partnerRe(QStringLiteral("^[a-z0-9_-]{1,64}$"),
+                                              QRegularExpression::CaseInsensitiveOption);
+    const QString partner = ui->leCode->text().trimmed().toLower();
+    if (partner.isEmpty() || !partnerRe.match(partner).hasMatch()) {
+        C5Message::error(tr("Partner code is required (letters, digits, _ or -)"));
+        return;
+    }
+
+    const QString token = ui->leToken->text().trimmed();
+    if (token.isEmpty() && mId <= 0) {
+        C5Message::error(tr("Key is required"));
+        return;
+    }
+
     NInterface::query(QStringLiteral("/engine/v2/officen/editors/save"),
                       mUser->mSessionKey,
                       this,
                       {
                           {QStringLiteral("editor"), QStringLiteral("form_api_keys")},
-                          {QStringLiteral("partner"), mPartner},
-                          {QStringLiteral("f_token"), ui->leToken->text().trimmed()},
+                          {QStringLiteral("f_id"), mId},
+                          {QStringLiteral("f_partner"), partner},
+                          {QStringLiteral("f_table_id"), ui->cbTable->currentData().toInt()},
+                          {QStringLiteral("f_token"), token},
                           {QStringLiteral("f_enabled"), ui->cbEnabled->isChecked()},
                       },
+                      [this](const QJsonObject &jdoc) {
+                          mId = jdoc.value(QStringLiteral("f_id")).toInt(mId);
+                          accept();
+                      },
+                      [](const QJsonObject &) { return false; },
+                      true);
+}
+
+void DlgApiKey::tryDelete()
+{
+    if (mId <= 0) {
+        return;
+    }
+
+    if (C5Message::question(tr("Delete selected API key?")) != QDialog::Accepted) {
+        return;
+    }
+
+    NInterface::query(QStringLiteral("/engine/v2/officen/editors/remove"),
+                      mUser->mSessionKey,
+                      this,
+                      {{QStringLiteral("editor"), QStringLiteral("form_api_keys")},
+                       {QStringLiteral("f_id"), mId}},
                       [this](const QJsonObject &) { accept(); },
                       [](const QJsonObject &) { return false; },
                       true);

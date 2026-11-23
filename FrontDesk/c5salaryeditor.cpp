@@ -583,7 +583,6 @@ void C5SalaryEditor::saveDocument()
 
     QJsonArray items;
     int rowsNoStaff = 0;
-    int rowsNoAmount = 0;
     double paymentSum = 0;
 
     for (int row = 0; row < ui->tblSalary->rowCount(); ++row) {
@@ -604,10 +603,7 @@ void C5SalaryEditor::saveDocument()
             ++rowsNoStaff;
             continue;
         }
-        if (fixed + calculated + bonus <= 0.001) {
-            ++rowsNoAmount;
-            continue;
-        }
+        // Accrual of 0 is valid (payment is a separate column; earned amount for the day may be 0).
 
         QJsonObject jitem;
         jitem[QStringLiteral("f_staff")] = staffId;
@@ -626,14 +622,10 @@ void C5SalaryEditor::saveDocument()
 
     if (items.isEmpty()) {
         QString msg = tr("Nothing to save.");
-        if (rowsNoAmount > 0) {
-            msg += QStringLiteral("<br>") + tr("%n row(s): amount is zero.", nullptr, rowsNoAmount);
-        }
         if (rowsNoStaff > 0) {
             msg += QStringLiteral("<br>") + tr("%n row(s): employee is not set.", nullptr, rowsNoStaff);
-        }
-        if (rowsNoAmount == 0 && rowsNoStaff == 0) {
-            msg += QStringLiteral("<br>") + tr("Add at least one employee with amounts.");
+        } else {
+            msg += QStringLiteral("<br>") + tr("Add employees first.");
         }
         C5Message::error(msg);
         return;
@@ -664,16 +656,23 @@ void C5SalaryEditor::sendSave(QJsonObject params)
                        this,
                        params,
                        [this, params](const QJsonObject &jo) mutable {
-                           if (jo.value(QStringLiteral("need_confirm")).toBool()) {
-                               const double balance = jo.value(QStringLiteral("balance")).toVariant().toDouble();
-                               const double total = jo.value(QStringLiteral("total")).toVariant().toDouble();
-                               if (C5Message::question(tr("Not enough money in the cashbox: balance %1, payment %2. Save anyway?")
-                                                           .arg(float_str(balance, 2), float_str(total, 2)))
+                           if (jo.value(QStringLiteral("need_remove_cash_payment")).toBool()) {
+                               QString msg = jo.value(QStringLiteral("message")).toString();
+                               if (msg.isEmpty()) {
+                                   msg = tr("Salary is already paid from the cashbox. Remove the cashbox payment and continue?");
+                               }
+                               if (C5Message::question(msg, tr("Remove"), tr("Cancel"))
                                        != QDialog::Accepted) {
                                    return;
                                }
-                               params[QStringLiteral("confirm_low_balance")] = 1;
-                               sendSave(params);
+                               NInterface::query1(QStringLiteral("/engine/v2/officen/salary/remove-document"),
+                                                  mUser->mSessionKey,
+                                                  this,
+                                                  {{QStringLiteral("date"), params.value(QStringLiteral("date")).toString()},
+                                                   {QStringLiteral("f_type"), 2}},
+                                                  [this, params](const QJsonObject &) {
+                                                      sendSave(params);
+                                                  });
                                return;
                            }
                            C5Message::info(tr("Saved"));

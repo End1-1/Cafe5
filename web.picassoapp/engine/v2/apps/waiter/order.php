@@ -391,6 +391,26 @@ class Order extends Auth
             }
         }
 
+        $guestNo = guest_request_seat($params);
+        if ($guestNo === null && !empty($params->parent)) {
+            $parentRow = $this->select(
+                "select f_data from o_goods where f_id=? and f_header=?",
+                "ss",
+                [(string)$params->parent, (string)$oheader["f_id"]]
+            )->fetch_assoc();
+            if ($parentRow) {
+                $parentGuest = guest_line_guest_no(guest_decode_line($parentRow["f_data"] ?? null));
+                if ($parentGuest > 0) {
+                    $guestNo = $parentGuest;
+                }
+            }
+        }
+        $willSplit = guest_assert_seat_staff($this, (string)$oheader["f_id"], $guestNo);
+        if ($willSplit) {
+            guest_store_seats($this, (string)$oheader["f_id"], true, null);
+            $oheader = $this->GetHeader($oheader["f_id"]);
+        }
+
         $data = [
             "f_count_service" => $params->count_service ?? 0,
             "f_count_discount" => $params->count_discount ?? 0,
@@ -401,6 +421,11 @@ class Order extends Auth
         ];
         // Client f_data must not wipe print1/print2 (array_merge overwrites earlier keys).
         $data = array_merge($data, (array)($params->f_data ?? []));
+        if ($guestNo !== null) {
+            $data["f_guest_no"] = $guestNo;
+        } else {
+            unset($data["f_guest_no"]);
+        }
         $print1 = trim((string)($params->print1 ?? ""));
         if ($print1 === "") {
             $print1 = trim((string)($data["f_service_print"] ?? $data["f_print1"] ?? ""));
@@ -924,8 +949,9 @@ EOD;
 
     /**
      * Kitchen / customer-notification queue (o_goods_process).
-     * Explicit create_process wins; otherwise shop without printers skips;
-     * Waiter must pass create_process=true when customer_notification is on.
+     * Explicit create_process wins (Waiter: workstation Costumer notifications;
+     * future: also per-dish). Otherwise shop without printers skips;
+     * Waiter/other omit create_process → do not enqueue.
      */
     private function shouldCreateGoodsProcess(object $params): bool
     {
@@ -1697,8 +1723,10 @@ EOD;
     }
 
     /**
-     * Kitchen times live in o_goods_process.f_data (not in o_goods.f_data).
-     * Backfill rows for legacy lines that were added before o_goods_process existed.
+     * Backfill o_goods_process for lines that need a kitchen row but lack one.
+     * Used only for kiosk close / explicit kitchen-time edit — not on every GetDishes.
+     * Waiter queue rows are created only when the client sends create_process=true
+     * (workstation "Costumer notifications"; dish-level filter later).
      */
     private function ensureGoodsProcessRows(string $headerId): void
     {
@@ -1735,7 +1763,6 @@ EOD;
         if ($header === "") {
             return [];
         }
-        $this->ensureGoodsProcessRows($header);
         $sql = <<<EOD
         select og.f_id, og.f_state, og.f_type, og.f_parent, og.f_emarks, og.f_data,
         og.f_row, og.f_qty, og.f_price, og.f_total, og.f_store,
@@ -1938,6 +1965,186 @@ EOD;
     public function CloseOrder($params)
     {
         $this->closeOrderInternal($params);
+        $this->echoResult();
+    }
+
+    /**
+     * Pay one guest seat: move that seat's lines to a new header, close it (cash/fiscal/stock),
+     * leave the table order open for other seats.
+     */
+    public function CloseGuest($params)
+    {
+        $this->takeBillRound($params);
+        $sourceId = trim((string)($params->id ?? ""));
+        if ($sourceId === "") {
+            dieWithCode(Translator::t("Wrong order id"));
+        }
+        $guestNo = guest_request_seat($params);
+        if ($guestNo === null) {
+            dieWithCode(Translator::t("Guest number is required"));
+        }
+
+        $source = $this->GetHeader($sourceId);
+        if (!$source || (int)($source["f_state"] ?? 0) !== ORDER_STATE_OPEN) {
+            dieWithCode(Translator::t("Wrong order id"));
+        }
+        $sourceData = json_decode($source["f_data"] ?? "{}", true) ?: [];
+        $split = guest_seats_split_flag($sourceData);
+        if ($split === null) {
+            $summary = guest_seat_lines_summary($this, $sourceId);
+            $split = $summary["numbered"];
+        }
+        if (!$split) {
+            dieWithCode(Translator::t("This order is not split by guests"));
+        }
+        if (in_array($guestNo, guest_seats_closed($sourceData), true)) {
+            dieWithCode(Translator::t("This guest already closed the bill"));
+        }
+
+        $allLines = $this->select(
+            "select f_id, f_parent, f_data, f_state from o_goods where f_header=? and f_state=1",
+            "s",
+            [$sourceId]
+        )->fetch_all(MYSQLI_ASSOC);
+        $moveIds = [];
+        $rootIds = [];
+        foreach ($allLines as $line) {
+            $parent = trim((string)($line["f_parent"] ?? ""));
+            if ($parent !== "") {
+                continue;
+            }
+            if (guest_line_guest_no(guest_decode_line($line["f_data"] ?? null)) === $guestNo) {
+                $rootIds[$line["f_id"]] = true;
+                $moveIds[$line["f_id"]] = true;
+            }
+        }
+        if ($rootIds === []) {
+            dieWithCode(Translator::t("This guest has no dishes"));
+        }
+        foreach ($allLines as $line) {
+            $parent = trim((string)($line["f_parent"] ?? ""));
+            if ($parent !== "" && isset($rootIds[$parent])) {
+                $moveIds[$line["f_id"]] = true;
+            }
+        }
+
+        $tableId = (int)($source["f_table"] ?? 0);
+        if ($tableId <= 0) {
+            dieWithCode(Translator::t("Wrong table id") . ": 0");
+        }
+
+        $createParams = (object)[
+            "table" => $tableId,
+            "cashbox_id" => $params->cashbox_id ?? 0,
+            "staff_id" => $params->staff_id ?? ($source["f_staff"] ?? 0),
+            "service_factor" => $sourceData["f_service_factor"] ?? 0,
+            "discount_factor" => $sourceData["f_discount_factor"] ?? 0,
+        ];
+        $spinHeader = $this->CreateOrder($createParams);
+        $spinId = (string)$spinHeader["f_id"];
+
+        // Hide from GetOpenHeader / guest_open_header_id until closed.
+        $this->update("o_header", ["f_table" => 0], $spinId);
+
+        $moveIdList = array_keys($moveIds);
+        foreach ($moveIdList as $lineId) {
+            $this->update("o_goods", ["f_header" => $spinId], $lineId);
+            $this->select(
+                "update o_goods_process set f_header=? where f_id=?",
+                "ss",
+                [$spinId, $lineId],
+                true
+            );
+        }
+
+        $spinData = $this->GetHeaderData($spinId);
+        if (!is_array($spinData)) {
+            $spinData = [];
+        }
+        foreach (["f_service_factor", "f_service_comment", "f_discount_factor", "f_discount_comment",
+                    "f_guest", "f_debt_holder", "f_currency_id"] as $copyKey) {
+            if (array_key_exists($copyKey, $sourceData)) {
+                $spinData[$copyKey] = $sourceData[$copyKey];
+            }
+        }
+        $spinData["f_guest_no"] = $guestNo;
+        $spinData["f_guest_paid_from"] = $sourceId;
+
+        $payment = $this->paymentDict();
+        $paymentKeys = array_values($payment["fields"]);
+        $paymentKeys[] = "f_amount_paid";
+        $paymentKeys[] = "f_amount_change";
+        $paymentKeys[] = "f_amount_cash_tendered";
+        $paymentKeys[] = "f_pinpad_response";
+        foreach ($paymentKeys as $pk) {
+            if (array_key_exists($pk, $sourceData)) {
+                $spinData[$pk] = $sourceData[$pk];
+            }
+        }
+        foreach (array_keys($sourceData) as $sk) {
+            if (str_starts_with((string)$sk, "f_cb_")) {
+                $spinData[$sk] = $sourceData[$sk];
+                unset($sourceData[$sk]);
+            }
+        }
+        foreach ($paymentKeys as $pk) {
+            unset($sourceData[$pk]);
+        }
+
+        $partnerId = (int)($sourceData["f_debt_holder"]["f_id"]
+            ?? $sourceData["f_guest"]["f_guest_id"]
+            ?? 0);
+        $this->update("o_header", [
+            "f_data" => json_encode($spinData, JSON_UNESCAPED_UNICODE),
+            "f_partner" => $partnerId,
+        ], $spinId);
+        $this->update("o_header", [
+            "f_data" => json_encode($sourceData, JSON_UNESCAPED_UNICODE),
+        ], $sourceId);
+
+        $this->CountAmounts($spinId, $this->LogRecord("guest pay spin-off", [
+            "comment" => "guest " . $guestNo . " from " . $sourceId,
+            "important" => true,
+        ]));
+        $this->CountAmounts($sourceId, $this->LogRecord("guest pay remain", [
+            "comment" => "guest " . $guestNo . " closed to " . $spinId,
+            "important" => true,
+        ]));
+
+        $closeParams = is_object($params) ? clone $params : (object)(array)$params;
+        $closeParams->id = $spinId;
+        $this->closeOrderInternal($closeParams);
+        $this->update("o_header", ["f_table" => $tableId], $spinId);
+
+        guest_store_seats($this, $sourceId, true, $guestNo);
+
+        $remain = $this->select(
+            "select count(*) as c from o_goods where f_header=? and f_state=1",
+            "s",
+            [$sourceId]
+        )->fetch_assoc();
+        if ((int)($remain["c"] ?? 0) === 0) {
+            $src = $this->GetHeaderData($sourceId);
+            if (!is_array($src)) {
+                $src = [];
+            }
+            $src["f_date_close"] = date("Y-m-d");
+            $src["f_time_close"] = date("H:i:s");
+            $this->AppendLog("empty after guest pay", $src);
+            $this->update("o_header", [
+                "f_state" => ORDER_STATE_EMPTY,
+                "f_data" => json_encode($src, JSON_UNESCAPED_UNICODE),
+            ], $sourceId);
+            $this->result["table_freed"] = true;
+        } else {
+            // Unlock menu for remaining seats after one guest paid.
+            $this->cancelPrecheckDueToOrderChange($sourceId, "guest " . $guestNo . " paid");
+            $this->result["table_freed"] = false;
+        }
+        $this->result["closed_guest_order"] = $this->GetOrder($spinId);
+        $this->result["closed_guest_order"]["precheck_dishes"] = $this->GetPrecheckDishes($spinId);
+        $this->result["order"] = $this->GetOrder($sourceId);
+        $this->result["guest"] = $guestNo;
         $this->echoResult();
     }
 
@@ -3262,19 +3469,32 @@ SQL;
         $this->printServiceCheckCore($params, false);
     }
 
-    private function GetPrecheckDishes($id)
+    private function GetPrecheckDishes($id, ?int $guestNo = null)
     {
         $sql = <<<EOD
-        select og.f_state,og.f_parent, og.f_emarks, og.f_data,
-        og.f_row, sum(og.f_qty)as f_qty, og.f_price, og.f_store,
+        select og.f_state, og.f_parent, og.f_emarks, og.f_data,
+        og.f_row, og.f_qty, og.f_price, og.f_store,
         og.f_goods as f_dish, g.f_name as f_dish_name
-        from o_goods og 
+        from o_goods og
         left join c_goods g on g.f_id=og.f_goods
         where og.f_header=? AND og.f_state=1 AND LENGTH(coalesce(og.f_parent, '')) =0
-        group by og.f_goods, og.f_state, og.f_price
         order by og.f_row
         EOD;
-        return $this->select($sql, "s", [$id])->fetch_all(MYSQLI_ASSOC);
+        $rows = $this->select($sql, "s", [$id])->fetch_all(MYSQLI_ASSOC);
+        $buckets = [];
+        foreach ($rows as $row) {
+            if ($guestNo !== null
+                && guest_line_guest_no(guest_decode_line($row["f_data"] ?? null)) !== $guestNo) {
+                continue;
+            }
+            $key = ((int)$row["f_dish"]) . "|" . ((int)$row["f_state"]) . "|" . round((float)$row["f_price"], 4);
+            if (!isset($buckets[$key])) {
+                $buckets[$key] = $row;
+                $buckets[$key]["f_qty"] = 0.0;
+            }
+            $buckets[$key]["f_qty"] += (float)$row["f_qty"];
+        }
+        return array_values($buckets);
     }
     public function FiscalPrinted($params)
     {
@@ -3602,12 +3822,20 @@ SQL;
         $printcount = ($data["f_print_count"] ?? 0) + 1;
         $data["f_precheck"] = $precheck;
         $data["f_print_count"] = $printcount;
-        $this->AppendLog("print precheck", $data);
+        $guestNo = guest_request_seat($params);
+        if ($guestNo !== null) {
+            $this->AppendLog("print precheck guest " . $guestNo, $data);
+        } else {
+            $this->AppendLog("print precheck", $data);
+        }
         $this->update("o_header", ["f_data" => json_encode($data, JSON_UNESCAPED_UNICODE)], $params->id);
         guest_signal_close($this, (int)($row["f_table"] ?? 0), ["bill"]);
         $this->result["order"] = $this->GetOrder($params->id);
 
-        $this->result["order"]["precheck_dishes"] = $this->GetPrecheckDishes($params->id);
+        $this->result["order"]["precheck_dishes"] = $this->GetPrecheckDishes($params->id, $guestNo);
+        if ($guestNo !== null) {
+            $this->result["order"]["precheck_guest"] = $guestNo;
+        }
         $this->echoResult();
     }
 

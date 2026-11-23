@@ -12,6 +12,7 @@
 #include <QJsonObject>
 #include <QElapsedTimer>
 #include <QTimer>
+#include <QUrl>
 
 namespace {
 
@@ -78,13 +79,42 @@ void NDataProvider::getData(const QString &route, const QJsonObject &data)
         while (path.startsWith(QLatin1Char('/'))) {
             path.remove(0, 1);
         }
-        QString host = mConnectionHost;
+        // Host field must be host[:port] only. Users sometimes paste
+        // https://host/ or host/engine/v2 — that produced //engine/... and
+        // "Invalid request path" on the server.
+        QString host = mConnectionHost.trimmed();
+        if (host.startsWith(QStringLiteral("http://"), Qt::CaseInsensitive)) {
+            host = host.mid(7);
+        } else if (host.startsWith(QStringLiteral("https://"), Qt::CaseInsensitive)) {
+            host = host.mid(8);
+        }
         while (host.endsWith(QLatin1Char('/'))) {
             host.chop(1);
         }
-        url = QStringLiteral("%1://%2/%3").arg(mConnectionProtocol, host, path);
+        const int slash = host.indexOf(QLatin1Char('/'));
+        if (slash >= 0) {
+            host = host.left(slash);
+        }
+        QUrl qurl;
+        qurl.setScheme(mConnectionProtocol.isEmpty() ? QStringLiteral("https") : mConnectionProtocol);
+        const int colon = host.lastIndexOf(QLatin1Char(':'));
+        if (colon > 0 && !host.contains(QLatin1Char(']'))) {
+            qurl.setHost(host.left(colon));
+            qurl.setPort(host.mid(colon + 1).toInt());
+        } else {
+            qurl.setHost(host);
+        }
+        if (mConnectionPort > 0
+            && mConnectionPort != 80
+            && mConnectionPort != 443
+            && qurl.port() == -1) {
+            qurl.setPort(mConnectionPort);
+        }
+        qurl.setPath(QLatin1Char('/') + path);
+        url = qurl.toString(QUrl::FullyEncoded);
     }
-    QNetworkRequest rq(url);
+    const QUrl requestUrl(url);
+    QNetworkRequest rq(requestUrl);
     rq.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
     rq.setRawHeader("Authorization", "Bearer " + (mBearer.isEmpty() ? sessionKey.toUtf8() : mBearer.toUtf8()));
     rq.setRawHeader("X-Application-Name", mAppName.toUtf8());

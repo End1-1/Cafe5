@@ -140,10 +140,23 @@ inline double str_table_amount(const QString &value)
         } else {
             s.remove(QLatin1Char(','));
         }
+    } else if (lastDot >= 0 && s.count(QLatin1Char('.')) >= 2) {
+        // 1.500.000
+        s.remove(QLatin1Char('.'));
+    } else if (lastComma >= 0 && s.count(QLatin1Char(',')) >= 2) {
+        // 1,500,000
+        s.remove(QLatin1Char(','));
     } else if (lastComma >= 0 || lastDot >= 0) {
         const QChar sep = lastComma >= 0 ? QLatin1Char(',') : QLatin1Char('.');
-        /* 227,650 / 1.500 — thousands even when the separator equals the locale decimal. */
-        if (amount_is_thousands_groups(s.split(sep))) {
+        const bool sepIsDecimal = !dec.isEmpty() && dec == QString(sep);
+        const bool sepIsGroup = !grp.isEmpty() && grp == QString(sep);
+        // One dot is always a fraction: 60.000 kg is 60, 564.125 kg is 564.125.
+        // Thousands stay for the group separator only: 1,000 when comma is not the decimal.
+        if (sep == QLatin1Char('.') || sepIsDecimal || !sepIsGroup) {
+            if (sep != QLatin1Char('.')) {
+                s.replace(sep, QLatin1Char('.'));
+            }
+        } else if (amount_is_thousands_groups(s.split(sep))) {
             s.remove(sep);
         } else if (sep != QLatin1Char('.')) {
             s.replace(sep, QLatin1Char('.'));

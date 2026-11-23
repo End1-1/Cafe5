@@ -14,8 +14,8 @@ struct WaiterDish {
     int store;
     QString dishName;
     QString unitName;
-    double qty;
-    double price;
+    double qty = 0;
+    double price = 0;
     int row;
     /** Только для PACKAGE (тип 5): Σ(qty×price) состава − qty×price строки пакета; считается на клиенте. */
     double packageNominalDelta = 0;
@@ -147,6 +147,12 @@ struct WaiterDish {
     double discountFactor() const
     {
         return data["f_discount_factor"].toDouble();
+    }
+    /** Seat number 1..30; 0 = no guest / shared bucket. */
+    int guestNo() const
+    {
+        const int n = data.value(QStringLiteral("f_guest_no")).toVariant().toInt();
+        return n > 0 ? n : 0;
     }
     bool isHourlyPayment() const { return data.value("f_hourly_payment").toBool(); }
     bool isPlaying() const { return !data.value("f_stopped").toBool(); }

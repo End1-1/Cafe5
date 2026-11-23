@@ -14,7 +14,7 @@ class WaiterAuth {
 
   static const routePinLogin = 'engine/v2/worker/user-login/pin-login';
   static const routeProgramLogin = 'engine/v2/worker/user-login/login';
-  static const routeLegacyLogin = 'engine/login.php';
+  static const routeLegacyLogin = 'engine/v2/login.php';
 
   static bool get isProgramReady => prefs.getBool('program_ready') ?? false;
 

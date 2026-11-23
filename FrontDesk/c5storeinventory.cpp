@@ -76,7 +76,9 @@ void C5StoreInventory::setDocument(StoreInventoryDocument sd)
         ui->tblGoods->setInteger(i, col_goods_id, su.item_id);
         ui->tblGoods->setString(i, col_goods_name, su.item_name);
         ui->tblGoods->setDouble(i, col_qty_historical, su.qty_sys);
-        ui->tblGoods->createLineEdit(i, col_qty_user)->setDouble(su.qty_user);
+        C5LineEdit *qtyEdit = ui->tblGoods->createLineEdit(i, col_qty_user);
+        qtyEdit->fDecimalPlaces = 3;
+        qtyEdit->setDouble(su.qty_user);
         ui->tblGoods->setDouble(i, col_qty_diff, su.qty_diff);
         ui->tblGoods->setDouble(i, col_price, su.price);
         ui->tblGoods->setString(i, col_unit, su.unit_name);
@@ -244,6 +246,7 @@ void C5StoreInventory::autofillDoc()
                                                                str_table_amount(ji.value("price").toString())));
                                    ui->tblGoods->setString(i, col_unit, ji.value("unit_name").toString());
                                    auto *l = ui->tblGoods->createLineEdit(i, col_qty_user);
+                                   l->fDecimalPlaces = 3;
                                    connect(l, &C5LineEdit::textChanged, this, &C5StoreInventory::userQtyTextChanged);
                                    setLockedQty(i, 0);
                                }
@@ -279,18 +282,46 @@ void C5StoreInventory::exportDiffs()
             plus.append(id);
         }
     }
-    if (plus.size() > 0) {
-        auto *si = new C5StoreInput(mUser, tr("Store input"), QIcon());
-        si->fillFromInventory(plus);
-        si->setStore(ui->wStore->value(), ui->wStore->name());
-        __mainWindow->addWidget(si);
-    }
+    const QDate inventoryDate = ui->deDate->date();
     if (minus.size() > 0) {
         auto *si = new C5StoreOutput(mUser, tr("Store output"), QIcon());
-        si->fillFromInventory(minus);
+        si->fillFromInventory(minus, inventoryDate);
         si->setStore(ui->wStore->value(), ui->wStore->name());
         __mainWindow->addWidget(si);
     }
+    if (plus.isEmpty()) {
+        return;
+    }
+
+    QJsonArray ids;
+    for (const InventoryDiff &row : plus) {
+        if (row.goodsId > 0) {
+            ids.append(row.goodsId);
+        }
+    }
+    const int storeId = ui->wStore->value();
+    const QString storeName = ui->wStore->name();
+    NInterface::query1("/engine/v2/common/stock/last-input-prices",
+                       mUser->mSessionKey,
+                       this,
+                       {{"items", ids}},
+                       [this, plus, storeId, storeName, inventoryDate](const QJsonObject &jo) {
+                           QHash<int, double> prices;
+                           const QJsonArray rows = jo.value(QStringLiteral("data")).toArray();
+                           for (const QJsonValue &v : rows) {
+                               const QJsonObject o = v.toObject();
+                               prices.insert(o.value(QStringLiteral("item_id")).toInt(),
+                                             o.value(QStringLiteral("f_lastinputprice")).toDouble());
+                           }
+                           QList<InventoryDiff> inputRows = plus;
+                           for (InventoryDiff &row : inputRows) {
+                               row.price = prices.value(row.goodsId, 0);
+                           }
+                           auto *si = new C5StoreInput(mUser, tr("Store input"), QIcon());
+                           si->fillFromInventory(inputRows, inventoryDate);
+                           si->setStore(storeId, storeName);
+                           __mainWindow->addWidget(si);
+                       });
 }
 
 void C5StoreInventory::on_btnAddGoods_clicked()
@@ -328,6 +359,7 @@ int C5StoreInventory::addGoodsRow()
     ui->tblGoods->setItem(row, col_goods_id, new QTableWidgetItem());
     ui->tblGoods->setItem(row, col_goods_name, new QTableWidgetItem());
     C5LineEdit *lqty = ui->tblGoods->createLineEdit(row, col_qty_user);
+    lqty->fDecimalPlaces = 3;
     lqty->setValidator(new QDoubleValidator(0, 1000000, 3));
     connect(lqty, &QLineEdit::textChanged, this, &C5StoreInventory::userQtyTextChanged);
 

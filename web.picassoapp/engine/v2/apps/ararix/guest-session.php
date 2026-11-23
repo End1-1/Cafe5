@@ -34,6 +34,233 @@ function guest_decode_line($raw): array
     return is_array($data) ? $data : [];
 }
 
+/** Seat number on a line. 1..30, or 0 when the line has no guest. */
+function guest_seat_max(): int
+{
+    return 30;
+}
+
+function guest_line_guest_no(array $lineData): int
+{
+    $n = (int)($lineData["f_guest_no"] ?? 0);
+    return $n > 0 ? $n : 0;
+}
+
+/**
+ * Optional seat from the booklet request.
+ * Absent / null / "" means the caller did not choose a guest.
+ * f_guests_count on the header is the statistical headcount and is not this number.
+ */
+function guest_request_seat($params): ?int
+{
+    if (!is_object($params)) {
+        return null;
+    }
+    $has = false;
+    $raw = null;
+    if (property_exists($params, "guest")) {
+        $has = true;
+        $raw = $params->guest;
+    } elseif (property_exists($params, "f_guest_no")) {
+        $has = true;
+        $raw = $params->f_guest_no;
+    }
+    if (!$has || $raw === null || $raw === "") {
+        return null;
+    }
+    $max = guest_seat_max();
+    if (is_string($raw)) {
+        $raw = trim($raw);
+        if (!preg_match('/^[0-9]+$/', $raw)) {
+            guest_fail(422, "VALIDATION_FAILED", "guest must be an integer from 1 to " . $max);
+        }
+        $raw = (int)$raw;
+    } elseif (is_float($raw)) {
+        if (abs($raw - floor($raw)) > 0.00001) {
+            guest_fail(422, "VALIDATION_FAILED", "guest must be an integer from 1 to " . $max);
+        }
+        $raw = (int)$raw;
+    }
+    if (!is_int($raw) || $raw < 1 || $raw > $max) {
+        guest_fail(422, "VALIDATION_FAILED", "guest must be an integer from 1 to " . $max);
+    }
+    return $raw;
+}
+
+function guest_header_data($db, string $headerId): array
+{
+    $row = $db->select(
+        "SELECT f_data FROM o_header WHERE f_id = ? LIMIT 1",
+        "s",
+        [$headerId]
+    )->fetch_assoc();
+    if (!$row) {
+        return [];
+    }
+    return guest_decode_line($row["f_data"] ?? null);
+}
+
+/** null = this order has not chosen a mode yet. */
+function guest_seats_split_flag(array $data): ?bool
+{
+    $seats = $data["f_guest_seats"] ?? null;
+    if (!is_array($seats) || !array_key_exists("split", $seats)) {
+        return null;
+    }
+    return (int)$seats["split"] === 1;
+}
+
+/** @return array<int,int> */
+function guest_seats_closed(array $data): array
+{
+    $seats = $data["f_guest_seats"] ?? null;
+    if (!is_array($seats)) {
+        return [];
+    }
+    $closed = [];
+    foreach ($seats["closed"] ?? [] as $n) {
+        $n = (int)$n;
+        if ($n > 0) {
+            $closed[$n] = $n;
+        }
+    }
+    $list = array_values($closed);
+    sort($list);
+    return $list;
+}
+
+/** @return array{numbered:bool,plain:bool} */
+function guest_seat_lines_summary($db, string $headerId): array
+{
+    $rows = $db->select(
+        "SELECT f_data
+         FROM o_goods
+         WHERE f_header = ?
+           AND f_state = 1
+           AND (f_parent IS NULL OR f_parent = '')",
+        "s",
+        [$headerId]
+    )->fetch_all(MYSQLI_ASSOC);
+    $numbered = false;
+    $plain = false;
+    foreach ($rows as $row) {
+        if (guest_line_guest_no(guest_decode_line($row["f_data"] ?? null)) > 0) {
+            $numbered = true;
+        } else {
+            $plain = true;
+        }
+    }
+    return ["numbered" => $numbered, "plain" => $plain];
+}
+
+/**
+ * Split mode is fixed by the first lines.
+ * An order that already has lines without a seat cannot be split from the booklet.
+ * A guest who closed their own bill cannot add more dishes.
+ *
+ * @return bool whether the order is (or will be) split by guests
+ */
+function guest_assert_seat($db, ?string $headerId, ?int $guestNo, bool $requireWhenSplit): bool
+{
+    if ($headerId === null || $headerId === "") {
+        return $guestNo !== null;
+    }
+    $data = guest_header_data($db, $headerId);
+    $summary = guest_seat_lines_summary($db, $headerId);
+    $split = guest_seats_split_flag($data);
+    if ($split === null) {
+        if ($summary["numbered"]) {
+            $split = true;
+        } elseif ($summary["plain"]) {
+            $split = false;
+        } else {
+            $split = $guestNo !== null;
+        }
+    }
+    if ($split) {
+        if ($guestNo === null) {
+            if ($requireWhenSplit) {
+                guest_fail(422, "GUEST_REQUIRED", "guest is required because this order is split by guests");
+            }
+            return true;
+        }
+        if (in_array($guestNo, guest_seats_closed($data), true)) {
+            guest_fail(409, "GUEST_BILL_CLOSED", "This guest already closed the bill", [
+                "guest" => $guestNo,
+            ]);
+        }
+        return true;
+    }
+    if ($guestNo !== null) {
+        guest_fail(409, "GUEST_SPLIT_LOCKED", "This order is not split by guests. Only the waiter can split it.", [
+            "guest" => $guestNo,
+        ]);
+    }
+    return false;
+}
+
+/**
+ * Waiter may enable split on a locked (plain) order and keep older lines as guest 0.
+ * Closed seats still reject new dishes.
+ *
+ * @return bool whether the order is (or will be) split by guests
+ */
+function guest_assert_seat_staff($db, ?string $headerId, ?int $guestNo): bool
+{
+    if ($headerId === null || $headerId === "") {
+        return $guestNo !== null;
+    }
+    $data = guest_header_data($db, $headerId);
+    $summary = guest_seat_lines_summary($db, $headerId);
+    $split = guest_seats_split_flag($data);
+    if ($split === null) {
+        if ($summary["numbered"]) {
+            $split = true;
+        } elseif ($summary["plain"] && $guestNo === null) {
+            $split = false;
+        } else {
+            $split = $guestNo !== null;
+        }
+    }
+    if ($split) {
+        if ($guestNo !== null && in_array($guestNo, guest_seats_closed($data), true)) {
+            dieWithCode(Translator::t("This guest already closed the bill"));
+        }
+        // Split order: waiter may still add without a seat (shared bucket guest 0).
+        return true;
+    }
+    // Not split yet: waiter passing a seat enables split (existing plain lines stay guest 0).
+    return $guestNo !== null;
+}
+
+/** Remember split mode and, when $closeGuest is set, that this seat finished ordering. */
+function guest_store_seats($db, string $headerId, bool $split, ?int $closeGuest = null): void
+{
+    $data = guest_header_data($db, $headerId);
+    $seats = $data["f_guest_seats"] ?? null;
+    if (!is_array($seats)) {
+        $seats = [];
+    }
+    $seats["split"] = $split ? 1 : 0;
+    $closed = [];
+    foreach ($seats["closed"] ?? [] as $n) {
+        $n = (int)$n;
+        if ($n > 0) {
+            $closed[$n] = $n;
+        }
+    }
+    if ($closeGuest !== null && $closeGuest > 0) {
+        $closed[$closeGuest] = $closeGuest;
+    }
+    $list = array_values($closed);
+    sort($list);
+    $seats["closed"] = $list;
+    $data["f_guest_seats"] = $seats;
+    $db->update("o_header", [
+        "f_data" => json_encode($data, JSON_UNESCAPED_UNICODE),
+    ], $headerId);
+}
+
 function guest_order_state_code(int $state): string
 {
     switch ($state) {
@@ -245,6 +472,7 @@ function guest_session_payload($db, string $headerId, ?string $locale = null): ?
             $guestRounds++;
         }
     }
+    $seatView = guest_public_seats($data, $orders);
 
     return [
         "f_id" => (string)$header["f_id"],
@@ -274,6 +502,8 @@ function guest_session_payload($db, string $headerId, ?string $locale = null): ?
         "precheck" => (int)($data["f_precheck"] ?? 0) > 0,
         "orders_count" => $guestRounds,
         "orders" => $orders,
+        "guests_split" => $seatView["split"],
+        "guests" => $seatView["guests"],
     ];
 }
 
@@ -447,7 +677,61 @@ function guest_public_item(array $row, array $lineData): array
         "kitchen_status" => $status,
         "kitchen_status_code" => guest_kitchen_code($status),
         "kitchen_status_name" => guest_kitchen_name($status),
+        "guest" => guest_line_guest_no($lineData),
     ];
+}
+
+/**
+ * guests_split follows f_guest_seats, then the lines.
+ * f_guests_count is not used: it is only the statistical headcount.
+ *
+ * @return array{split:bool,guests:array<int,array<string,mixed>>}
+ */
+function guest_public_seats(array $headerData, array $orders): array
+{
+    $buckets = [];
+    $numbered = false;
+    foreach ($orders as $order) {
+        foreach ($order["items"] ?? [] as $item) {
+            $no = (int)($item["guest"] ?? 0);
+            if ($no > 0) {
+                $numbered = true;
+            }
+            if (!isset($buckets[$no])) {
+                $buckets[$no] = ["amount" => 0.0, "items" => []];
+            }
+            $buckets[$no]["amount"] += (float)($item["total"] ?? 0);
+            $buckets[$no]["items"][] = $item;
+        }
+    }
+    $split = guest_seats_split_flag($headerData);
+    if ($split === null) {
+        $split = $numbered;
+    }
+    if (!$split) {
+        return ["split" => false, "guests" => []];
+    }
+    $closed = guest_seats_closed($headerData);
+    foreach ($closed as $no) {
+        if (!isset($buckets[$no])) {
+            $buckets[$no] = ["amount" => 0.0, "items" => []];
+        }
+    }
+    ksort($buckets);
+    $guests = [];
+    foreach ($buckets as $no => $bucket) {
+        $no = (int)$no;
+        if ($no === 0 && $bucket["items"] === []) {
+            continue;
+        }
+        $guests[] = [
+            "no" => $no,
+            "amount_total" => round((float)$bucket["amount"], 2),
+            "bill_closed" => $no > 0 && in_array($no, $closed, true),
+            "items" => $bucket["items"],
+        ];
+    }
+    return ["split" => true, "guests" => $guests];
 }
 
 function guest_public_order_group(
@@ -495,7 +779,26 @@ function guest_session_brief(array $payload): array
         "amount_paid" => $payload["amount_paid"],
         "amount_due" => $payload["amount_due"],
         "orders_count" => (int)($payload["orders_count"] ?? 0),
+        "guests_split" => !empty($payload["guests_split"]),
+        "guests" => guest_session_guests_brief($payload),
     ];
+}
+
+/** Seat totals without repeating every line. */
+function guest_session_guests_brief(array $payload): array
+{
+    $out = [];
+    foreach ($payload["guests"] ?? [] as $guest) {
+        if (!is_array($guest)) {
+            continue;
+        }
+        $out[] = [
+            "no" => (int)($guest["no"] ?? 0),
+            "amount_total" => (float)($guest["amount_total"] ?? 0),
+            "bill_closed" => !empty($guest["bill_closed"]),
+        ];
+    }
+    return $out;
 }
 
 /** by-token body for one booklet round. */
@@ -526,6 +829,7 @@ function guest_round_status_order($db, array $round, ?string $locale): ?array
             "kitchen_status" => (int)$item["kitchen_status"],
             "kitchen_status_code" => (string)$item["kitchen_status_code"],
             "kitchen_status_name" => (string)$item["kitchen_status_name"],
+            "guest" => (int)($item["guest"] ?? 0),
         ];
     }
     return [

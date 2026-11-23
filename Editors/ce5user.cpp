@@ -4,6 +4,7 @@
 #include "ce5usergroup.h"
 #include "c5message.h"
 #include "c5database.h"
+#include <QDate>
 #include <QFileDialog>
 
 CE5User::CE5User(QWidget *parent) :
@@ -15,6 +16,7 @@ CE5User::CE5User(QWidget *parent) :
     ui->leGroup->setSelector(ui->leGroupName, cache_users_groups);
     ui->leConfig->setSelector(ui->leConfigName, cache_settings_names);
     ui->leTeamLead->setSelector(ui->leTeamLeadname, cache_users);
+    ui->deBirthday->setDate(QDate());
 }
 
 CE5User::~CE5User()

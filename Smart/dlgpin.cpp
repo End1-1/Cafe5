@@ -137,7 +137,7 @@ void DlgPin::on_btnEnter_clicked()
     fHttp->fErrorSlot = const_cast<char*>(SLOT(errorResponse(QString)));
 
     if(ui->lePin->text().length() == 4) {
-        fHttp->createHttpQueryLambda("/engine/login.php", QJsonObject{{"method", 2},
+        fHttp->createHttpQueryLambda("/engine/v2/login.php", QJsonObject{{"method", 2},
             {"pin", ui->lePin->text()}}, [this](const QJsonObject & jdoc) {
             QJsonObject jo = jdoc["data"].toObject();
             NDataProvider::sessionKey = jo["sessionkey"].toString();

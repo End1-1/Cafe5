@@ -35,12 +35,17 @@ int C5LineEdit::getInteger()
 
 void C5LineEdit::setDouble(double i)
 {
-    QString si = float_str(i, fDecimalPlaces);
-    setText(si);
+    // Plain "564.5", never "564,000" / "60.000". Those were read back as 564000 and 60000.
+    fValue = i;
+    fHasValue = true;
+    setText(float_plain(i, fDecimalPlaces));
 }
 
 double C5LineEdit::getDouble()
 {
+    if (fHasValue) {
+        return fValue;
+    }
     // Accept '.', ',', Armenian ․ / ։ as decimal regardless of keyboard layout.
     return str_table_amount(text());
 }
@@ -299,6 +304,7 @@ void C5LineEdit::focusInEvent(QFocusEvent *event)
 
 void C5LineEdit::editText(const QString &arg)
 {
+    fHasValue = false;
     int cursPos = cursorPosition();
     QString normalized = arg;
     if (validator() && !strcmp(validator()->metaObject()->className(), "QDoubleValidator")) {

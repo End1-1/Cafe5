@@ -25,7 +25,10 @@ QJsonObject salaryFieldsToJson(const Ui::CE5UserGroup *ui)
     jo.insert(QStringLiteral("f_min"), ui->leMin->getDouble());
     jo.insert(QStringLiteral("f_max"), ui->leMax->getDouble());
     jo.insert(QStringLiteral("f_dep"), ui->leValDep->getInteger());
-    jo.insert(QStringLiteral("f_skip_amount"), ui->leSkipAmount->getDouble());
+    // Empty field → -1 (skip disabled). Positive value is deducted from sales before %.
+    const QString skipText = ui->leSkipAmount->text().trimmed();
+    jo.insert(QStringLiteral("f_skip_amount"),
+              skipText.isEmpty() ? -1.0 : ui->leSkipAmount->getDouble());
     jo.insert(QStringLiteral("f_count_working_time"), ui->chCountWorkingTime->isChecked());
     jo.insert(QStringLiteral("f_work_start_time"), timeEditToHm(ui->teWorkStartTime));
     jo.insert(QStringLiteral("f_work_end_time"), timeEditToHm(ui->teWorkEndTime));
@@ -40,7 +43,17 @@ void applySalaryJsonToFields(const QJsonObject &jo, Ui::CE5UserGroup *ui)
     ui->leMin->setDouble(jo.value(QStringLiteral("f_min")).toDouble());
     ui->leMax->setDouble(jo.value(QStringLiteral("f_max")).toDouble());
     ui->leValDep->setInteger(jo.value(QStringLiteral("f_dep")).toInt());
-    ui->leSkipAmount->setDouble(jo.value(QStringLiteral("f_skip_amount")).toDouble());
+    {
+        const QJsonValue skipVal = jo.value(QStringLiteral("f_skip_amount"));
+        const double skip = (skipVal.isUndefined() || skipVal.isNull())
+                                ? -1.0
+                                : skipVal.toDouble();
+        if (skip < 0.0) {
+            ui->leSkipAmount->clear();
+        } else {
+            ui->leSkipAmount->setDouble(skip);
+        }
+    }
     ui->chCountWorkingTime->setChecked(jo.value(QStringLiteral("f_count_working_time")).toBool());
     setTimeEditFromHm(ui->teWorkStartTime,
                       jo.value(QStringLiteral("f_work_start_time")).toString(),

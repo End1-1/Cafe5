@@ -150,4 +150,26 @@ class Editors extends Auth
         $this->result = array_merge($class->byOrders($params), $this->result);
         $this->echoResult();
     }
+
+    /**
+     * Mark all unfinished kitchen lines as served (order-in-progress report). Superadmin only.
+     */
+    public function ClearOrders($params)
+    {
+        if ((int)($this->user["f_group"] ?? 0) !== 1) {
+            dieWithCode(Translator::t("Access denied"));
+        }
+
+        $this->validate($params);
+
+        $className = $this->allowedEditors[$params->editor];
+        $class = new $className($this);
+
+        if (!method_exists($class, 'clearOrders')) {
+            dieWithCode(Translator::t('Clear orders is not supported for this editor'));
+        }
+
+        $this->result = array_merge($class->clearOrders($params), $this->result);
+        $this->echoResult();
+    }
 }

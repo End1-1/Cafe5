@@ -3,7 +3,7 @@
 
 /**
  * external_api_key rows edited from FrontDesk settings.
- * guest  — booklet QR: menu and guest orders
+ * guest  — booklet QR: menu and guest orders (usually one key per table)
  * qrneto — QRNeto order tracking
  */
 class ApiKeys
@@ -18,20 +18,23 @@ class ApiKeys
     public function get($params)
     {
         unset($params);
-        $stored = $this->storedByPartner();
-        $partners = array_keys($this->catalog());
-        foreach (array_keys($stored) as $partner) {
-            if (!in_array($partner, $partners, true)) {
-                $partners[] = $partner;
-            }
-        }
+        $stored = $this->db->select(
+            'SELECT k.f_id, k.f_partner, k.f_table_id, k.f_token, k.f_enabled,
+                    t.f_name AS f_table_name, h.f_name AS f_hall_name
+             FROM external_api_key k
+             LEFT JOIN h_tables t ON t.f_id = k.f_table_id
+             LEFT JOIN h_halls h ON h.f_id = t.f_hall
+             ORDER BY k.f_partner, h.f_name, t.f_name, k.f_table_id, k.f_id'
+        )->fetch_all(MYSQLI_ASSOC);
 
         $rows = [];
-        foreach ($partners as $partner) {
-            $row = $this->present($partner, $stored[$partner] ?? null);
+        foreach ($stored as $item) {
+            $row = $this->present($item);
             $rows[] = [
+                (int)$row['f_id'],
                 $row['f_partner'],
                 $row['f_title'],
+                $row['f_table_label'],
                 $row['f_token'],
                 (int)$row['f_enabled'] === 1 ? Translator::t('Yes') : Translator::t('No'),
             ];
@@ -39,10 +42,12 @@ class ApiKeys
 
         return [
             'rows' => $rows,
-            'toolbar' => ['new' => false, 'delete' => false, 'reload' => true],
+            'toolbar' => ['new' => true, 'delete' => true, 'reload' => true],
             'headers' => [
                 Translator::t('Code'),
+                Translator::t('API partner'),
                 Translator::t('Name'),
+                Translator::t('Table'),
                 Translator::t('API key'),
                 Translator::t('Enabled'),
             ],
@@ -51,58 +56,122 @@ class ApiKeys
 
     public function GetItem($params)
     {
-        $partner = $this->partnerFrom($params);
-        $stored = $this->storedByPartner();
-        if (!isset($this->catalog()[$partner]) && !isset($stored[$partner])) {
+        $id = (int)($params->id ?? $params->f_id ?? 0);
+        if ($id <= 0) {
+            return [
+                'title' => Translator::t('API key'),
+                'row' => $this->emptyRow(),
+                'help' => $this->dialogHelp(),
+                'partners' => $this->catalogForClient(),
+                'tables' => $this->tablesForClient(),
+            ];
+        }
+
+        $row = $this->rowById($id);
+        if ($row === null) {
             dieWithCode(Translator::t('Unknown API key'), 404);
         }
 
         return [
             'title' => Translator::t('API key'),
-            'row' => $this->present($partner, $stored[$partner] ?? null),
+            'row' => $this->present($row),
+            'help' => $this->dialogHelp(),
+            'partners' => $this->catalogForClient(),
+            'tables' => $this->tablesForClient(),
         ];
     }
 
     public function save($params)
     {
-        $partner = $this->partnerFrom($params);
-        $stored = $this->storedByPartner();
-        $existing = $stored[$partner] ?? null;
-        if (!isset($this->catalog()[$partner]) && $existing === null) {
+        $id = (int)($params->f_id ?? $params->id ?? 0);
+        $partner = $this->normalizePartner($params->f_partner ?? $params->partner ?? '');
+        $tableId = max(0, (int)($params->f_table_id ?? 0));
+        $token = trim((string)($params->f_token ?? ''));
+        $enabled = !empty($params->f_enabled) ? 1 : 0;
+
+        if ($tableId > 0) {
+            $table = $this->db->select(
+                'SELECT f_id FROM h_tables WHERE f_id = ? LIMIT 1',
+                'i',
+                [$tableId]
+            )->fetch_assoc();
+            if (!$table) {
+                dieWithCode(Translator::t('Table not found'), 404);
+            }
+        }
+
+        $existing = $id > 0 ? $this->rowById($id) : null;
+        if ($id > 0 && $existing === null) {
             dieWithCode(Translator::t('Unknown API key'), 404);
         }
 
-        $token = trim((string)($params->f_token ?? ''));
-        $enabled = !empty($params->f_enabled) ? 1 : 0;
+        $dup = $this->db->select(
+            'SELECT f_id FROM external_api_key
+             WHERE f_partner = ? AND f_table_id = ? AND f_id <> ?
+             LIMIT 1',
+            'sii',
+            [$partner, $tableId, $id]
+        )->fetch_assoc();
+        if ($dup) {
+            dieWithCode(Translator::t('API key already exists'));
+        }
+
         if ($token === '') {
             if ($existing === null || trim((string)($existing['f_token_hash'] ?? '')) === '') {
                 dieWithCode(Translator::t('Key is required'));
             }
             $this->db->update('external_api_key', [
+                'f_partner' => $partner,
+                'f_table_id' => $tableId,
                 'f_enabled' => $enabled,
-            ], (int)$existing['f_id']);
+            ], $id);
         } else {
             if (strlen($token) > 64) {
                 dieWithCode(Translator::t('Key is too long'));
             }
             $fields = [
                 'f_partner' => $partner,
+                'f_table_id' => $tableId,
                 'f_token_hash' => hash('sha256', $token),
                 'f_token' => $token,
                 'f_enabled' => $enabled,
             ];
             if ($existing) {
-                $this->db->update('external_api_key', $fields, (int)$existing['f_id']);
+                $this->db->update('external_api_key', $fields, $id);
             } else {
-                $this->db->insert('external_api_key', $fields);
+                $id = (int)$this->db->insert('external_api_key', $fields);
             }
         }
 
-        $stored = $this->storedByPartner();
+        $row = $this->rowById($id);
         return [
-            'f_partner' => $partner,
-            'row' => $this->present($partner, $stored[$partner] ?? null),
+            'f_id' => $id,
+            'row' => $this->present($row),
         ];
+    }
+
+    public function delete($params)
+    {
+        $id = (int)($params->f_id ?? $params->id ?? 0);
+        if ($id <= 0) {
+            dieWithCode(Translator::t('Id is required'));
+        }
+        if ($this->rowById($id) === null) {
+            dieWithCode(Translator::t('Unknown API key'), 404);
+        }
+
+        $this->db->delete('external_api_key', $id);
+
+        return [
+            'message' => Translator::t('Deleted'),
+        ];
+    }
+
+    private function dialogHelp(): string
+    {
+        return Translator::t(
+            'API partner is a service code, not a display name. guest — booklet menu and guest orders: bind a table; the API key value goes into ?key= for /ararix/menu/get. qrneto — order tracking only; booklet menu ignores it.'
+        );
     }
 
     private function catalog(): array
@@ -110,53 +179,145 @@ class ApiKeys
         return [
             'guest' => [
                 'title' => Translator::t('Table booklet'),
-                'hint' => Translator::t('One key per table. Issue via POST /ararix/menu/issue-key with table_id (staff session). Do not use a shared restaurant key.'),
+                'hint' => Translator::t('Partner code must be exactly guest. Bind a table. The API key field is the token for /ararix/menu/get?key=... One key per table; a shared key without a table will be rejected.'),
             ],
             'qrneto' => [
                 'title' => Translator::t('Order tracking'),
-                'hint' => Translator::t('Key for QRNeto order tracking. A new value replaces the previous key.'),
+                'hint' => Translator::t('Partner code must be exactly qrneto. Used only for order tracking; booklet menu does not accept this key.'),
             ],
         ];
     }
 
-    private function partnerFrom($params): string
+    /** @return list<array{f_partner:string,f_title:string,f_hint:string}> */
+    private function catalogForClient(): array
     {
-        $partner = strtolower(trim((string)($params->partner ?? $params->f_partner ?? $params->id ?? '')));
+        $out = [];
+        foreach ($this->catalog() as $partner => $meta) {
+            $out[] = [
+                'f_partner' => $partner,
+                'f_title' => $meta['title'],
+                'f_hint' => $meta['hint'],
+            ];
+        }
+        return $out;
+    }
+
+    /** @return list<array{f_id:int,f_name:string,f_hall_name:string,f_label:string}> */
+    private function tablesForClient(): array
+    {
+        $rows = $this->db->select(
+            'SELECT t.f_id, t.f_name, COALESCE(h.f_name, \'\') AS f_hall_name
+             FROM h_tables t
+             LEFT JOIN h_halls h ON h.f_id = t.f_hall
+             ORDER BY h.f_name, t.f_name, t.f_id'
+        )->fetch_all(MYSQLI_ASSOC);
+
+        $out = [];
+        foreach ($rows as $r) {
+            $id = (int)$r['f_id'];
+            $tableName = trim((string)($r['f_name'] ?? ''));
+            $hallName = trim((string)($r['f_hall_name'] ?? ''));
+            $label = $hallName !== ''
+                ? ($hallName . ' / ' . ($tableName !== '' ? $tableName : (string)$id))
+                : ($tableName !== '' ? $tableName : (string)$id);
+            $out[] = [
+                'f_id' => $id,
+                'f_name' => $tableName,
+                'f_hall_name' => $hallName,
+                'f_label' => $label,
+            ];
+        }
+        return $out;
+    }
+
+    private function tableLabel(int $tableId, string $tableName = '', string $hallName = ''): string
+    {
+        if ($tableId <= 0) {
+            return Translator::t('Not bound to a table');
+        }
+        $tableName = trim($tableName);
+        $hallName = trim($hallName);
+        if ($hallName !== '' && $tableName !== '') {
+            return $hallName . ' / ' . $tableName;
+        }
+        if ($tableName !== '') {
+            return $tableName;
+        }
+        if ($hallName !== '') {
+            return $hallName . ' / #' . $tableId;
+        }
+        return '#' . $tableId;
+    }
+
+    private function normalizePartner($raw): string
+    {
+        $partner = strtolower(trim((string)$raw));
         if ($partner === '' || !preg_match('/^[a-z0-9_-]{1,64}$/', $partner)) {
             dieWithCode(Translator::t('Unknown API key'), 400);
         }
         return $partner;
     }
 
-    /** @return array<string, array<string, mixed>> */
-    private function storedByPartner(): array
+    private function emptyRow(): array
     {
-        $rows = $this->db->select(
-            'SELECT f_id, f_partner, f_token_hash, f_token, f_enabled FROM external_api_key ORDER BY f_partner'
-        )->fetch_all(MYSQLI_ASSOC);
-        $out = [];
-        foreach ($rows as $row) {
-            $out[(string)$row['f_partner']] = $row;
-        }
-        return $out;
+        return [
+            'f_id' => 0,
+            'f_partner' => '',
+            'f_title' => '',
+            'f_hint' => '',
+            'f_table_id' => 0,
+            'f_table_label' => Translator::t('Not bound to a table'),
+            'f_token' => '',
+            'f_has_key' => 0,
+            'f_enabled' => 1,
+        ];
     }
 
-    private function present(string $partner, ?array $stored): array
+    private function rowById(int $id): ?array
     {
+        if ($id <= 0) {
+            return null;
+        }
+        $row = $this->db->select(
+            'SELECT k.f_id, k.f_partner, k.f_table_id, k.f_token_hash, k.f_token, k.f_enabled,
+                    t.f_name AS f_table_name, h.f_name AS f_hall_name
+             FROM external_api_key k
+             LEFT JOIN h_tables t ON t.f_id = k.f_table_id
+             LEFT JOIN h_halls h ON h.f_id = t.f_hall
+             WHERE k.f_id = ?',
+            'i',
+            [$id]
+        )->fetch_assoc();
+        return $row ?: null;
+    }
+
+    private function present(?array $stored): array
+    {
+        if ($stored === null) {
+            return $this->emptyRow();
+        }
+        $partner = (string)($stored['f_partner'] ?? '');
         $meta = $this->catalog()[$partner] ?? [
             'title' => $partner,
             'hint' => '',
         ];
         $token = trim((string)($stored['f_token'] ?? ''));
         $hasHash = trim((string)($stored['f_token_hash'] ?? '')) !== '';
+        $tableId = (int)($stored['f_table_id'] ?? 0);
         return [
             'f_id' => (int)($stored['f_id'] ?? 0),
             'f_partner' => $partner,
             'f_title' => $meta['title'],
             'f_hint' => $meta['hint'],
+            'f_table_id' => $tableId,
+            'f_table_label' => $this->tableLabel(
+                $tableId,
+                (string)($stored['f_table_name'] ?? ''),
+                (string)($stored['f_hall_name'] ?? '')
+            ),
             'f_token' => $token,
             'f_has_key' => $hasHash ? 1 : 0,
-            'f_enabled' => $stored === null ? 1 : (int)$stored['f_enabled'],
+            'f_enabled' => (int)($stored['f_enabled'] ?? 1),
         ];
     }
 }

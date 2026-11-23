@@ -1,9 +1,11 @@
 -- Runs only against a temporary copy of picassodev during setup\stage_server.ps1.
--- Same wipe as web.picassoapp/engine/worker/cleardb.php mode "all".
+-- Wipes operational data, the goods catalog, and Ararix content.
+-- Lookup dictionaries and the default seeds below are kept.
 -- The live picassodev database is not modified.
 
 DROP PROCEDURE IF EXISTS clear_if_exists;
 DROP PROCEDURE IF EXISTS reset_autoinc;
+DROP PROCEDURE IF EXISTS reset_all_autoinc;
 
 DELIMITER $$
 CREATE PROCEDURE clear_if_exists(IN tname VARCHAR(64))
@@ -30,6 +32,34 @@ BEGIN
     EXECUTE st;
     DEALLOCATE PREPARE st;
   END IF;
+END$$
+
+CREATE PROCEDURE reset_all_autoinc()
+BEGIN
+  DECLARE n INT DEFAULT 0;
+  DECLARE i INT DEFAULT 0;
+  DECLARE tname VARCHAR(64);
+  DROP TEMPORARY TABLE IF EXISTS tmp_autoinc_tables;
+  CREATE TEMPORARY TABLE tmp_autoinc_tables (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    tbl VARCHAR(64) NOT NULL
+  ) ENGINE=Memory;
+  INSERT INTO tmp_autoinc_tables (tbl)
+  SELECT TABLE_NAME
+  FROM information_schema.TABLES
+  WHERE TABLE_SCHEMA = DATABASE()
+    AND TABLE_TYPE = 'BASE TABLE'
+    AND AUTO_INCREMENT IS NOT NULL;
+  SELECT COUNT(*) INTO n FROM tmp_autoinc_tables;
+  WHILE i < n DO
+    SET i = i + 1;
+    SELECT tbl INTO tname FROM tmp_autoinc_tables WHERE id = i;
+    SET @q = CONCAT('ALTER TABLE `', tname, '` AUTO_INCREMENT = 1');
+    PREPARE st FROM @q;
+    EXECUTE st;
+    DEALLOCATE PREPARE st;
+  END WHILE;
+  DROP TEMPORARY TABLE IF EXISTS tmp_autoinc_tables;
 END$$
 DELIMITER ;
 
@@ -131,6 +161,8 @@ CALL clear_if_exists('d_recipes');
 CALL clear_if_exists('d_dish');
 CALL clear_if_exists('d_part2');
 CALL clear_if_exists('c_menu');
+CALL clear_if_exists('c_menu_names_tr');
+CALL clear_if_exists('c_menu_names');
 CALL clear_if_exists('s_images');
 CALL clear_if_exists('c_goods_option');
 CALL clear_if_exists('c_goods_multiscancode');
@@ -142,6 +174,16 @@ CALL clear_if_exists('c_goods_special_prices');
 CALL clear_if_exists('c_goods_complectation');
 CALL clear_if_exists('c_goods_classes');
 CALL clear_if_exists('c_goods_prices');
+CALL clear_if_exists('c_goods_tr');
+CALL clear_if_exists('c_goods_price_order');
+CALL clear_if_exists('c_goods_scancode');
+CALL clear_if_exists('c_goods_scancode_counter');
+CALL clear_if_exists('c_goods_model');
+CALL clear_if_exists('c_goods_partner');
+CALL clear_if_exists('c_goods_predefined_list');
+CALL clear_if_exists('c_goods_size');
+CALL clear_if_exists('c_goods_sizes');
+CALL clear_if_exists('c_goods_prop_log');
 CALL clear_if_exists('c_goods');
 CALL clear_if_exists('c_groups');
 CALL clear_if_exists('c_stoplist');
@@ -182,7 +224,42 @@ CALL clear_if_exists('m_goal_product');
 CALL clear_if_exists('m_goal_product_status');
 CALL clear_if_exists('s_activation');
 CALL clear_if_exists('files');
+CALL clear_if_exists('ararix_faq_tr');
+CALL clear_if_exists('ararix_faq');
+CALL clear_if_exists('ararix_menu_tr');
+CALL clear_if_exists('ararix_menu');
+CALL clear_if_exists('ararix_restaurant_groups');
+CALL clear_if_exists('ararix_goods_groups_tr');
+CALL clear_if_exists('ararix_goods_groups');
+CALL clear_if_exists('ararix_goods_country');
+CALL clear_if_exists('ararix_restaurant_nationality');
 CALL clear_if_exists('ararix_restaurants');
+CALL clear_if_exists('ararix_client_addresses');
+CALL clear_if_exists('ararix_payment_cards');
+CALL clear_if_exists('ararix_sessions');
+CALL clear_if_exists('ararix_otp');
+CALL clear_if_exists('ararix_clients');
+CALL clear_if_exists('async_job');
+CALL clear_if_exists('cash_discrepancy');
+CALL clear_if_exists('external_api_key');
+CALL clear_if_exists('fiscal_machine');
+CALL clear_if_exists('guest_order_idempotency');
+CALL clear_if_exists('log');
+CALL clear_if_exists('order_tracking_poll');
+CALL clear_if_exists('s_config');
+CALL clear_if_exists('s_salary_inout');
+CALL clear_if_exists('s_salary_payment');
+CALL clear_if_exists('s_salary_payment_doc');
+CALL clear_if_exists('s_salary_rules');
+CALL clear_if_exists('sys_chat');
+CALL clear_if_exists('sys_data');
+CALL clear_if_exists('sys_dayend');
+CALL clear_if_exists('sys_json_config');
+CALL clear_if_exists('sys_mobile');
+CALL clear_if_exists('sys_search_cache');
+CALL clear_if_exists('sys_tasks');
+CALL clear_if_exists('users_elina_day_end');
+CALL clear_if_exists('workstations');
 CALL clear_if_exists('c_storages');
 
 DELETE FROM s_user WHERE f_id > 1;
@@ -280,7 +357,12 @@ INSERT INTO d_part1 (f_id, f_name) VALUES (1, 'Բար'), (2, 'Խոհ․'), (3, '
 INSERT INTO h_halls (f_id, f_counter, f_name, f_prefix, f_settings, f_counterhall)
 VALUES (1, 1, 'Սրահ', 'Ս', 2, 1);
 INSERT INTO c_storages (f_id, f_name) VALUES (1, 'Պահեստ');
+INSERT INTO c_menu_names (f_id, f_name, f_dateStart, f_dateEnd, f_comment, f_enabled)
+VALUES (1, 'Հիմնական', CURRENT_DATE(), DATE_ADD(CURRENT_DATE(), INTERVAL 10 YEAR), '', 1);
+
+CALL reset_all_autoinc();
 
 SET FOREIGN_KEY_CHECKS = 1;
 DROP PROCEDURE IF EXISTS clear_if_exists;
 DROP PROCEDURE IF EXISTS reset_autoinc;
+DROP PROCEDURE IF EXISTS reset_all_autoinc;

@@ -12,4 +12,10 @@ public:
 
 protected:
     void on_tbl_doubleClicked(const QModelIndex &index) override;
+    void newData() override;
+    void removeAction() override;
+
+private:
+    void openEditor(int id);
+    int selectedRowId() const;
 };

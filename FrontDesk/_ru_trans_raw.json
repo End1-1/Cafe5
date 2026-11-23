@@ -1289,6 +1289,8 @@
 "Connection success": "Подключение успешно",
 "Connection error": "Ошибка подключения",
 "Inventory blanks": "Бланки инвентаризации",
+"Inventory surplus": "Излишек инвентаризации",
+"Inventory deficit": "Недостача инвентаризации",
 "Select a blank": "Выберите бланк",
 "Delete selected blank?": "Удалить выбранный бланк?",
 "Compare with recipes": "Сравнить с рецептами",

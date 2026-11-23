@@ -31,7 +31,8 @@ add_library(${PROJECT_NAME} SHARED
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
     PREFIX ""
-    OUTPUT_NAME "ServerNames"
+    # Must match Service5 command ServerNamesAll → handlers/ServerNamesAll.dll
+    OUTPUT_NAME "ServerNamesAll"
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE

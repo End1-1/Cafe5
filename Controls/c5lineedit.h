@@ -15,6 +15,8 @@ public:
     QString fOldValue;
 
     int fDecimalPlaces;
+    bool fHasValue = false;
+    double fValue = 0;
 
     void setText(const QString &arg);
 

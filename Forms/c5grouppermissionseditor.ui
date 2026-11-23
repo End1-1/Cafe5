@@ -20,7 +20,7 @@
       <enum>QTabWidget::TabPosition::West</enum>
      </property>
      <property name="currentIndex">
-      <number>0</number>
+      <number>9</number>
      </property>
      <widget class="QWidget" name="tab_2">
       <attribute name="title">
@@ -187,8 +187,8 @@
            <rect>
             <x>0</x>
             <y>0</y>
-            <width>893</width>
-            <height>752</height>
+            <width>901</width>
+            <height>761</height>
            </rect>
           </property>
           <layout class="QVBoxLayout" name="verticalLayout_4">
@@ -386,8 +386,8 @@
            <rect>
             <x>0</x>
             <y>0</y>
-            <width>893</width>
-            <height>752</height>
+            <width>901</width>
+            <height>761</height>
            </rect>
           </property>
           <layout class="QVBoxLayout" name="verticalLayout_10">
@@ -657,8 +657,8 @@
            <rect>
             <x>0</x>
             <y>0</y>
-            <width>915</width>
-            <height>774</height>
+            <width>919</width>
+            <height>779</height>
            </rect>
           </property>
           <layout class="QVBoxLayout" name="verticalLayout_6">
@@ -1454,8 +1454,8 @@
            <rect>
             <x>0</x>
             <y>0</y>
-            <width>915</width>
-            <height>774</height>
+            <width>919</width>
+            <height>779</height>
            </rect>
           </property>
           <layout class="QVBoxLayout" name="verticalLayout_5">
@@ -1608,8 +1608,8 @@
            <rect>
             <x>0</x>
             <y>0</y>
-            <width>915</width>
-            <height>774</height>
+            <width>919</width>
+            <height>779</height>
            </rect>
           </property>
           <layout class="QVBoxLayout" name="verticalLayout_8">

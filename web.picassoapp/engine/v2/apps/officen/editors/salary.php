@@ -45,19 +45,22 @@ class Salary
     {
 
         $sql = <<<SQL
-        SELECT CONCAT(u.f_last, ' ', u.f_first) AS f_worker_name, 
-        SUM(s.f_amount_credit)-SUM(s.f_amount_debit)
-        FROM s_salary s 
-        LEFT JOIN s_user u ON u.f_id=s.f_staff
-        group by 1
+        SELECT
+            MAX(TRIM(CONCAT(COALESCE(u.f_last, ''), ' ', COALESCE(u.f_first, '')))) AS f_worker_name,
+            COALESCE(SUM(s.f_amount_credit), 0) - COALESCE(SUM(s.f_amount_debit), 0) AS f_balance,
+            s.f_staff
+        FROM s_salary s
+        LEFT JOIN s_user u ON u.f_id = s.f_staff
+        GROUP BY s.f_staff
+        ORDER BY f_worker_name
         SQL;
-        $headers = [Translator::t("Worker"), Translator::t("Amount")];
+        $headers = [Translator::t("Worker"), Translator::t("Amount"), "Id"];
         return [
             "sql" => "",
             "rows" => $this->db->select($sql)->fetch_all(MYSQLI_NUM),
             "toolbar" => ["delete" => true, "reload" => true, "filter" => true, "new" => true],
             "headers" => $headers,
-            "hidden_columns" => [],
+            "hidden_columns" => [2],
             "sum" => [1],
             "filter" => $this->getFilterConfig()
         ];

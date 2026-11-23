@@ -15,7 +15,9 @@
 #include <QDialogButtonBox>
 #include <QPointer>
 #include <QPushButton>
+#include <QShowEvent>
 #include <QSignalBlocker>
+#include <QTimer>
 
 DlgDebtsRedeem::DlgDebtsRedeem(C5User *user, QWidget *parent, int docType, int currencyId)
     : QDialog(parent)
@@ -25,6 +27,7 @@ DlgDebtsRedeem::DlgDebtsRedeem(C5User *user, QWidget *parent, int docType, int c
     , mCurrencyId(currencyId > 0 ? currencyId : 1)
 {
     ui->setupUi(this);
+    ui->wPartner->setNameWordWrap(true);
     ui->deDate->setDate(QDate::currentDate());
     const QString kind = mDocType == 1
         ? tr("Supplier debt (we owe)")
@@ -50,6 +53,30 @@ DlgDebtsRedeem::DlgDebtsRedeem(C5User *user, QWidget *parent, int docType, int c
 DlgDebtsRedeem::~DlgDebtsRedeem()
 {
     delete ui;
+}
+
+void DlgDebtsRedeem::showEvent(QShowEvent *event)
+{
+    QDialog::showEvent(event);
+    QPointer<DlgDebtsRedeem> self(this);
+    QTimer::singleShot(0, this, [self]() {
+        if(self) {
+            self->fitToContent();
+        }
+    });
+}
+
+void DlgDebtsRedeem::fitToContent()
+{
+    ui->wPartner->syncWrappedNameHeight();
+    if(!layout()) {
+        return;
+    }
+    layout()->activate();
+    const int need = layout()->totalMinimumSize().height();
+    if(height() < need) {
+        resize(width(), need);
+    }
 }
 
 void DlgDebtsRedeem::loadRedeem(const QJsonObject &redeem)

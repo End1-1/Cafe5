@@ -3,33 +3,67 @@
 #include <QCoreApplication>
 #include <QDebug>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
 
 namespace {
 
-QString handlersDir()
+QString thisModuleDir()
 {
+#ifdef Q_OS_WIN
+    HMODULE module = nullptr;
+    if(GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                          reinterpret_cast<LPCWSTR>(&thisModuleDir), &module)) {
+        wchar_t path[MAX_PATH] = {};
+        const DWORD n = GetModuleFileNameW(module, path, MAX_PATH);
+        if(n > 0 && n < MAX_PATH) {
+            return QFileInfo(QString::fromWCharArray(path)).absolutePath();
+        }
+    }
+#endif
     return QCoreApplication::applicationDirPath() + QLatin1String("/handlers");
+}
+
+QStringList serverNameConfigCandidates()
+{
+    QStringList dirs;
+    dirs << thisModuleDir();
+    dirs << (QCoreApplication::applicationDirPath() + QLatin1String("/handlers"));
+    dirs.removeDuplicates();
+    QStringList files;
+    for(const QString &dir : dirs) {
+        files << (dir + QLatin1String("/servername.ini"));
+    }
+    return files;
 }
 
 bool loadServerNameConfig(QJsonObject &jconf, QString &err)
 {
-    const QString configFile = handlersDir() + QLatin1String("/servername.ini");
-    if (!QFile::exists(configFile)) {
-        LogWriter::write(LogWriterLevel::errors, "",
-                         QString("sqlquery config path not exists: %1").arg(configFile));
-        err = "Server not configured";
-        return false;
+    QStringList tried;
+    for(const QString &configFile : serverNameConfigCandidates()) {
+        tried << configFile;
+        if(!QFile::exists(configFile)) {
+            continue;
+        }
+        QFile f(configFile);
+        if(!f.open(QIODevice::ReadOnly)) {
+            continue;
+        }
+        jconf = QJsonDocument::fromJson(f.readAll()).object();
+        LogWriter::write(LogWriterLevel::verbose, "ServerNames",
+                         QString("config loaded: %1").arg(configFile));
+        return true;
     }
-    QFile f(configFile);
-    if (!f.open(QIODevice::ReadOnly)) {
-        err = "Server not configured";
-        return false;
-    }
-    jconf = QJsonDocument::fromJson(f.readAll()).object();
-    return true;
+    LogWriter::write(LogWriterLevel::errors, "ServerNames",
+                     QString("config not found. tried: %1").arg(tried.join(QLatin1String(" ; "))));
+    err = QString("Server not configured. Missing servername.ini. Tried: %1")
+              .arg(tried.join(QLatin1String(" ; ")));
+    return false;
 }
 
 }

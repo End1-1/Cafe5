@@ -1,7 +1,7 @@
 <?php
 # © 2026 , Kudryashov Vasili
 # Created: 2026-03-11 08:59:14
-# Last Modified: 2026-04-21 12:10:00
+# Last Modified: 2026-11-15 15:10:00
 
 class Stock
 {
@@ -26,13 +26,14 @@ class Stock
         }
 
         $viewMode = (int) ($filter["summarize"] ?? 1);
+        $asOf = $this->balanceDate($filter);
+        // Дата в прошлом — остаток на конец этого дня во всех режимах.
+        // Сегодня — живой остаток из store_stock, кроме явного режима «на дату».
+        $past = $asOf < date("Y-m-d");
 
-        // Переключаем логику в зависимости от режима отображения
-        if ($viewMode === 2) {
-            // Исторические остатки (расчет по движениям)
-            $rows = $this->getHistorical($filter);
+        if ($viewMode === 2 || $past) {
+            $rows = $this->getHistorical($filter, $viewMode !== 0, $asOf);
         } else {
-            // Текущие остатки (по таблице stock)
             $rows = $this->getCurrentStock($filter, $viewMode === 1);
         }
 
@@ -69,22 +70,7 @@ class Stock
         $filterExtra = "";
         $filterBindtypes = "";
         $filterBindvalues = [];
-
-        if (($filter["store"] ?? 0) > 0) {
-            $filterExtra .= " AND st.f_store_id=? ";
-            $filterBindtypes .= "i";
-            $filterBindvalues[] = (int) $filter["store"];
-        }
-        if (($filter["goods_group"] ?? 0) > 0) {
-            $filterExtra .= " AND g.f_group=? ";
-            $filterBindtypes .= "i";
-            $filterBindvalues[] = (int) $filter["goods_group"];
-        }
-        if (($filter["goods"] ?? 0) > 0) {
-            $filterExtra .= " AND st.f_item_id=? ";
-            $filterBindtypes .= "i";
-            $filterBindvalues[] = (int) $filter["goods"];
-        }
+        $this->appendItemFilters($filter, $filterExtra, $filterBindtypes, $filterBindvalues, "st.f_store_id", "st.f_item_id");
 
         $joinsAndFrom = " FROM store_stock st
             LEFT JOIN c_goods g ON g.f_id = st.f_item_id
@@ -110,61 +96,87 @@ class Stock
     }
 
     /**
-     * Расчет исторических остатков на дату (summarize 2)
+     * Остаток на конец даты по проведённым движениям.
+     * Сумма — себестоимость остатка, а не оборот (f_total прихода и расхода оба положительные).
      */
-    protected function getHistorical($filter)
+    protected function getHistorical($filter, $summarize, $asOf)
     {
-        $dateEnd = $filter["date1"] ?? date('Y-m-d');
-        $dateEnd .= " 23:59:59"; // Захватываем весь день
+        $dateEnd = date("Y-m-d", strtotime($asOf . " +1 day"));
 
         $filterExtra = "";
         $filterBindtypes = "s";
         $filterBindvalues = [$dateEnd];
+        $this->appendItemFilters($filter, $filterExtra, $filterBindtypes, $filterBindvalues, "m.f_store_id", "m.f_item_id");
 
-        if (($filter["store"] ?? 0) > 0) {
-            $filterExtra .= " AND m.f_store_id=? ";
-            $filterBindtypes .= "i";
-            $filterBindvalues[] = (int) $filter["store"];
-        }
-        if (($filter["goods_group"] ?? 0) > 0) {
-            $filterExtra .= " AND g.f_group=? ";
-            $filterBindtypes .= "i";
-            $filterBindvalues[] = (int) $filter["goods_group"];
-        }
-        if (($filter["goods"] ?? 0) > 0) {
-            $filterExtra .= " AND m.f_item_id=? ";
-            $filterBindtypes .= "i";
-            $filterBindvalues[] = (int) $filter["goods"];
-        }
+        $qtyExpr = "SUM(m.f_qty_in - m.f_qty_out)";
+        $sumExpr = "SUM((m.f_qty_in - m.f_qty_out) * IFNULL(m.f_price, 0))";
+        $from = " FROM store_moves m
+            INNER JOIN store_document sd ON sd.f_id = m.f_doc AND sd.f_status = 1 AND sd.f_doc_date < ?
+            LEFT JOIN c_goods g ON g.f_id = m.f_item_id
+            LEFT JOIN c_groups gr ON gr.f_id = g.f_group
+            LEFT JOIN c_units u ON u.f_id = g.f_unit
+            LEFT JOIN c_storages s ON s.f_id = m.f_store_id ";
 
-        $sql = "SELECT 
-                    m.f_item_id, 
-                    s.f_name, 
-                    gr.f_name, 
-                    g.f_name,
-                    g.f_scancode,
-                    money_fmt(SUM(m.f_qty_in - m.f_qty_out)), 
-                    u.f_name, 
-                    money_fmt(SUM(m.f_total) / NULLIF(SUM(m.f_qty_in - m.f_qty_out), 0)),
-                    money_fmt(SUM(m.f_total)),
-                    ''
-                FROM store_moves m
-                INNER JOIN store_document sd ON sd.f_id = m.f_doc
-                LEFT JOIN c_goods g ON g.f_id = m.f_item_id
-                LEFT JOIN c_groups gr ON gr.f_id = g.f_group
-                LEFT JOIN c_units u ON u.f_id = g.f_unit
-                LEFT JOIN c_storages s ON s.f_id = m.f_store_id
-                WHERE sd.f_doc_date <= ? $filterExtra
+        if ($summarize) {
+            $sql = "SELECT m.f_item_id, MAX(s.f_name), MAX(gr.f_name), MAX(g.f_name), MAX(g.f_scancode),
+                    money_fmt($qtyExpr), MAX(u.f_name),
+                    money_fmt($sumExpr / NULLIF($qtyExpr, 0)),
+                    money_fmt($sumExpr),
+                    '' " . $from . "
+                WHERE 1=1 $filterExtra
                 GROUP BY m.f_store_id, m.f_item_id
-                HAVING SUM(m.f_qty_in - m.f_qty_out) <> 0";
+                HAVING $qtyExpr <> 0";
+        } else {
+            $sql = "SELECT MAX(m.f_item_id), MAX(s.f_name), MAX(gr.f_name), MAX(g.f_name), MAX(g.f_scancode),
+                    money_fmt($qtyExpr), MAX(u.f_name),
+                    money_fmt($sumExpr / NULLIF($qtyExpr, 0)),
+                    money_fmt($sumExpr),
+                    date_fmt(MAX(ss.f_expiry_date)) " . $from . "
+                LEFT JOIN store_stock ss ON ss.f_id = m.f_batch_id
+                WHERE 1=1 $filterExtra
+                GROUP BY m.f_store_id, m.f_batch_id
+                HAVING $qtyExpr <> 0";
+        }
 
         return $this->db->select($sql, $filterBindtypes, $filterBindvalues)->fetch_all(MYSQLI_NUM);
+    }
+
+    private function balanceDate(array $filter): string
+    {
+        $raw = trim((string) ($filter["date1"] ?? ""));
+        if ($raw === "") {
+            return date("Y-m-d");
+        }
+        $ts = strtotime($raw);
+        if ($ts === false) {
+            return date("Y-m-d");
+        }
+        return date("Y-m-d", $ts);
+    }
+
+    private function appendItemFilters(array $filter, string &$extra, string &$types, array &$values, string $storeCol, string $itemCol): void
+    {
+        if (($filter["store"] ?? 0) > 0) {
+            $extra .= " AND $storeCol=? ";
+            $types .= "i";
+            $values[] = (int) $filter["store"];
+        }
+        if (($filter["goods_group"] ?? 0) > 0) {
+            $extra .= " AND g.f_group=? ";
+            $types .= "i";
+            $values[] = (int) $filter["goods_group"];
+        }
+        if (($filter["goods"] ?? 0) > 0) {
+            $extra .= " AND $itemCol=? ";
+            $types .= "i";
+            $values[] = (int) $filter["goods"];
+        }
     }
 
     private function getFilterConfig()
     {
         return [
-            ["type" => "date", "name" => "date1", "label" => Translator::t("Date")],
+            ["type" => "date", "name" => "date1", "label" => Translator::t("Balance on date")],
             ["type" => "viewmode", "name" => "summarize", "label" => Translator::t("View mode"), "default" => 1, "values" => [
                 ["label" => Translator::t("Current total"), "value" => 1],
                 ["label" => Translator::t("Current detailed"), "value" => 0],

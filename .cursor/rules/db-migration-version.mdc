@@ -1,13 +1,36 @@
 ---
-description: Keep appending DB migrations to run_update.php version 252 until user says otherwise
+description: Append new schema changes to worker/db/257.sql until the user switches version
 alwaysApply: true
 ---
 
 # Database migration version lock
 
-While this rule is active, **all new SQL schema/data changes** go into **`$v = 252`** in `web.picassoapp/engine/db/run_update.php`.
+While this rule is active, **all new SQL schema/data changes** go into **`web.picassoapp/engine/v2/worker/db/257.sql`**.
 
-- Do **not** create `$v = 253` (or higher) unless the user explicitly says to switch version.
-- Append new statements to the existing v252 `$sql[$v]` block (and mirror in `ararix.sql` / other SQL sources as needed). Create the `$v = 252` block if it does not exist yet.
-- When the user says to switch version, bump to the next `$v` and update or remove this rule accordingly.
-- `run_update.php` stays a version list. The only code outside `$sql[$v]` is the stored-procedure reload from `engine/db/sp` at the top and the version loop. Do not add try/catch blocks, “if column missing” checks, or a second copy of the same SQL after the loop. A passed version runs once; do not re-apply it from PHP.
+- Do **not** change `dbMigrationApplyUpTo()` in `engine/v2/worker/migrations.php` unless the user explicitly says which version to update to. FrontDesk applies migration files only up to that number. Higher files may already be on the server and must not run.
+- Do **not** create the next migration file unless the user explicitly says to switch version. New statements go into `257.sql`.
+- Append new statements to `257.sql` above the final `UPDATE s_app`.
+- Do not edit `256.sql`. Versions **1–255** stay in `web.picassoapp/engine/db/run_update.php` and are applied manually. Do not add them to `run_update.php` again.
+- Do **not** change `storedRoutinesVersion()` unless the user explicitly says to change that version.
+- When the user says to switch version, create the next file and update this rule.
+- `run_update.php` stays the list through 255. The only code outside `$sql[$v]` is the stored-procedure reload from `engine/v2/worker/sp` at the top and the version loop.
+
+On FrontDesk login, `engine/v2/worker/migrations.php` reads `s_app` where `f_app = 'db'`.
+
+- If that version is below 255, or already at `dbMigrationApplyUpTo()`, it does nothing.
+- If it is lower than `dbMigrationApplyUpTo()`, it runs each missing file up to that number and then sets `f_version`. Files with a higher number are not executed.
+- A database already at 257 does not run `257.sql` again. After appending to that file, execute the **new** statements on `picassodev` directly. Do not raise `dbMigrationApplyUpTo()` only to force a re-run.
+
+Stored procedure edits stay in `engine/v2/worker/sp/`. FrontDesk reloads procedures only when `storedRoutinesVersion()` is higher than `s_app` for `f_app = 'sp'`.
+
+# Apply schema to local picassodev immediately
+
+Local development database is **`picassodev`** on `127.0.0.1`. Connection (host, database, user, password) is in `web.picassoapp/engine/cnf.php`. Do not print the password.
+
+When you add or change `web.picassoapp/engine/v2/worker/db/257.sql`, or change procedures under `web.picassoapp/engine/v2/worker/sp/*.sql`:
+
+- In the same turn, execute the **new** statements on `picassodev` with `C:\Program Files\MariaDB 10.11\bin\mysql.exe` (`--protocol=tcp -h 127.0.0.1 -P 3306`). Read credentials from `cnf.php` if they differ.
+- Set `s_app.f_version` for `f_app = 'db'` to `257` when this file is first applied. Do not bump the number only to force a re-run.
+- For a procedure change, recreate the changed routines. Bump `storedRoutinesVersion()` only when the user explicitly says to change that version.
+- Confirm the object with `SHOW TABLES`, `SHOW CREATE TABLE`, or `information_schema` before finishing.
+- Do not run this against `development.picassocloud.com` unless the user asks. The deploy reminder still lists what they must upload.

@@ -105,12 +105,36 @@ if (!is_string($requestUri) || $requestUri === '') {
     $requestUri = '/';
 }
 $requestUri = preg_replace('#/+#', '/', $requestUri);
-$scriptName = $_SERVER['SCRIPT_NAME'];
-$basePath = dirname($scriptName);
-$path = substr($requestUri, strlen($basePath));
-$pathArray = explode("/", $path);
-array_shift($pathArray);
 
+$pathInfo = $_SERVER['PATH_INFO'] ?? '';
+if (!is_string($pathInfo)) {
+    $pathInfo = '';
+}
+$pathInfo = preg_replace('#/+#', '/', $pathInfo);
+
+/**
+ * Resolve /app/controller/action from URI.
+ * Prefer an explicit .../v2/app/controller/action match so double-slash hosts,
+ * odd SCRIPT_NAME, and proxies that rewrite authority do not break routing.
+ */
+$pathArray = [];
+if (preg_match('#(?:^|/)(?:engine/)?v2/([^/]+)/([^/]+)/([^/]+)/?$#i', $requestUri, $m)) {
+    $pathArray = [$m[1], $m[2], $m[3]];
+} elseif ($pathInfo !== '' && preg_match('#^/([^/]+)/([^/]+)/([^/]+)/?$#', $pathInfo, $m)) {
+    $pathArray = [$m[1], $m[2], $m[3]];
+} else {
+    $scriptName = $_SERVER['SCRIPT_NAME'] ?? '';
+    $basePath = dirname(is_string($scriptName) ? $scriptName : '');
+    if ($basePath === '\\' || $basePath === '.') {
+        $basePath = '/';
+    }
+    $path = $requestUri;
+    if ($basePath !== '/' && str_starts_with($requestUri, $basePath)) {
+        $path = substr($requestUri, strlen($basePath));
+    }
+    $pathArray = explode('/', $path);
+    $pathArray = array_values(array_filter($pathArray, static fn($s) => $s !== ''));
+}
 
 if (count($pathArray) < 3) {
     dieWithCode("Invalid request path. Expected format: /app/controller/action");

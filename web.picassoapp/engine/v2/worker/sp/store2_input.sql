@@ -28,9 +28,17 @@ BEGIN
     DECLARE p_item_id INT;
     DECLARE p_qty_arrived DECIMAL(14, 4);
     DECLARE p_price DECIMAL(14, 2);
-    DECLARE p_row_uuid CHAR(36);
+    DECLARE p_row_uuid CHAR(36) COLLATE latin1_general_ci;
     DECLARE p_expire_date DATETIME;
     DECLARE done_items INT DEFAULT FALSE;
+    -- Пустой job_id (синхронный приход, магазин) — прогресс не пишем.
+    -- store_job_progress на MyISAM: строка видна jobs/status до COMMIT этой функции.
+    DECLARE job_id CHAR(36) DEFAULT NULLIF(JSON_VALUE(params, '$.job_id'), '');
+    DECLARE item_total INT DEFAULT IFNULL(JSON_LENGTH(params, '$.items'), 0);
+    DECLARE item_no INT DEFAULT 0;
+    DECLARE neg_total INT DEFAULT 0;
+    DECLARE neg_seen INT DEFAULT 0;
+    DECLARE covered_qty DECIMAL(14, 4) DEFAULT 0;
 
     -- Resolve f_storeid inside the loop (JOIN inside CURSOR is unreliable on some MariaDB builds)
     DECLARE cur_input CURSOR FOR
@@ -221,47 +229,121 @@ BEGIN
             END IF;
             SET done_items = FALSE;
 
-            block_neg:
-            BEGIN
-                DECLARE done_neg INT DEFAULT FALSE;
-                DECLARE neg_id CHAR(36);
-                DECLARE neg_qty_abs DECIMAL(14, 4);
-                DECLARE cur_neg CURSOR FOR SELECT f_id, ABS(f_qty_left)
-                                           FROM store_stock
-                                           WHERE f_item_id = p_item_id
-                                             AND f_store_id = store_in
-                                             AND f_qty_left < 0
-                                           ORDER BY f_batch_date ASC;
-                DECLARE CONTINUE HANDLER FOR NOT FOUND SET done_neg = TRUE;
-                OPEN cur_neg;
-                neg_loop:
-                LOOP
-                    FETCH cur_neg INTO neg_id, neg_qty_abs;
-                    IF done_neg OR p_qty_arrived <= 0 THEN LEAVE neg_loop; END IF;
+            SET item_no = item_no + 1;
+            SET neg_seen = 0;
+            SET neg_total = 0;
+            SET covered_qty = 0;
+            SELECT COUNT(*)
+            INTO neg_total
+            FROM store_stock
+            WHERE f_item_id = p_item_id
+              AND f_store_id = store_in
+              AND f_qty_left < 0;
+            SET done_items = FALSE;
+            IF job_id IS NOT NULL THEN
+                UPDATE store_job_progress
+                SET f_stage     = IF(neg_total > 0 AND p_qty_arrived > 0, 'neg', 'item'),
+                    f_done      = item_no,
+                    f_total     = item_total,
+                    f_sub_done  = 0,
+                    f_sub_total = neg_total
+                WHERE f_id = job_id;
+            END IF;
 
-                    SET neg_qty_abs = CASE WHEN p_qty_arrived >= neg_qty_abs THEN neg_qty_abs ELSE p_qty_arrived END;
+            -- Минусы одной строки закрываются в том же FIFO.
+            -- covered_qty считается ДО записи: иначе дыра закроется, а новая партия
+            -- получит всю строку, и остаток станет равен приходу (569 вместо 24).
+            IF neg_total > 0 AND p_qty_arrived > 0 THEN
+                SELECT IFNULL(SUM(h.heal_qty), 0)
+                INTO covered_qty
+                FROM (SELECT LEAST(hole, p_qty_arrived - (running - hole)) AS heal_qty
+                      FROM (SELECT ABS(f_qty_left) AS hole,
+                                   SUM(ABS(f_qty_left)) OVER (
+                                       ORDER BY f_batch_date, f_id
+                                       ROWS UNBOUNDED PRECEDING
+                                       ) AS running
+                            FROM store_stock
+                            WHERE f_item_id = p_item_id
+                              AND f_store_id = store_in
+                              AND f_qty_left < 0) holes
+                      WHERE running - hole < p_qty_arrived) h;
+                SET done_items = FALSE;
+                IF covered_qty > p_qty_arrived THEN
+                    SET covered_qty = p_qty_arrived;
+                END IF;
 
-                    -- Записываем связь: приход закрыл этот конкретный минус
-                    INSERT INTO store_moves (f_id, f_doc, f_doc_row_id, f_batch_id, f_store_id, f_item_id, f_qty_in,
-                                             f_price, f_total)
-                    VALUES (UUID(), doc_uuid, p_row_uuid, neg_id, store_in, p_item_id, neg_qty_abs, p_price,
-                            neg_qty_abs * p_price);
+                INSERT INTO store_moves (f_id, f_doc, f_doc_row_id, f_batch_id, f_store_id, f_item_id, f_qty_in,
+                                         f_price, f_total)
+                SELECT UUID(),
+                       doc_uuid,
+                       p_row_uuid,
+                       h.f_id,
+                       store_in,
+                       p_item_id,
+                       h.heal_qty,
+                       p_price,
+                       h.heal_qty * p_price
+                FROM (SELECT f_id,
+                             LEAST(hole, p_qty_arrived - (running - hole)) AS heal_qty
+                      FROM (SELECT f_id,
+                                   ABS(f_qty_left) AS hole,
+                                   SUM(ABS(f_qty_left)) OVER (
+                                       ORDER BY f_batch_date, f_id
+                                       ROWS UNBOUNDED PRECEDING
+                                       ) AS running
+                            FROM store_stock
+                            WHERE f_item_id = p_item_id
+                              AND f_store_id = store_in
+                              AND f_qty_left < 0) holes
+                      WHERE running - hole < p_qty_arrived) h
+                WHERE covered_qty > 0;
 
-                    -- Прибавляем, а не присваиваем: минус мог быть больше прихода,
-                    -- тогда непокрытый остаток должен сохраниться отрицательным.
-                    UPDATE store_stock
-                    SET f_qty_in     = f_qty_in + neg_qty_abs,
-                        f_qty_left   = f_qty_left + neg_qty_abs,
-                        f_price      = p_price,
-                        f_doc        = doc_uuid,
-                        f_doc_row_id = p_row_uuid
-                    WHERE f_id = neg_id;
-                    UPDATE store_moves SET f_price = p_price, f_total = f_qty_out * p_price WHERE f_batch_id = neg_id;
+                -- Дыра остаётся документом расхода, который её создал.
+                -- f_doc этого прихода на неё не ставим: иначе удаление видит старые расходы
+                -- как продажу и отказывается, а повторное сохранение стирает минус и кладёт всю строку сверху.
+                UPDATE store_stock ss
+                    JOIN (SELECT f_batch_id, SUM(f_qty_in) AS heal_qty
+                          FROM store_moves
+                          WHERE f_doc = doc_uuid
+                            AND f_doc_row_id = p_row_uuid
+                            AND f_batch_id <> p_row_uuid
+                            AND f_qty_in > 0
+                          GROUP BY f_batch_id) sm ON sm.f_batch_id = ss.f_id
+                SET ss.f_qty_in   = ss.f_qty_in + sm.heal_qty,
+                    ss.f_qty_left = ss.f_qty_left + sm.heal_qty,
+                    ss.f_price    = p_price;
 
-                    SET p_qty_arrived = p_qty_arrived - neg_qty_abs;
-                END LOOP;
-                CLOSE cur_neg;
-            END block_neg;
+                SET p_qty_arrived = p_qty_arrived - covered_qty;
+
+                -- Цена расходов этой дыры. Строка связи с f_qty_out = 0 получает нулевой итог.
+                UPDATE store_moves sm
+                    JOIN store_moves heal
+                      ON heal.f_batch_id = sm.f_batch_id
+                     AND heal.f_doc = doc_uuid
+                     AND heal.f_doc_row_id = p_row_uuid
+                     AND heal.f_batch_id <> p_row_uuid
+                     AND heal.f_qty_in > 0
+                SET sm.f_price = p_price,
+                    sm.f_total = sm.f_qty_out * p_price
+                WHERE sm.f_qty_out > 0;
+
+                IF job_id IS NOT NULL THEN
+                    SELECT COUNT(*)
+                    INTO neg_seen
+                    FROM store_moves
+                    WHERE f_doc = doc_uuid
+                      AND f_doc_row_id = p_row_uuid
+                      AND f_qty_in > 0;
+                    SET done_items = FALSE;
+                    UPDATE store_job_progress
+                    SET f_stage     = 'neg',
+                        f_done      = item_no,
+                        f_total     = item_total,
+                        f_sub_done  = neg_seen,
+                        f_sub_total = neg_total
+                    WHERE f_id = job_id;
+                END IF;
+            END IF;
 
             -- Движение на партию p_row_uuid только на остаток после погашения минусов (иначе 20+1 в store_moves).
             IF p_qty_arrived > 0 THEN

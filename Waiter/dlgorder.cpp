@@ -10,6 +10,8 @@
 #include <QBoxLayout>
 #include <QColor>
 #include <QClipboard>
+#include <QHash>
+#include <QHash>
 #include <QCloseEvent>
 #include <QFile>
 #include <QInputDialog>
@@ -382,7 +384,7 @@ QStringList barcodesFromGtin(const QString &gtin)
     return list;
 }
 
-QStringList collectFiscalEmarks(const WaiterOrder &order, QStringList *invalid = nullptr)
+QStringList collectFiscalEmarks(const WaiterOrder &order, QStringList *invalid = nullptr, int guestFilter = 0)
 {
     QStringList result;
     auto appendUnique = [&result, invalid](const QString &code) {
@@ -399,10 +401,12 @@ QStringList collectFiscalEmarks(const WaiterOrder &order, QStringList *invalid =
         result.append(normalized);
     };
 
-    const QJsonValue datamatrix = order.data.value(QStringLiteral("f_datamatrix"));
-    if (datamatrix.isArray()) {
-        for (const QJsonValue &v : datamatrix.toArray()) {
-            appendUnique(v.toString());
+    if (guestFilter <= 0) {
+        const QJsonValue datamatrix = order.data.value(QStringLiteral("f_datamatrix"));
+        if (datamatrix.isArray()) {
+            for (const QJsonValue &v : datamatrix.toArray()) {
+                appendUnique(v.toString());
+            }
         }
     }
 
@@ -410,9 +414,26 @@ QStringList collectFiscalEmarks(const WaiterOrder &order, QStringList *invalid =
         if (dish.state != DISH_STATE_OK) {
             continue;
         }
+        if (guestFilter > 0 && dish.guestNo() != guestFilter) {
+            continue;
+        }
         appendUnique(dish.emarks());
     }
     return result;
+}
+
+bool orderPaymentCoversDue(const WaiterOrder &order, double due)
+{
+    double totalPaid = 0;
+    for (auto pt : payment_types) {
+        totalPaid += order.payment(paymentAmountField(pt));
+    }
+    for (auto it = order.data.constBegin(); it != order.data.constEnd(); ++it) {
+        if (it.key().startsWith(QLatin1String("f_cb_"))) {
+            totalPaid += it.value().toDouble();
+        }
+    }
+    return totalPaid + 0.01 >= due;
 }
 
 int receiptNameWidthMm(int baseWidthMm, int sideMarginMm)
@@ -847,6 +868,42 @@ void DlgOrder::openNewLookMore()
     }
 }
 
+void DlgOrder::selectNewLookGuest(int guestNo)
+{
+    mNewLookGuest = guestNo;
+    if (!mGuestBar) {
+        return;
+    }
+    const auto guestButtons = mGuestBar->findChildren<QToolButton *>(QString(), Qt::FindDirectChildrenOnly);
+    for (QToolButton *guestBtn : guestButtons) {
+        if (!guestBtn->objectName().startsWith(QLatin1String("btnNewLookGuest"))) {
+            continue;
+        }
+        if (guestNo <= 0) {
+            guestBtn->setChecked(guestBtn->objectName() == QLatin1String("btnNewLookGuestAll"));
+        } else {
+            guestBtn->setChecked(guestBtn->objectName() == QStringLiteral("btnNewLookGuest%1").arg(guestNo));
+        }
+    }
+    if (mGuestSection) {
+        mGuestSection->setText(guestNo > 0 ? tr("Guest %1").arg(guestNo) : tr("All guests"));
+    }
+    syncOrderDishWidgetsVisibility();
+    const WaiterOrderCalculatedAmounts amounts = guestNo > 0
+            ? mOrder.calculatedAmounts(isBistroMode(), guestNo)
+            : WaiterOrderCalculatedAmounts{};
+    if (guestNo > 0) {
+        ui->lbSubtotal->setText(QString("%1 %2").arg(float_str(amounts.subtotal, 2), CURRENCY_SHORT));
+        ui->lbTotalDue->setText(QString("%1 %2").arg(float_str(amounts.totalDue, 2), CURRENCY_SHORT));
+    } else {
+        ui->lbSubtotal->setText(QString("%1 %2").arg(float_str(mOrder.subTotal(), 2), CURRENCY_SHORT));
+        ui->lbTotalDue->setText(QString("%1 %2").arg(float_str(orderDisplayTotalDue(), 2), CURRENCY_SHORT));
+    }
+    ui->btnTotal->setText(mNewLook ? float_str(orderDisplayTotalDue(), 2)
+                                   : QString("%1\n%2 %3").arg(tr("Precheck"), float_str(orderDisplayTotalDue(), 2), QStringLiteral("դր․")));
+    updateCashTenderButtons();
+}
+
 void DlgOrder::refreshNewLookGuests()
 {
     if (!mNewLook || !mGuestBar) {
@@ -856,12 +913,9 @@ void DlgOrder::refreshNewLookGuests()
     if (!lay) {
         return;
     }
-    int count = mOrder.data.value(QStringLiteral("f_guests_count")).toVariant().toInt();
-    if (count < 1) {
-        count = 1;
-    }
-    if (mNewLookGuest < 1 || mNewLookGuest > count) {
-        mNewLookGuest = 1;
+    const int count = mOrder.maxGuestNo();
+    if (mNewLookGuest < 0 || mNewLookGuest > count) {
+        mNewLookGuest = 0;
     }
     const auto kids = mGuestBar->findChildren<QToolButton *>(QString(), Qt::FindDirectChildrenOnly);
     for (QToolButton *b : kids) {
@@ -870,32 +924,36 @@ void DlgOrder::refreshNewLookGuests()
             delete b;
         }
     }
+
+    int insertAt = 1; /* after Add guest */
+    auto *btnAll = new QToolButton(mGuestBar);
+    btnAll->setObjectName(QStringLiteral("btnNewLookGuestAll"));
+    btnAll->setText(tr("All"));
+    btnAll->setCheckable(true);
+    btnAll->setChecked(mNewLookGuest <= 0);
+    btnAll->setMinimumSize(88, 64);
+    btnAll->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    connect(btnAll, &QToolButton::clicked, this, [this]() { selectNewLookGuest(0); });
+    lay->insertWidget(insertAt++, btnAll);
+
+    const QList<int> closed = mOrder.guestSeatsClosed();
     for (int i = 1; i <= count; ++i) {
         auto *b = new QToolButton(mGuestBar);
         b->setObjectName(QStringLiteral("btnNewLookGuest%1").arg(i));
-        b->setText(tr("Guest %1").arg(i));
+        const bool paid = closed.contains(i);
+        b->setText(paid ? tr("Guest %1\n(paid)").arg(i) : tr("Guest %1").arg(i));
         b->setCheckable(true);
         b->setChecked(i == mNewLookGuest);
         b->setMinimumSize(88, 64);
         b->setToolButtonStyle(Qt::ToolButtonTextOnly);
-        connect(b, &QToolButton::clicked, this, [this, i]() {
-            mNewLookGuest = i;
-            const auto guestButtons = mGuestBar->findChildren<QToolButton *>(QString(), Qt::FindDirectChildrenOnly);
-            for (QToolButton *guestBtn : guestButtons) {
-                if (guestBtn->objectName().startsWith(QLatin1String("btnNewLookGuest"))) {
-                    guestBtn->setChecked(guestBtn->objectName() == QStringLiteral("btnNewLookGuest%1").arg(i));
-                }
-            }
-            if (mGuestSection) {
-                mGuestSection->setText(tr("Guest %1").arg(mNewLookGuest));
-            }
-        });
-        lay->insertWidget(i, b);
+        b->setEnabled(true);
+        connect(b, &QToolButton::clicked, this, [this, i]() { selectNewLookGuest(i); });
+        lay->insertWidget(insertAt++, b);
     }
     if (mGuestSection) {
-        mGuestSection->setText(tr("Guest %1").arg(mNewLookGuest));
+        mGuestSection->setText(mNewLookGuest > 0 ? tr("Guest %1").arg(mNewLookGuest) : tr("All guests"));
     }
-    ui->lbOrderNumber->setText(QString::number(count));
+    syncOrderDishWidgetsVisibility();
 }
 
 void DlgOrder::buildNewLookParts()
@@ -1782,6 +1840,20 @@ void DlgOrder::printPrecheck(const QString &currentStaff)
         p.rtext(QString("%1/%2").arg(mOrder.hallName, mOrder.tableName));
         p.br();
     }
+    {
+        const int guestNo = mOrder.data.value(QStringLiteral("f_guest_no")).toVariant().toInt();
+        const int precheckGuest = mOrder.rawBody.value(QStringLiteral("precheck_guest")).toVariant().toInt();
+        const int printGuest = guestNo > 0 ? guestNo : precheckGuest;
+        if (printGuest > 0) {
+            p.ltext(tr("Guest"), sideMarginMm);
+            p.rtext(QString::number(printGuest));
+            p.br();
+        } else if (mNewLook && mNewLookGuest > 0) {
+            p.ltext(tr("Guest"), sideMarginMm);
+            p.rtext(QString::number(mNewLookGuest));
+            p.br();
+        }
+    }
     p.ltext(tr("Staff"), sideMarginMm);
     p.rtext(currentStaff);
     p.br();
@@ -2149,6 +2221,10 @@ bool DlgOrder::isBistroMode() const
 
 double DlgOrder::orderDisplayTotalDue() const
 {
+    const int guestFilter = (mNewLook && mNewLookGuest > 0) ? mNewLookGuest : 0;
+    if (guestFilter > 0) {
+        return mOrder.calculatedTotalDue(isBistroMode(), guestFilter);
+    }
     if (isBistroMode()) {
         return mOrder.calculatedTotalDue(true);
     }
@@ -2175,6 +2251,111 @@ void DlgOrder::applyBistroPrecheckAfterService()
     NInterface::query1(route, mUser->mSessionKey, this, withBillRound({{"id", mOrder.id}}), [this](const QJsonObject &jdoc) { parseOrder(jdoc); });
 }
 
+int DlgOrder::dishGuestNo(const WaiterDish &d) const
+{
+    const int own = d.guestNo();
+    if (own > 0) {
+        return own;
+    }
+    if (d.parent.isEmpty()) {
+        return 0;
+    }
+    for (const WaiterDish &p : mOrder.dishes) {
+        if (p.id == d.parent) {
+            return p.guestNo();
+        }
+    }
+    return 0;
+}
+
+bool DlgOrder::dishVisibleForGuestFilter(const WaiterDish &d) const
+{
+    if (!mNewLook || mNewLookGuest <= 0) {
+        return true;
+    }
+    return dishGuestNo(d) == mNewLookGuest;
+}
+
+void DlgOrder::groupDishesByGuestForDisplay()
+{
+    if (!mNewLook || !mOrder.guestsSplit() || mOrder.dishes.isEmpty()) {
+        return;
+    }
+    QList<WaiterDish> roots;
+    QHash<QString, QList<WaiterDish>> children;
+    for (const WaiterDish &d : mOrder.dishes) {
+        if (d.parent.isEmpty()) {
+            roots.append(d);
+        } else {
+            children[d.parent].append(d);
+        }
+    }
+    std::stable_sort(roots.begin(), roots.end(), [this](const WaiterDish &a, const WaiterDish &b) {
+        const int ga = dishGuestNo(a);
+        const int gb = dishGuestNo(b);
+        if (ga != gb) {
+            return ga < gb;
+        }
+        return a.row < b.row;
+    });
+    for (auto it = children.begin(); it != children.end(); ++it) {
+        std::stable_sort(it.value().begin(), it.value().end(),
+                         [](const WaiterDish &a, const WaiterDish &b) { return a.row < b.row; });
+    }
+    QList<WaiterDish> ordered;
+    ordered.reserve(mOrder.dishes.size());
+    for (const WaiterDish &root : roots) {
+        ordered.append(root);
+        ordered.append(children.value(root.id));
+    }
+    mOrder.dishes = ordered;
+}
+
+void DlgOrder::syncGuestSectionHeaders()
+{
+    const bool showHeaders = mNewLook && mNewLookGuest <= 0 && mOrder.guestsSplit();
+    int prevGuest = -999;
+    for (int i = 0; i < mOrder.dishes.size(); ++i) {
+        if (i >= ui->vlDishes->count()) {
+            break;
+        }
+        QLayoutItem *li = ui->vlDishes->itemAt(i);
+        auto *dw = li ? qobject_cast<WaiterDishWidget *>(li->widget()) : nullptr;
+        if (!dw) {
+            continue;
+        }
+        const WaiterDish &d = mOrder.dishes.at(i);
+        if (!showHeaders || !d.parent.isEmpty()) {
+            dw->setGuestSectionHeader(QString());
+            continue;
+        }
+        bool rowVisible = false;
+        if (d.state == DISH_STATE_NONE) {
+            rowVisible = false;
+        } else if (d.state == DISH_STATE_OK || d.state == DISH_STATE_SET) {
+            rowVisible = dishVisibleForGuestFilter(d);
+        } else {
+            rowVisible = mShowRemoved && dishVisibleForGuestFilter(d);
+        }
+        if (!rowVisible) {
+            dw->setGuestSectionHeader(QString());
+            continue;
+        }
+        const int g = dishGuestNo(d);
+        if (g == prevGuest) {
+            dw->setGuestSectionHeader(QString());
+            continue;
+        }
+        prevGuest = g;
+        if (g > 0) {
+            const bool paid = mOrder.guestBillClosed(g);
+            dw->setGuestSectionHeader(paid ? tr("Guest %1 (paid)").arg(g) : tr("Guest %1").arg(g));
+        } else {
+            dw->setGuestSectionHeader(tr("Shared"));
+        }
+    }
+}
+
 void DlgOrder::syncOrderDishWidgetsVisibility()
 {
     const int dishCount = mOrder.dishes.size();
@@ -2196,11 +2377,12 @@ void DlgOrder::syncOrderDishWidgetsVisibility()
         if(d.state == DISH_STATE_NONE) {
             widget->setVisible(false);
         } else if(d.state == DISH_STATE_OK || d.state == DISH_STATE_SET) {
-            widget->setVisible(true);
+            widget->setVisible(dishVisibleForGuestFilter(d));
         } else {
-            widget->setVisible(mShowRemoved);
+            widget->setVisible(mShowRemoved && dishVisibleForGuestFilter(d));
         }
     }
+    syncGuestSectionHeaders();
 }
 
 void DlgOrder::removeStaleOrderDishRows()
@@ -2522,9 +2704,12 @@ void DlgOrder::addDishToOrder(DishAItem *g, QDishButton *btn, bool scanned)
         }, [](const QJsonObject & jerr) {
         });
     } else {
-        fHttp->createHttpQueryLambda(
-            "/engine/v2/waiter/order/add-dish",
-            withBillRound({{"dish", g->id},
+        if (mNewLook && mNewLookGuest > 0 && mOrder.guestBillClosed(mNewLookGuest)) {
+            C5Message::error(tr("This guest already closed the bill"));
+            return;
+        }
+        QJsonObject addBody{
+             {"dish", g->id},
              {"dish_name", g->name},
              {"order_id", mOrder.id},
              {"is_preorder", mCreateAsPreorder ? 1 : 0},
@@ -2543,7 +2728,13 @@ void DlgOrder::addDishToOrder(DishAItem *g, QDishButton *btn, bool scanned)
              {"print2", g->print2},
              {"empty_order", mOrder.dishes.empty()},
              {"service_factor", mHall.serviceFactor()},
-             {"create_process", mWorkStation.customerNotification()}}),
+             {"create_process", mWorkStation.customerNotification()}};
+        if (mNewLook && mNewLookGuest > 0) {
+            addBody.insert(QStringLiteral("guest"), mNewLookGuest);
+        }
+        fHttp->createHttpQueryLambda(
+            "/engine/v2/waiter/order/add-dish",
+            withBillRound(addBody),
             [this, g, btn](const QJsonObject &jdoc) {
                 if (jdoc.contains("stoplist")) {
                     for (auto *jg : *mDishes) {
@@ -3208,13 +3399,18 @@ void DlgOrder::on_btnDiscount_clicked()
 
 void DlgOrder::on_btnTotal_clicked()
 {
-    if(mOrder.state != ORDER_STATE_PREORDER && !mOrder.isReadyForPrecheck()) {
+    const int guestFilter = (mNewLook && mNewLookGuest > 0) ? mNewLookGuest : 0;
+    if(mOrder.state != ORDER_STATE_PREORDER && !mOrder.isReadyForPrecheck(guestFilter)) {
         C5Message::error(tr("Print service check before payment or precheck"));
+        return;
+    }
+    if (guestFilter > 0 && mOrder.guestBillClosed(guestFilter)) {
+        C5Message::error(tr("This guest already closed the bill"));
         return;
     }
 
     QPointer<DlgOrder> self(this);
-    auto repeatPrecheckFunc = [self](const QString & bearer, const QString & currentUserName) {
+    auto repeatPrecheckFunc = [self, guestFilter](const QString & bearer, const QString & currentUserName) {
         if(!self) {
             return;
         }
@@ -3227,9 +3423,13 @@ void DlgOrder::on_btnTotal_clicked()
             NInterface::prepareLoadingTitle(
                 QObject::tr("Printer: %1").arg(mWorkStation.precheckPrinter()));
         }
+        QJsonObject body{{"id", self->mOrder.id}};
+        if (guestFilter > 0) {
+            body.insert(QStringLiteral("guest"), guestFilter);
+        }
         self->fHttp->query(route,
                            bearer, self,
-        self->withBillRound({{"id", self->mOrder.id}}),
+        self->withBillRound(body),
         [self, currentUserName, printPaper](const QJsonObject & jdoc) {
             self->parseOrder(jdoc);
             if (printPaper) {
@@ -3993,6 +4193,7 @@ void DlgOrder::parseOrder(const QJsonObject & jdoc)
     QString selectedId;
     mOrder = JsonParser<WaiterOrder>::fromJson(jdoc["order"].toObject());
     fillPackageNominalDeltas(mOrder.dishes);
+    groupDishesByGuestForDisplay();
     const bool lockByPrecheck = mOrder.isPrecheckPrinted()
                                 && mOrder.isReadyForPrecheck()
                                 && mOrder.state != ORDER_STATE_PREORDER;
@@ -4375,14 +4576,18 @@ void DlgOrder::parseOrder(const QJsonObject & jdoc)
         emit orderDishClicked(jdoc["focused_dish"].toString());
     }
 
-    ui->lbSubtotal->setText(QString("%1 %2").arg(float_str(mOrder.subTotal(), 2), CURRENCY_SHORT));
     ui->lbServiceFeeName->setText(QString("%1 %2%").arg(tr("Service fee"), float_str(mOrder.serviceFactor() * 100, 2)));
     {
         const bool bistro = isBistroMode();
-        const WaiterOrderCalculatedAmounts calc = bistro ? mOrder.calculatedAmounts(true)
-                                                         : WaiterOrderCalculatedAmounts{};
-        const double serviceAmt = bistro ? calc.serviceAmount : mOrder.serviceAmount();
-        const double discountAmt = bistro ? calc.discountAmount : mOrder.discountAmount();
+        const int guestFilter = (mNewLook && mNewLookGuest > 0) ? mNewLookGuest : 0;
+        const bool useCalc = bistro || guestFilter > 0;
+        const WaiterOrderCalculatedAmounts calc = useCalc
+                ? mOrder.calculatedAmounts(bistro, guestFilter)
+                : WaiterOrderCalculatedAmounts{};
+        const double subtotalAmt = guestFilter > 0 ? calc.subtotal : mOrder.subTotal();
+        const double serviceAmt = useCalc ? calc.serviceAmount : mOrder.serviceAmount();
+        const double discountAmt = useCalc ? calc.discountAmount : mOrder.discountAmount();
+        ui->lbSubtotal->setText(QString("%1 %2").arg(float_str(subtotalAmt, 2), CURRENCY_SHORT));
         ui->lbServiceFee->setText(QString("%1 %2").arg(float_str(serviceAmt, 2), CURRENCY_SHORT));
         ui->lbDiscountFeeName->setText(QString("%1 %2%").arg(tr("Discount fee"), float_str(mOrder.discountFactor() * 100, 2)));
         ui->lbDiscount->setText(QString("%1 %2").arg(float_str(discountAmt, 2), CURRENCY_SHORT));
@@ -4497,12 +4702,23 @@ void DlgOrder::setPaymentButtonChecked(bool checked)
 
 void DlgOrder::on_btnCloseOrder_clicked()
 {
-    if(mOrder.state != ORDER_STATE_PREORDER && !mOrder.isReadyForPrecheck()) {
+    const int guestPay = (mNewLook && mNewLookGuest > 0 && mOrder.guestsSplit()) ? mNewLookGuest : 0;
+    if(mOrder.state != ORDER_STATE_PREORDER && !mOrder.isReadyForPrecheck(guestPay)) {
         C5Message::error(tr("Print service check before payment or precheck"));
         return;
     }
+    if (guestPay > 0 && mOrder.guestBillClosed(guestPay)) {
+        C5Message::error(tr("This guest already closed the bill"));
+        return;
+    }
 
-    if(!mOrder.paymentCompleted()) {
+    const double dueForClose = orderDisplayTotalDue();
+    if(guestPay > 0) {
+        if(!orderPaymentCoversDue(mOrder, dueForClose)) {
+            C5Message::error(tr("Payment was not completed"));
+            return;
+        }
+    } else if(!mOrder.paymentCompleted()) {
         C5Message::error(tr("Payment was not completed"));
         return;
     }
@@ -4530,7 +4746,7 @@ void DlgOrder::on_btnCloseOrder_clicked()
     }
 
     QPointer<DlgOrder> self(this);
-    auto closeOrderFunc = [self](const QJsonObject & fiscalInfo) {
+    auto closeOrderFunc = [self, guestPay](const QJsonObject & fiscalInfo) {
         if(!self) {
             return;
         }
@@ -4540,16 +4756,46 @@ void DlgOrder::on_btnCloseOrder_clicked()
             NInterface::prepareLoadingTitle(
                 QObject::tr("Printer: %1").arg(mWorkStation.precheckPrinter()));
         }
-        NInterface::query(
-            "/engine/v2/waiter/order/close-order",
-            self->mUser->mSessionKey,
-            self,
-            self->withBillRound({{"id", self->mOrder.id},
+        QJsonObject body{
+             {"id", self->mOrder.id},
              {"fiscal", fiscalInfo},
              {"cashbox_id", mWorkStation.cashboxId()},
              {"cost_depend_on_service_and_discount", mWorkStation.data.value(QStringLiteral("cost_depend_on_service_and_discount")).toBool()},
-             {"cash_session_id", self->mOrder.cashSessionId}}),
-            [self, printPaper](const QJsonObject &jdoc) {
+             {"cash_session_id", self->mOrder.cashSessionId}};
+        const QString route = guestPay > 0
+                                  ? QStringLiteral("/engine/v2/waiter/order/close-guest")
+                                  : QStringLiteral("/engine/v2/waiter/order/close-order");
+        if (guestPay > 0) {
+            body.insert(QStringLiteral("guest"), guestPay);
+        }
+        NInterface::query(
+            route,
+            self->mUser->mSessionKey,
+            self,
+            self->withBillRound(body),
+            [self, printPaper, guestPay](const QJsonObject &jdoc) {
+                if (guestPay > 0) {
+                    const QJsonObject closedGuest = jdoc.value(QStringLiteral("closed_guest_order")).toObject();
+                    const bool tableFreed = jdoc.value(QStringLiteral("table_freed")).toBool();
+                    if (printPaper && !closedGuest.isEmpty()) {
+                        const WaiterOrder saved = self->mOrder;
+                        self->mOrder = JsonParser<WaiterOrder>::fromJson(closedGuest);
+                        self->printPrecheck(self->mUser->shortFullName());
+                        self->mOrder = saved;
+                    }
+                    self->parseOrder(jdoc);
+                    if (tableFreed || self->mOrder.state != ORDER_STATE_OPEN) {
+                        if(self->isBistroMode()) {
+                            self->startNewOrderOnTableAfterBistroClose();
+                            return;
+                        }
+                        self->accept();
+                        return;
+                    }
+                    self->selectNewLookGuest(0);
+                    return;
+                }
+
                 self->parseOrder(jdoc);
                 if (printPaper) {
                     self->printPrecheck(self->mUser->shortFullName());
@@ -4579,7 +4825,7 @@ void DlgOrder::on_btnCloseOrder_clicked()
         }
 
         QStringList invalidEmarks;
-        const QStringList emarks = collectFiscalEmarks(mOrder, &invalidEmarks);
+        const QStringList emarks = collectFiscalEmarks(mOrder, &invalidEmarks, guestPay);
 
         if(!invalidEmarks.isEmpty()) {
             C5Message::error(tr("Invalid emarks format: %1 (%2 characters)")
@@ -4597,14 +4843,30 @@ void DlgOrder::on_btnCloseOrder_clicked()
         const double serviceFactor = order.serviceFactor();
         const QString sessionKey = mUser->mSessionKey;
         auto fiscalHandled = std::make_shared<bool>(false);
+        const int fiscalGuest = guestPay;
 
         connect(pt, &PrintTaxN::finished, pt, &QObject::deleteLater);
         connect(pt, &PrintTaxN::finished, thread, &QThread::quit);
-        connect(thread, &QThread::started, pt, [pt, order, serviceFactor, emarks, fm]() {
+        connect(thread, &QThread::started, pt, [pt, order, serviceFactor, emarks, fm, fiscalGuest]() {
             if (!fm.simpleFiscal) {
                 for(const WaiterDish &dish : order.dishes) {
                     if(dish.state != DISH_STATE_OK) {
                         continue;
+                    }
+                    if (fiscalGuest > 0 && dish.guestNo() != fiscalGuest) {
+                        continue;
+                    }
+                    if (!dish.parent.isEmpty()) {
+                        bool packageChild = false;
+                        for (const WaiterDish &p : order.dishes) {
+                            if (p.id == dish.parent && p.type == GOODS_TYPE_PACKAGE) {
+                                packageChild = true;
+                                break;
+                            }
+                        }
+                        if (packageChild) {
+                            continue;
+                        }
                     }
 
                     WaiterDish d = dish;
@@ -5687,9 +5949,23 @@ void DlgOrder::on_btnDeliveryAmount_clicked()
         return;
     }
 
+    const double currentAmount = mOrder.data.value("f_delivery_amount").toDouble();
+    if(currentAmount > 0.001) {
+        if(C5Message::question(tr("Cancel delivery amount %1?").arg(float_str(currentAmount, 2)))
+           != QDialog::Accepted) {
+            return;
+        }
+        NInterface::query1("/engine/v2/waiter/order/set-data-value",
+                           mUser->mSessionKey,
+                           this,
+                           {{"id", mOrder.id}, {"key", "f_delivery_amount"}, {"value", 0}},
+                           [this](const QJsonObject &jdoc) { parseOrder(jdoc); });
+        return;
+    }
+
     DlgMoveMoney d(mUser);
     d.setMode(0);
-    d.setAmount(mOrder.data.value("f_delivery_amount").toDouble());
+    d.setAmount(0);
     if(d.exec() != QDialog::Accepted) {
         return;
     }

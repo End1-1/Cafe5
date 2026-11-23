@@ -28,6 +28,21 @@ class Jobs extends Auth
             $this->result["result"] = json_decode($row["f_result"] ?? "{}", true) ?: new stdClass();
         } elseif ($status === ASYNC_JOB_ERROR) {
             $this->result["error"] = (string)($row["f_error"] ?? "");
+        } else {
+            $prog = $this->select(
+                "select f_stage, f_done, f_total, f_sub_done, f_sub_total from store_job_progress where f_id=?",
+                "s",
+                [$id]
+            )->fetch_assoc();
+            if ($prog) {
+                $this->result["progress"] = [
+                    "stage" => (string)$prog["f_stage"],
+                    "done" => (int)$prog["f_done"],
+                    "total" => (int)$prog["f_total"],
+                    "sub_done" => (int)$prog["f_sub_done"],
+                    "sub_total" => (int)$prog["f_sub_total"],
+                ];
+            }
         }
         $this->echoResult();
     }

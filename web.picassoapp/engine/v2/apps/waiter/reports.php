@@ -78,7 +78,7 @@ class Reports extends Auth
     }
     public function GetList($params)
     {
-        $last_session_id = $this->select("select coalesce(max(f_id), 0) from cash_session")->fetch_row()[0];
+        $last_session_id = $this->resolveDefaultSessionId((int)($params->cashbox_id ?? 0));
         $list = [
             ["title" => "01. " . Translator::t("Daily revenue by shift"), "report_id" => 1, "params" => "last-30-sessions", "default_values" => [
                 "session_id" => $last_session_id
@@ -100,6 +100,37 @@ class Reports extends Auth
         $this->echoResult();
     }
 
+    /**
+     * Prefer the open shift for the workstation cashbox; otherwise last shift of that cashbox.
+     */
+    private function resolveDefaultSessionId(int $cashboxId): int
+    {
+        if ($cashboxId > 0) {
+            $open = $this->select(
+                "SELECT f_id FROM cash_session WHERE f_state=1 AND f_cashbox_id=? ORDER BY f_id DESC LIMIT 1",
+                "i",
+                [$cashboxId]
+            )->fetch_row();
+            if ($open) {
+                return (int)$open[0];
+            }
+            $last = $this->select(
+                "SELECT COALESCE(MAX(f_id), 0) FROM cash_session WHERE f_cashbox_id=?",
+                "i",
+                [$cashboxId]
+            )->fetch_row();
+            return (int)($last[0] ?? 0);
+        }
+
+        $open = $this->select(
+            "SELECT f_id FROM cash_session WHERE f_state=1 ORDER BY f_id DESC LIMIT 1"
+        )->fetch_row();
+        if ($open) {
+            return (int)$open[0];
+        }
+        return (int)$this->select("SELECT COALESCE(MAX(f_id), 0) FROM cash_session")->fetch_row()[0];
+    }
+
     public function GetReport($params)
     {
         $output = [];
@@ -117,25 +148,37 @@ class Reports extends Auth
 
     private function PrintDailyRevenue($params)
     {
-        $cashbox = $this->select("select cb.f_name from cash_box cb left join cash_session cs on cs.f_cashbox_id=cb.f_id where cs.f_id=?", "i", [$params->params->session_id])->fetch_assoc();
+        $sessionId = (int)($params->params->session_id ?? 0);
+        $session = $this->select(
+            "SELECT cb.f_name,
+                    datetime_fmt(cs.f_date_open, 0) AS f_date_open,
+                    datetime_fmt(cs.f_date_close, 0) AS f_date_close
+             FROM cash_session cs
+             LEFT JOIN cash_box cb ON cb.f_id = cs.f_cashbox_id
+             WHERE cs.f_id=?",
+            "i",
+            [$sessionId]
+        )->fetch_assoc() ?: ["f_name" => "", "f_date_open" => "", "f_date_close" => ""];
         $dict = require __DIR__ . "/../worker/dict-payment.php";
 
         $orderRows = $this->select(
             "SELECT oh.f_amounttotal, oh.f_data FROM o_header oh WHERE oh.f_state = 2 AND oh.f_cash_session_id=?",
             "i",
-            [$params->params->session_id]
+            [$sessionId]
         )->fetch_all(MYSQLI_ASSOC);
         $payTotals = [];
         foreach ($dict["fields"] as $type => $field) {
             $payTotals[$field] = 0.0;
         }
         $amountTotal = 0.0;
+        $serviceAmount = 0.0;
         foreach ($orderRows as $orow) {
             $amountTotal += (float)($orow["f_amounttotal"] ?? 0);
             $odata = json_decode($orow["f_data"] ?? "{}", true);
             if (!is_array($odata)) {
                 $odata = [];
             }
+            $serviceAmount += (float)($odata["f_service_amount"] ?? 0);
             foreach (cash_ops_order_payment_debits($odata) as $pt => $amt) {
                 $field = $dict["fields"][$pt] ?? null;
                 if ($field === null) {
@@ -152,28 +195,18 @@ class Reports extends Auth
             $totals[$field] = money_fmt($amt);
         }
 
-        $sql = <<<EOD
-    select money_fmt(SUM(coalesce(JSON_VALUE(f_data, '$.f_service_amount'), 0))) AS f_service_amount,
-    datetime_fmt(cs.f_date_open, 0) as f_date_open,
-    datetime_fmt(cs.f_date_close, 0) as f_date_close
-    from o_header oh 
-    left join cash_session cs  on cs.f_id=oh.f_cash_session_id
-    where oh.f_state=2 and oh.f_cash_session_id=?
-    EOD;
-        $oh = $this->select($sql, "i", [$params->params->session_id])->fetch_assoc();
-
         $output = [
             ["cmd" => "fontsize", "size" => 20],
             ["cmd" => "ctext", "text" => $params->report_name ?? "Undefined"],
             ["cmd" => "br"],
             ["cmd" => "br"],
-            ["cmd" => "lrtext", "left" => Translator::t("Cashbox"), "right" => $cashbox["f_name"]],
+            ["cmd" => "lrtext", "left" => Translator::t("Cashbox"), "right" => $session["f_name"]],
             ["cmd" => "br"],
-            ["cmd" => "lrtext", "left" => Translator::t("Shift"), "right" => "#" . $params->params->session_id],
+            ["cmd" => "lrtext", "left" => Translator::t("Shift"), "right" => "#" . $sessionId],
             ["cmd" => "br"],
-            ["cmd" => "lrtext", "left" => Translator::t(key: "Date open"), "right" =>  $oh["f_date_open"]],
+            ["cmd" => "lrtext", "left" => Translator::t("Date open"), "right" => $session["f_date_open"]],
             ["cmd" => "br"],
-            ["cmd" => "lrtext", "left" => Translator::t("Date close"), "right" =>  $oh["f_date_close"]],
+            ["cmd" => "lrtext", "left" => Translator::t("Date close"), "right" => $session["f_date_close"]],
             ["cmd" => "br"],
             ["cmd" => "line2", "width" => 1],
             ["cmd" => "br"],
@@ -195,7 +228,7 @@ class Reports extends Auth
             $output[] = ["cmd" => "lrtext", "left" => payment_type_name($this, (int)$type), "right" => $amount];
             $output[] = ["cmd" => "br"];
         }
-        $output[] = ["cmd" => "lrtext", "left" => Translator::t("Amount of service"), "right" => $oh["f_service_amount"]];
+        $output[] = ["cmd" => "lrtext", "left" => Translator::t("Amount of service"), "right" => money_fmt($serviceAmount)];
         $output[] = ["cmd" => "br"];
         $output[] = ["cmd" => "br"];
         $output[] = ["cmd" => "line2", "width" => 1];
@@ -293,29 +326,23 @@ class Reports extends Auth
             $finaly[$field] = money_fmt($finaly[$field] ?? 0);
         }
 
-        $first = true;
+        $output = [
+            ["cmd" => "fontsize", "size" => 20],
+            ["cmd" => "ctext", "text" => $params->report_name ?? "Undefined"],
+            ["cmd" => "br"],
+            ["cmd" => "br"],
+            ["cmd" => "lrtext", "left" => Translator::t("Cashbox"), "right" => ($cashbox["f_name"] ?? "")],
+            ["cmd" => "br"],
+            ["cmd" => "lrtext", "left" => Translator::t("Shift"), "right" => "#" . $params->params->session_id],
+            ["cmd" => "br"],
+            ["cmd" => "lrtext", "left" => Translator::t("Date open"), "right" => ($sessionMeta["f_date_open"] ?? "")],
+            ["cmd" => "br"],
+            ["cmd" => "lrtext", "left" => Translator::t("Date close"), "right" => ($sessionMeta["f_date_close"] ?? "")],
+            ["cmd" => "br"],
+            ["cmd" => "line2", "width" => 1],
+            ["cmd" => "br"],
+        ];
         foreach ($totals as $h) {
-            if ($first) {
-                $first = false;
-                $output = [
-                    ["cmd" => "fontsize", "size" => 20],
-                    ["cmd" => "ctext", "text" => $params->report_name ?? "Undefined"],
-                    ["cmd" => "br"],
-                    ["cmd" => "br"],
-                    ["cmd" => "lrtext", "left" => Translator::t("Cashbox"), "right" => $cashbox["f_name"]],
-                    ["cmd" => "br"],
-                    ["cmd" => "lrtext", "left" => Translator::t("Shift"), "right" => "#" . $params->params->session_id],
-                    ["cmd" => "br"],
-                    ["cmd" => "lrtext", "left" => Translator::t(key: "Date open"), "right" =>  $h["f_date_open"]],
-                    ["cmd" => "br"],
-                    ["cmd" => "lrtext", "left" => Translator::t("Date close"), "right" =>  $h["f_date_close"]],
-                    ["cmd" => "br"],
-                    ["cmd" => "line2", "width" => 1],
-
-
-                ];
-                $output[] = ["cmd" => "br"];
-            }
             $output[] = ["cmd" => "br"];
             $output[] = ["cmd" => "ltext", "text" => $h["f_waiter"]];
             $output[] = ["cmd" => "br"];
@@ -334,7 +361,7 @@ class Reports extends Auth
             $output[] = ["cmd" => "line2", "width" => 1];
         }
 
-        //TOTOAL
+        //TOTAL
         $output[] = ["cmd" => "br"];
         $output[] = ["cmd" => "br"];
         $output[] = ["cmd" => "ltext", "text" => Translator::t("Total")];

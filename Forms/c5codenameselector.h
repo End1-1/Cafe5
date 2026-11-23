@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QFrame>
+#include <QResizeEvent>
 
 namespace Ui
 {
@@ -28,17 +29,28 @@ public:
 
     void setSelectorName(const QString &s);
 
+    void setNameWordWrap(bool wrap);
+
+    void syncWrappedNameHeight();
+
     QPoint getPosition() const;
 
     int value();
+
+protected:
+    void resizeEvent(QResizeEvent *event) override;
 
 private slots:
     void on_btnOpenSelector_clicked();
 
 private:
+    int wrappedNameWidth() const;
+
     Ui::C5CodeNameSelector* ui;
 
     QString mSelectorName;
+
+    bool mNameWordWrap = false;
 
 signals:
     void selectorNameChanged();

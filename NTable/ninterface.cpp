@@ -68,6 +68,31 @@ public:
 private:
     static constexpr int kMaxPollFailures = 5;
 
+    void showProgress(const QJsonObject &progress)
+    {
+        if (!mDlg || progress.isEmpty()) {
+            return;
+        }
+        const QString stage = progress.value(QStringLiteral("stage")).toString();
+        const int done = progress.value(QStringLiteral("done")).toInt();
+        const int total = progress.value(QStringLiteral("total")).toInt();
+        const int subDone = progress.value(QStringLiteral("sub_done")).toInt();
+        const int subTotal = progress.value(QStringLiteral("sub_total")).toInt();
+        QString text;
+        if (stage == QLatin1String("price")) {
+            text = NInterface::tr("Prices %1 of %2").arg(done).arg(total);
+        } else if (stage == QLatin1String("neg") && subTotal > 0) {
+            text = NInterface::tr("Item %1 of %2\nShortage %3 of %4").arg(done).arg(total).arg(subDone).arg(subTotal);
+        } else if (stage == QLatin1String("start")) {
+            text = NInterface::tr("Posting %1 lines").arg(total);
+        } else if (total > 0) {
+            text = NInterface::tr("Item %1 of %2").arg(done).arg(total);
+        }
+        if (!text.isEmpty()) {
+            mDlg->setTitle(text);
+        }
+    }
+
     void poll()
     {
         NInterface::query(QStringLiteral("/engine/v2/common/jobs/status"), mBearer, mContext,
@@ -75,6 +100,7 @@ private:
                           [this](const QJsonObject &jo) {
                               mPollFailures = 0;
                               if (!jo.value(QStringLiteral("done")).toBool()) {
+                                  showProgress(jo.value(QStringLiteral("progress")).toObject());
                                   mTimer.start();
                                   return;
                               }

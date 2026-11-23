@@ -107,11 +107,30 @@ void RWorkstationConfigWaiter::applyLookups(const QJsonObject &jdoc)
         cashboxes.append(row);
     }
     mountPaymentMethods(ui->gridCashboxes, ui->gbCashboxes, cashboxes, 3);
+
+    ui->cbCollectionCashbox->clear();
+    ui->cbCollectionCashbox->addItem(tr("Not selected"), 0);
+    for (const QJsonValue &v : cashboxes) {
+        const QJsonObject row = v.toObject();
+        const int id = row.value(QStringLiteral("f_id")).toInt();
+        if (id <= 0) {
+            continue;
+        }
+        const QString name = row.value(QStringLiteral("f_name")).toString().trimmed();
+        ui->cbCollectionCashbox->addItem(name.isEmpty() ? QString::number(id) : name, id);
+    }
 }
 
 void RWorkstationConfigWaiter::applyConfig(const QJsonObject &config)
 {
     applyPaymentMethodChecks(config);
+    const int collectionId = config.value(QStringLiteral("f_collection_cashbox_id")).toVariant().toInt();
+    int collectionIndex = ui->cbCollectionCashbox->findData(collectionId);
+    if (collectionIndex < 0 && collectionId > 0) {
+        ui->cbCollectionCashbox->addItem(tr("Unknown (%1)").arg(collectionId), collectionId);
+        collectionIndex = ui->cbCollectionCashbox->findData(collectionId);
+    }
+    ui->cbCollectionCashbox->setCurrentIndex(collectionIndex >= 0 ? collectionIndex : 0);
     ui->leHallId->setText(QString::number(config.value(QStringLiteral("f_default_hall_id")).toInt()));
     selectFiscalMachineCombo(ui->cbFiscalMachine, config.value(QStringLiteral("f_fiscal_machine_id")).toInt());
     ui->leStoreId->setText(QString::number(config.value(QStringLiteral("f_default_store_id")).toInt()));
@@ -155,6 +174,7 @@ QJsonObject RWorkstationConfigWaiter::collectConfig() const
     jo.insert(QStringLiteral("customer_notification"), ui->leCostumerNotification->isChecked());
     jo.insert(QStringLiteral("allow_mix_all_payments"), ui->chAllowMixAllPayments->isChecked());
     jo.insert(QStringLiteral("f_payment_types"), checkedPaymentTypeIds());
+    jo.insert(QStringLiteral("f_collection_cashbox_id"), ui->cbCollectionCashbox->currentData().toInt());
     jo.insert(QStringLiteral("f_default_hall_id"), ui->leHallId->text().trimmed().toInt());
     jo.insert(QStringLiteral("f_fiscal_machine_id"), selectedFiscalMachineId(ui->cbFiscalMachine));
     jo.insert(QStringLiteral("f_default_store_id"), ui->leStoreId->text().trimmed().toInt());

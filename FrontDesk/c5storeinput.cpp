@@ -1360,23 +1360,21 @@ void C5StoreInput::on_btnRemoveGoods_clicked()
     countTotal();
 }
 
-void C5StoreInput::fillFromInventory(const QList<InventoryDiff> &surpluses)
+void C5StoreInput::fillFromInventory(const QList<InventoryDiff> &surpluses, const QDate &docDate)
 {
     mSemireadyBatches.clear();
-    // Очищаем таблицу перед импортом
+    const QDate date = docDate.isValid() ? docDate : QDate::currentDate();
+    ui->deDate->setDate(date);
+    mInitialDate = date;
     ui->tblGoods->setRowCount(0);
 
     for (const auto &s : surpluses) {
-        // Добавляем строку товара
-        // addGoods вернет индекс созданной строки
-        int row = addGoods(s.goodsId, s.goodsName, s.qty, s.unitName, s.price, s.qty * s.price, "Inventory surplus", "");
-
-        // Дополнительно можно подкрасить эти строки или поставить фокус
+        int row = addGoods(s.goodsId, s.goodsName, s.qty, s.unitName, s.price, s.qty * s.price, tr("Inventory surplus"), "");
         ui->tblGoods->lineEdit(row, col_comment)->setReadOnly(true);
     }
 
-    countTotal(); // Пересчитываем итоги документа
-    ui->leComment->setText(tr("Imported from inventory surplus ") + QDate::currentDate().toString(FORMAT_DATE_TO_STR));
+    countTotal();
+    ui->leComment->setText(tr("Imported from inventory surplus ") + date.toString(FORMAT_DATE_TO_STR));
 }
 
 void C5StoreInput::on_btnPinDate_clicked(bool checked)

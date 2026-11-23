@@ -34,6 +34,11 @@ QString normalizeHost(QString host)
     while(host.endsWith(QLatin1Char('/'))) {
         host.chop(1);
     }
+    // Keep host[:port] only — drop accidental /engine/v2 pasted into address.
+    const int slash = host.indexOf(QLatin1Char('/'));
+    if(slash >= 0) {
+        host = host.left(slash);
+    }
     return host;
 }
 

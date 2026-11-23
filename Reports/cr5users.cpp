@@ -10,7 +10,7 @@ CR5Users::CR5Users(QWidget *parent) :
     fLabel = tr("Users");
     fSqlQuery = R"(
         select u.f_id, g.f_name as f_groupname, concat(t.f_last, ' ', t.f_first) as f_teamleadname,
-        s.f_name as f_statename, u.f_login, u.f_first, u.f_last, u.f_phone, ss.f_name as f_configname
+        s.f_name as f_statename, u.f_login, u.f_first, u.f_last, u.f_phone, u.f_birthday, u.f_email, ss.f_name as f_configname
         from s_user u
         left join s_user_group g on g.f_id=u.f_group
         left join s_user t on t.f_id=u.f_teamlead
@@ -26,6 +26,8 @@ CR5Users::CR5Users(QWidget *parent) :
     fTranslation["f_last"] = tr("Last name");
     fTranslation["f_configname"] = tr("Config");
     fTranslation["f_phone"] = tr("Phone");
+    fTranslation["f_birthday"] = tr("Birthday");
+    fTranslation["f_email"] = tr("Email");
     fEditor = new CE5User();
     fFilterWidget = new CR5UsersFilter();
 }

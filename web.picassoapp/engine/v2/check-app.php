@@ -6,8 +6,8 @@
 $version_check = true;
 
 $apps = [
-    "waiter" => "2.10.33",
-    "officen" => "2.25.83",
+    "waiter" => "2.11.35",
+    "officen" => "2.27.89",
     "shop" => "1.11.53",
     "webapi" => "1.1.2",
     "picasso.store" => "1.1.5",
@@ -18,6 +18,7 @@ $apps = [
     "ararix" => "1.0.0",
     "artadramas" => "1.0.0",
     "cookingprogress" => "1.0.0",
+    "picasso.kitchen.ready" => "1.0.0",
 ];
 
 $appName = $_SERVER['HTTP_X_APPLICATION_NAME'] ?? null;

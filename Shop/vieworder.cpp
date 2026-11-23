@@ -122,6 +122,8 @@ void ViewOrder::fillFromJson(const QJsonObject &jo)
         ui->tbl->item(r, 0)->setData(Qt::UserRole + 1, g.value(QStringLiteral("f_fiscal_row")).toInt());
         ui->tbl->item(r, 0)->setData(Qt::UserRole + 2, g.value(QStringLiteral("f_qty_available")).toDouble());
         ui->tbl->item(r, 0)->setData(Qt::UserRole + 3, g.value(QStringLiteral("f_returnedqty")).toDouble());
+        // UserRole+20: one DataMatrix per goods row (partial taxback must not take foreign marks)
+        ui->tbl->item(r, 0)->setData(Qt::UserRole + 20, g.value(QStringLiteral("f_emarks")).toString().trimmed());
 
         const double available = g.value(QStringLiteral("f_qty_available")).toDouble();
         if (available < 0.0001 || g.value(QStringLiteral("f_price")).toDouble() < 0) {
@@ -139,8 +141,10 @@ void ViewOrder::fillFromJson(const QJsonObject &jo)
             if (auto *le = ui->tbl->lineEdit(r, 9)) {
                 if (checked && le->getDouble() < 0.0001) {
                     le->setDouble(ui->tbl->item(r, 0)->data(Qt::UserRole + 2).toDouble());
-                    le->setFocus();
-                    le->selectAll();
+                    if (le->isEnabled()) {
+                        le->setFocus();
+                        le->selectAll();
+                    }
                 } else if (!checked) {
                     le->setDouble(0);
                 }
@@ -198,6 +202,7 @@ void ViewOrder::on_btnReturn_clicked()
                                h->setText(tr("Return qty"));
                            }
 
+                           const bool allowQtyEdit = mUser && mUser->fConfig.value(QStringLiteral("change_qty_return_items")).toBool();
                            for (int i = 0; i < ui->tbl->rowCount(); i++) {
                                auto *cb = ui->tbl->checkBox(i, 1);
                                const double available = ui->tbl->item(i, 0)->data(Qt::UserRole + 2).toDouble();
@@ -206,10 +211,15 @@ void ViewOrder::on_btnReturn_clicked()
                                    continue;
                                }
 
+                               const QString emarks = rowEmarks(i);
                                auto *le = ui->tbl->createLineEdit(i, 9);
                                le->setDouble(0);
                                le->setPlaceholderText(float_str(available, 3));
-                               le->setToolTip(tr("Enter return quantity (max %1)").arg(float_str(available, 3)));
+                               // Marked row: only checkbox (0 or full line). No manual qty split.
+                               le->setEnabled(allowQtyEdit && emarks.isEmpty());
+                               le->setToolTip(emarks.isEmpty()
+                                                  ? tr("Enter return quantity (max %1)").arg(float_str(available, 3))
+                                                  : tr("Marked item: return whole row only"));
                                connect(le, &C5LineEdit::textChanged, this, [this, le](const QString &) {
                                    int r = -1, c = -1;
                                    if (!ui->tbl->findWidget(le, r, c) || r < 0) {
@@ -258,6 +268,50 @@ void ViewOrder::countOrder()
     }
 }
 
+QString ViewOrder::rowEmarks(int row) const
+{
+    if (row < 0 || row >= ui->tbl->rowCount() || !ui->tbl->item(row, 0)) {
+        return {};
+    }
+    return ui->tbl->item(row, 0)->data(Qt::UserRole + 20).toString().trimmed();
+}
+
+QStringList ViewOrder::allOrderEmarks() const
+{
+    QStringList out;
+    for (int i = 0; i < ui->tbl->rowCount(); ++i) {
+        const QString e = rowEmarks(i);
+        if (!e.isEmpty()) {
+            out.append(e);
+        }
+    }
+    return out;
+}
+
+QStringList ViewOrder::eMarksForSelectedReturn() const
+{
+    QStringList out;
+    for (int i = 0; i < ui->tbl->rowCount(); ++i) {
+        if (!ui->tbl->checkBox(i, 1) || !ui->tbl->checkBox(i, 1)->isChecked()) {
+            continue;
+        }
+        double qty = 0;
+        if (auto *le = ui->tbl->lineEdit(i, 9)) {
+            qty = le->getDouble();
+        } else {
+            qty = ui->tbl->getDouble(i, 9);
+        }
+        if (qty < 0.0001) {
+            continue;
+        }
+        const QString e = rowEmarks(i);
+        if (!e.isEmpty()) {
+            out.append(e);
+        }
+    }
+    return out;
+}
+
 void ViewOrder::on_btnTaxReturn_clicked()
 {
     const QJsonObject fiscal = fHeader.value(QStringLiteral("f_fiscal")).toObject();
@@ -271,6 +325,7 @@ void ViewOrder::on_btnTaxReturn_clicked()
     // Full ticket taxback (no returnItemList) — for cancelled fiscal without goods return
     FiscalMachine fm = getFiscalMachine(mWorkStation.fiscalMachineId());
     PrintTaxN pt(fm.ip, fm.port, fm.machinePassword, fm.externalPosString(), fm.opPin, fm.opPassword, this);
+    pt.fEmarks = allOrderEmarks();
     QString jsnin, jsnout;
     const int result = pt.printTaxback(fiscal.value(QStringLiteral("rseq")).toInt(),
                                        fiscal.value(QStringLiteral("crn")).toString(),
@@ -534,6 +589,8 @@ void ViewOrder::on_btnMakeDraft_clicked()
     }
 
     PrintTaxN pt(fm.ip, fm.port, fm.machinePassword, fm.externalPosString(), fm.opPin, fm.opPassword, this);
+    // Full make-draft taxback: all marks of the ticket
+    pt.fEmarks = allOrderEmarks();
     QString jsnin, jsnout, err;
     const int result = pt.printTaxback(fiscal.value(QStringLiteral("rseq")).toInt(),
                                        fiscal.value(QStringLiteral("crn")).toString(),
@@ -624,6 +681,9 @@ bool ViewOrder::printPartialTaxback(double returnAmount, QJsonObject &fiscalOut,
         const int fiscalRow = ui->tbl->item(i, 0)->data(Qt::UserRole + 1).toInt();
         pt.addReturnItem(fiscalRow, qty);
     }
+
+    // Partial return: only marks of rows with qty > 0. Never dump all ticket eMarks.
+    pt.fEmarks = eMarksForSelectedReturn();
 
     QString jsnin, jsnout;
     const int result = pt.printTaxback(rseq, crn, jsnin, jsnout, err);
@@ -773,8 +833,10 @@ void ViewOrder::on_tbl_cellClicked(int row, int column)
                     const double available = ui->tbl->item(row, 0)->data(Qt::UserRole + 2).toDouble();
                     le->setDouble(available);
                 }
-                le->setFocus();
-                le->selectAll();
+                if (le->isEnabled()) {
+                    le->setFocus();
+                    le->selectAll();
+                }
             }
         } else if (auto *le = ui->tbl->lineEdit(row, 9)) {
             le->setDouble(0);
