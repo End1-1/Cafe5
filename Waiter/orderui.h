@@ -25,6 +25,7 @@ struct OrderUi {
     QToolButton *btnCloseOrder = nullptr;
     QToolButton *btnComment = nullptr;
     QToolButton *btnCopyUUID = nullptr;
+    QToolButton *btnCountTime = nullptr;
     QToolButton *btnDatamatrix = nullptr;
     QToolButton *btnDebtHolderClear = nullptr;
     QToolButton *btnDeliveryAmount = nullptr;

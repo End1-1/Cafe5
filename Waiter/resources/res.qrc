@@ -267,5 +267,6 @@
         <file>pause.png</file>
         <file>prepaid.png</file>
         <file>display.png</file>
+        <file>timer.png</file>
     </qresource>
 </RCC>

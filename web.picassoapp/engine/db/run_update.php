@@ -1458,7 +1458,7 @@ EOD;
 $v = 255;
 $sql[$v] = <<<EOD
 update s_app set f_version = '$v' where lower(f_app)='db';
-ALTER TABLE s_user ADD COLUMN IF NOT EXISTS f_login_window TINYINT NOT NULL DEFAULT 0;
+ALTER TABLE s_user ADD COLUMN IF NOT EXISTS f_login_window INT NOT NULL DEFAULT 0;
 UPDATE s_user u
 INNER JOIN s_db_access a ON a.f_user = u.f_id AND a.f_permit = 1
 SET u.f_login_window = 1

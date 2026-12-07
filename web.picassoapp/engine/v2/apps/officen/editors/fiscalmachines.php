@@ -21,7 +21,12 @@ class FiscalMachines
                COALESCE(f_external_pos, 0) AS f_external_pos,
                COALESCE(f_idram_ext_pos, 0) AS f_idram_ext_pos,
                COALESCE(f_auto_fiscal, 0) AS f_auto_fiscal,
-               COALESCE(f_simple_fiscal, 0) AS f_simple_fiscal
+               COALESCE(f_simple_fiscal, 0) AS f_simple_fiscal,
+               CASE
+                 WHEN COALESCE(f_work_hours, 0) = 1 AND f_work_from IS NOT NULL AND f_work_to IS NOT NULL
+                 THEN CONCAT(DATE_FORMAT(f_work_from, '%H:%i'), '–', DATE_FORMAT(f_work_to, '%H:%i'))
+                 ELSE ''
+               END AS f_work_hours_label
         FROM fiscal_machine
         ORDER BY f_name, f_id
         SQL;
@@ -39,6 +44,7 @@ class FiscalMachines
                 Translator::t('Idram external POS'),
                 Translator::t('Mandatory fiscal print'),
                 Translator::t('Պարզ ՀԴՄ'),
+                Translator::t('Working hours'),
             ],
         ];
     }
@@ -93,6 +99,18 @@ class FiscalMachines
             dieWithCode(Translator::t('Պարզ ՀԴՄ: բաժին (dep) must be greater than zero'));
         }
 
+        $workHours = ((int)($params->f_work_hours ?? 0)) === 1;
+        $workFrom = $this->normalizeTime($params->f_work_from ?? null);
+        $workTo = $this->normalizeTime($params->f_work_to ?? null);
+        if ($workHours) {
+            if ($workFrom === null || $workTo === null) {
+                dieWithCode(Translator::t('Working hours from/to are required'));
+            }
+        } else {
+            $workFrom = null;
+            $workTo = null;
+        }
+
         $record = [
             'f_name' => $name,
             'f_ip' => $ip,
@@ -105,6 +123,9 @@ class FiscalMachines
             'f_auto_fiscal' => ((int)($params->f_auto_fiscal ?? 0)) === 1 ? 1 : 0,
             'f_default_dept' => $defaultDept,
             'f_simple_fiscal' => $simpleFiscal ? 1 : 0,
+            'f_work_hours' => $workHours ? 1 : 0,
+            'f_work_from' => $workFrom,
+            'f_work_to' => $workTo,
         ];
 
         if ($id <= 0) {
@@ -168,13 +189,17 @@ class FiscalMachines
             'f_auto_fiscal' => 0,
             'f_default_dept' => 1,
             'f_simple_fiscal' => 0,
+            'f_work_hours' => 0,
+            'f_work_from' => '09:00:00',
+            'f_work_to' => '23:00:00',
         ];
     }
 
     private function rowById(int $id): ?array
     {
         $row = $this->db->select(
-            'SELECT f_id, f_name, f_ip, f_port, f_password, f_op_pin, f_op_pass, f_external_pos, f_idram_ext_pos, f_auto_fiscal, f_default_dept, f_simple_fiscal
+            'SELECT f_id, f_name, f_ip, f_port, f_password, f_op_pin, f_op_pass, f_external_pos, f_idram_ext_pos,
+                    f_auto_fiscal, f_default_dept, f_simple_fiscal, f_work_hours, f_work_from, f_work_to
              FROM fiscal_machine WHERE f_id = ?',
             'i',
             [$id]
@@ -191,12 +216,48 @@ class FiscalMachines
         $row['f_auto_fiscal'] = (int)($row['f_auto_fiscal'] ?? 0);
         $row['f_default_dept'] = (int)$row['f_default_dept'];
         $row['f_simple_fiscal'] = (int)($row['f_simple_fiscal'] ?? 0);
+        $row['f_work_hours'] = (int)($row['f_work_hours'] ?? 0);
         $row['f_name'] = (string)($row['f_name'] ?? '');
         $row['f_ip'] = (string)($row['f_ip'] ?? '');
         $row['f_password'] = (string)($row['f_password'] ?? '');
         $row['f_op_pin'] = (string)($row['f_op_pin'] ?? '');
         $row['f_op_pass'] = (string)($row['f_op_pass'] ?? '');
+        $row['f_work_from'] = $this->formatTimeForClient($row['f_work_from'] ?? null) ?? '09:00:00';
+        $row['f_work_to'] = $this->formatTimeForClient($row['f_work_to'] ?? null) ?? '23:00:00';
 
         return $row;
+    }
+
+    private function normalizeTime($value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+        $s = trim((string)$value);
+        if ($s === '') {
+            return null;
+        }
+        if (preg_match('/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/', $s, $m) !== 1) {
+            dieWithCode(Translator::t('Invalid working hours time'));
+        }
+        $h = (int)$m[1];
+        $i = (int)$m[2];
+        $sec = isset($m[3]) ? (int)$m[3] : 0;
+        if ($h > 23 || $i > 59 || $sec > 59) {
+            dieWithCode(Translator::t('Invalid working hours time'));
+        }
+        return sprintf('%02d:%02d:%02d', $h, $i, $sec);
+    }
+
+    private function formatTimeForClient($value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        $s = trim((string)$value);
+        if (preg_match('/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/', $s, $m) !== 1) {
+            return null;
+        }
+        return sprintf('%02d:%02d:%02d', (int)$m[1], (int)$m[2], isset($m[3]) ? (int)$m[3] : 0);
     }
 }

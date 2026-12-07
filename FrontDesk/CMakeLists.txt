@@ -240,12 +240,16 @@ set(APP_SOURCES
     dlginventorysemireadylist.ui
     dlgsalarydishsales.ui
     dlgsolditemorders.ui
+    dlgsolditemcogs.ui
+    dlgsolditemrecipe.ui
     c5revenuecashop.ui
     wdashboardsettings.ui
 
     rworkstationconfigcommon.ui
     rworkstationconfigshop.ui
     rworkstationconfigwaiter.ui
+    rqrmenueditor.ui
+    dlgqrmenuphoto.ui
     wdashboard.ui
     worderinspector.ui
     wdishkitchentimesdlg.ui
@@ -932,6 +936,8 @@ add_executable(OfficeN ${APP_SOURCES}
     rconsumedgoods.h rconsumedgoods.cpp
     rsolditemsreport.h rsolditemsreport.cpp
     dlgsolditemorders.h dlgsolditemorders.cpp
+    dlgsolditemcogs.h dlgsolditemcogs.cpp
+    dlgsolditemrecipe.h dlgsolditemrecipe.cpp
     rdebts.h rdebts.cpp
     rsalary.h rsalary.cpp
     dlgsalarypay.h dlgsalarypay.cpp dlgsalarypay.ui
@@ -947,6 +953,8 @@ add_executable(OfficeN ${APP_SOURCES}
     rorderinprogress.h rorderinprogress.cpp
     rtotalreviewreport.h rtotalreviewreport.cpp
     rmenureviewreport.h rmenureviewreport.cpp
+    rqrmenueditor.h rqrmenueditor.cpp
+    dlgqrmenuphoto.h dlgqrmenuphoto.cpp
     dlginventoryblankchooser.h dlginventoryblankchooser.cpp dlginventoryblankchooser.ui
     dlginventoryblankeditor.h dlginventoryblankeditor.cpp dlginventoryblankeditor.ui
     dlginventoryblankdiff.h dlginventoryblankdiff.cpp dlginventoryblankdiff.ui

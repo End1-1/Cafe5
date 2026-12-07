@@ -7,14 +7,14 @@
     <x>0</x>
     <y>0</y>
     <width>560</width>
-    <height>300</height>
+    <height>340</height>
    </rect>
   </property>
   <property name="windowTitle">
    <string>Form</string>
   </property>
   <layout class="QGridLayout" name="gridLayout">
-   <item row="7" column="1">
+   <item row="8" column="1">
     <spacer name="verticalSpacer">
      <property name="orientation">
       <enum>Qt::Vertical</enum>
@@ -32,6 +32,55 @@
      <property name="text">
       <string>Active</string>
      </property>
+    </widget>
+   </item>
+   <item row="6" column="0">
+    <widget class="QLabel" name="label_image">
+     <property name="text">
+      <string>Image</string>
+     </property>
+    </widget>
+   </item>
+   <item row="6" column="1" colspan="2">
+    <widget class="QWidget" name="widget_image" native="true">
+     <layout class="QHBoxLayout" name="horizontalLayout_image">
+      <property name="leftMargin">
+       <number>0</number>
+      </property>
+      <property name="topMargin">
+       <number>0</number>
+      </property>
+      <property name="rightMargin">
+       <number>0</number>
+      </property>
+      <property name="bottomMargin">
+       <number>0</number>
+      </property>
+      <item>
+       <widget class="QRadioButton" name="rbImageAll">
+        <property name="text">
+         <string>All</string>
+        </property>
+        <property name="checked">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QRadioButton" name="rbImageYes">
+        <property name="text">
+         <string>Yes</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QRadioButton" name="rbImageNo">
+        <property name="text">
+         <string>No</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
     </widget>
    </item>
    <item row="1" column="1">
@@ -208,15 +257,15 @@
         <property name="text">
          <string>All</string>
         </property>
-        <property name="checked">
-         <bool>true</bool>
-        </property>
        </widget>
       </item>
       <item>
        <widget class="QRadioButton" name="rbActiveYes">
         <property name="text">
          <string>Yes</string>
+        </property>
+        <property name="checked">
+         <bool>true</bool>
         </property>
        </widget>
       </item>
@@ -259,6 +308,9 @@
   <tabstop>rbActiveAll</tabstop>
   <tabstop>rbActiveYes</tabstop>
   <tabstop>rbActiveNo</tabstop>
+  <tabstop>rbImageAll</tabstop>
+  <tabstop>rbImageYes</tabstop>
+  <tabstop>rbImageNo</tabstop>
  </tabstops>
  <resources/>
  <connections/>

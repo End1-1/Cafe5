@@ -3,6 +3,7 @@
 #include <QJsonObject>
 #include <QString>
 #include "c5jsonparser.h"
+#include "c5utils.h"
 #include "struct_parent.h"
 
 struct StoreUser
@@ -17,16 +18,26 @@ struct StoreUser
     double total() { return qty * price; }
     QString expire_date;
     QString comment;
-    int row;
+    int row = 0;
+    int pack_item_id = 0;
+    QString pack_item_name;
+    QString pack_unit_name;
+    QString pack_adgt;
+    double pack_qty = 0;
     QJsonObject toJson()
     {
-        return {{"id", uuid},
-                {"item_id", item_id},
-                {"qty", qty},
-                {"price", price},
-                {"expire_date", expire_date},
-                {"comment", comment},
-                {"row", row}};
+        QJsonObject o{{"id", uuid},
+                      {"item_id", item_id},
+                      {"qty", qty},
+                      {"price", price},
+                      {"expire_date", expire_date},
+                      {"comment", comment},
+                      {"row", row}};
+        if (pack_item_id > 0) {
+            o.insert(QStringLiteral("pack_item_id"), pack_item_id);
+            o.insert(QStringLiteral("pack_qty"), pack_qty);
+        }
+        return o;
     }
 };
 
@@ -95,8 +106,13 @@ struct JsonParser<StoreUser>
         sid.item_name = jo.value("f_item_name").toString();
         sid.unit_name = jo.value("f_unit_name").toString();
         sid.expire_date = jo.value("f_expiry_date").toString();
-        sid.qty = jo.value("f_qty").toString().toDouble();
-        sid.price = jo.value("f_price").toString().toDouble();
+        sid.qty = jo.value("f_qty").toDouble(str_table_amount(jo.value("f_qty").toString()));
+        sid.price = jo.value("f_price").toDouble(str_table_amount(jo.value("f_price").toString()));
+        sid.pack_item_id = jo.value("f_pack_item_id").toVariant().toInt();
+        sid.pack_qty = jo.value("f_pack_qty").toVariant().toDouble();
+        sid.pack_item_name = jo.value("f_pack_item_name").toString();
+        sid.pack_unit_name = jo.value("f_pack_unit_name").toString();
+        sid.pack_adgt = jo.value("f_pack_adg").toString();
 
         return sid;
     }
@@ -119,7 +135,7 @@ struct JsonParser<StoreInputDocument>
         sid.store_in_name = jo.value("f_store_in_name").toString();
         sid.store_out = jo.value("f_store_out").toInt();
         sid.store_out_name = jo.value("f_store_out_name").toString();
-        sid.sum = jo.value("f_sum").toString().toDouble();
+        sid.sum = jo.value("f_sum").toDouble(str_table_amount(jo.value("f_sum").toString()));
         sid.version = jo.value("f_version").toInt();
         sid.partner = jo.value("f_partner").toInt();
         sid.cashbox_id = jo.value("f_cashbox_id").toInt();

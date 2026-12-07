@@ -438,7 +438,8 @@ void DlgReports::on_btnOpenReport_clicked()
         return;
     }
 
-    DlgOrder d(mUser, h, t, mGroups, mDishes);
-    d.setOrderId(orderId);
-    d.exec();
+    auto *d = createDlgOrder(mUser, h, t, mGroups, mDishes);
+    d->setOrderId(orderId);
+    d->exec();
+    d->deleteLater();
 }

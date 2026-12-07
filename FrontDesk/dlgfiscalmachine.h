@@ -23,6 +23,7 @@ private slots:
     void loadData();
     void trySave();
     void tryDelete();
+    void updateWorkHoursEnabled(bool on);
 
 private:
     void applyRow(const QJsonObject &row);

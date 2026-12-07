@@ -45,6 +45,45 @@
 
 static int fLastGroup = 0;
 static int fLastUnit = 0;
+static int fLastPartner = 0;
+static int fLastType = 0;
+static bool fPinnedGoodsLoaded = false;
+
+static constexpr const char *kRegPinLastGoods = "last_goods_editor";
+static constexpr const char *kRegLastGoodsGroup = "last_goods_group";
+static constexpr const char *kRegLastGoodsUnit = "last_goods_unit";
+static constexpr const char *kRegLastGoodsPartner = "last_goods_partner";
+static constexpr const char *kRegLastGoodsType = "last_goods_type";
+
+static void loadPinnedGoodsFields()
+{
+    if(fPinnedGoodsLoaded) {
+        return;
+    }
+    fPinnedGoodsLoaded = true;
+    fLastGroup = __c5config.getRegValue(kRegLastGoodsGroup, 0).toInt();
+    fLastUnit = __c5config.getRegValue(kRegLastGoodsUnit, 0).toInt();
+    fLastPartner = __c5config.getRegValue(kRegLastGoodsPartner, 0).toInt();
+    fLastType = __c5config.getRegValue(kRegLastGoodsType, 0).toInt();
+}
+
+static void storePinnedGoodsFields(int partner, int type, int group, int unit)
+{
+    fLastPartner = partner;
+    fLastType = type;
+    fLastGroup = group;
+    fLastUnit = unit;
+    fPinnedGoodsLoaded = true;
+    __c5config.setRegValue(kRegLastGoodsPartner, partner);
+    __c5config.setRegValue(kRegLastGoodsType, type);
+    __c5config.setRegValue(kRegLastGoodsGroup, group);
+    __c5config.setRegValue(kRegLastGoodsUnit, unit);
+}
+
+static bool isGoodsPinLastEnabled()
+{
+    return __c5config.getRegValue(kRegPinLastGoods).toBool();
+}
 
 static QByteArray decodeBase64ImagePayload(const QString &payload)
 {
@@ -346,6 +385,12 @@ CE5Goods::CE5Goods(QWidget *parent) :
     ui->tblRelatedOther->setColumnWidths(2, 60, 300);
     ui->tblRelatedOther->horizontalHeader()->setStretchLastSection(false);
     ui->tblRelatedOther->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
+    ui->tblPackaging->setColumnWidths(4, 80, 350, 80, 140);
+    ui->tblPackaging->horizontalHeader()->setStretchLastSection(false);
+    ui->tblPackaging->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
+    ui->tblUsedInRecipes->setColumnWidths(6, 140, 80, 160, 300, 80, 80);
+    ui->tblUsedInRecipes->horizontalHeader()->setStretchLastSection(false);
+    ui->tblUsedInRecipes->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
 
     {
         constexpr QSize dietaryIconSize(24, 24);
@@ -390,7 +435,14 @@ CE5Goods::CE5Goods(QWidget *parent) :
     ui->leGroup->setSelector(ui->leGroupName, cache_goods_group);
     ui->leUnit->setSelector(ui->leUnitName, cache_goods_unit);
     ui->leLowLevel->setValidator(new QDoubleValidator(0, 100000, 4));
+    ui->leWeight->setValidator(new QDoubleValidator(0, 100000, 4));
     ui->tblGoods->setColumnWidths(7, 0, 0, 400, 80, 80, 80, 80);
+    {
+        const bool showCodes = __c5config.getRegValue(QStringLiteral("goods_complect_show_codes"), false).toBool();
+        QSignalBlocker b(ui->btnShowComplectCodes);
+        ui->btnShowComplectCodes->setChecked(showCodes);
+        applyComplectCodesVisibility(showCodes);
+    }
     ui->leStoreId->setSelector(ui->leStoreIdName, cache_goods, 1, 3);
     ui->leStoreOverrideId->setSelector(ui->leStoreOverrideIdName, cache_goods_store);
     ui->wGoodsType->selectorCallback = [this](C5CodeNameSelector *s) {
@@ -419,7 +471,8 @@ CE5Goods::CE5Goods(QWidget *parent) :
     ui->leName->setCompleter(c);
     fBarcode = new Barcode();
     ui->lbScancodeType->setVisible(false);
-    ui->btnPinLast->setChecked(__c5config.getRegValue("last_goods_editor").toBool());
+    loadPinnedGoodsFields();
+    ui->btnPinLast->setChecked(isGoodsPinLastEnabled());
     ui->leCostPrice->fDecimalPlaces = 4;
     QStringList l;
     l.append(tr("Sale price"));
@@ -589,8 +642,10 @@ void CE5Goods::setId(int id)
 
 bool CE5Goods::save(QString &err, QList<QMap<QString, QVariant> >& data)
 {
-    fLastGroup = ui->leGroup->getInteger();
-    fLastUnit = ui->leUnit->getInteger();
+    storePinnedGoodsFields(ui->leSupplier->getInteger(),
+                           ui->wGoodsType->value(),
+                           ui->leGroup->getInteger(),
+                           ui->leUnit->getInteger());
 
     if(!ui->chSameStoreId->isChecked()) {
         if(ui->leStoreId->getInteger() == 0) {
@@ -604,6 +659,19 @@ bool CE5Goods::save(QString &err, QList<QMap<QString, QVariant> >& data)
 
     if(ui->leQtyBox->getDouble() < 1) {
         ui->leQtyBox->setDouble(1);
+    }
+
+    for (int i = 0; i < ui->tblPackaging->rowCount(); ++i) {
+        const int packGoods = ui->tblPackaging->getInteger(i, 0);
+        const double packQty = ui->tblPackaging->lineEdit(i, 3)
+                                   ? ui->tblPackaging->lineEdit(i, 3)->getDouble()
+                                   : 0.0;
+        if (packGoods > 0 && packQty <= 0.0001) {
+            err += tr("Qty of base in 1 pc") + tr(" on row ") + QString::number(i + 1) + "<br>";
+        }
+        if (packGoods > 0 && packGoods == ui->leCode->getInteger()) {
+            err += tr("Packaging cannot be the same as the base goods") + "<br>";
+        }
     }
 
     if(!err.isEmpty()) {
@@ -637,6 +705,8 @@ void CE5Goods::clear()
     ui->tblBarcodes->setRowCount(0);
     ui->tblGoods->clearContents();
     ui->tblGoods->setRowCount(0);
+    ui->tblPackaging->setRowCount(0);
+    ui->tblUsedInRecipes->setRowCount(0);
     for (int i = 0; i < ui->tblMenu->rowCount(); i++) {
         ui->tblMenu->lineEdit(i, 3)->clear();
     }
@@ -644,6 +714,7 @@ void CE5Goods::clear()
     ui->leColor->setInteger(-1);
     ui->leColor->setColor(-1);
     ui->leLowLevel->setText("0");
+    ui->leWeight->setText("0");
 
     if(ui->tabWidget->currentIndex() > 1) {
         ui->tabWidget->setCurrentIndex(0);
@@ -654,10 +725,22 @@ void CE5Goods::clear()
     ui->chOnlyWholeNumber->setChecked(false);
     ui->chSameStoreId->setChecked(true);
     emit ui->chSameStoreId->clicked(true);
+    ui->wGoodsType->setCodeAndName(0, QString());
 
-    if(__c5config.getRegValue("last_goods_editor").toBool()) {
-        ui->leGroup->setValue(fLastGroup);
-        ui->leUnit->setValue(fLastUnit);
+    loadPinnedGoodsFields();
+    if(isGoodsPinLastEnabled()) {
+        if(fLastPartner > 0) {
+            ui->leSupplier->setValue(fLastPartner);
+        }
+        if(fLastType > 0) {
+            ui->wGoodsType->setCodeAndName(fLastType, goodsTypeDisplayName(fLastType));
+        }
+        if(fLastGroup > 0) {
+            ui->leGroup->setValue(fLastGroup);
+        }
+        if(fLastUnit > 0) {
+            ui->leUnit->setValue(fLastUnit);
+        }
 
         if(scancode) {
             ui->leScanCode->setInteger(scancode + 1);
@@ -896,6 +979,7 @@ QJsonObject CE5Goods::makeJsonObject()
     j["f_group"] =  ui->leGroup->getInteger();
     j["f_unit"] = ui->leUnit->getInteger();
     j["f_lowlevel"] = ui->leLowLevel->getDouble();
+    j["f_weight"] = ui->leWeight->getDouble();
     j["f_qtybox"] = ui->leQtyBox->getDouble();
     j["f_scancode"] = ui->leScanCode->text().isEmpty() ? QJsonValue() : ui->leScanCode->text();
     j["f_fiscalname"] = ui->leFiscalName->text();
@@ -944,6 +1028,21 @@ QJsonObject CE5Goods::makeJsonObject()
     }
 
     fJsonData["c_goods_complectation"] = ja;
+    ja = QJsonArray();
+    for (int i = 0; i < ui->tblPackaging->rowCount(); ++i) {
+        const int packGoods = ui->tblPackaging->getInteger(i, 0);
+        const double packQty = ui->tblPackaging->lineEdit(i, 3)
+                                   ? ui->tblPackaging->lineEdit(i, 3)->getDouble()
+                                   : 0.0;
+        if (packGoods <= 0 || packQty <= 0.0001) {
+            continue;
+        }
+        QJsonObject pack;
+        pack.insert(QStringLiteral("f_goods"), packGoods);
+        pack.insert(QStringLiteral("f_qty"), packQty);
+        ja.append(pack);
+    }
+    fJsonData[QStringLiteral("packaging_variants")] = ja;
     ja = QJsonArray();
 
     for(int i = 0; i < ui->tblPricing->columnCount(); i++) {
@@ -1095,6 +1194,7 @@ void CE5Goods::openResponse(const QJsonObject &jdoc)
     ui->leUnit->setValue(j["f_unit"].toVariant().toInt());
     ui->leScanCode->setText(j["f_scancode"].toString());
     ui->leLowLevel->setDouble(j["f_lowlevel"].toVariant().toDouble());
+    ui->leWeight->setDouble(j["f_weight"].toVariant().toDouble());
     ui->leQtyBox->setDouble(j["f_qtybox"].toVariant().toDouble());
     ui->leFiscalName->setText(j["f_fiscalname"].toString());
     ui->leCostPrice->setDouble(j["f_lastinputprice"].toVariant().toDouble());
@@ -1172,6 +1272,42 @@ void CE5Goods::openResponse(const QJsonObject &jdoc)
     }
 
     countTotal();
+    {
+        ui->tblPackaging->setRowCount(0);
+        const QJsonArray variants = jdoc.value(QStringLiteral("packaging_variants")).toArray();
+        for (int i = 0; i < variants.size(); ++i) {
+            const QJsonObject v = variants.at(i).toObject();
+            const int row = addPackagingRow();
+            ui->tblPackaging->setInteger(row, 0, v.value(QStringLiteral("f_goods")).toInt());
+            ui->tblPackaging->setString(row, 1, v.value(QStringLiteral("f_goods_name")).toString());
+            ui->tblPackaging->setString(row, 2, v.value(QStringLiteral("f_unit_name")).toString());
+            ui->tblPackaging->lineEdit(row, 3)->setDouble(v.value(QStringLiteral("f_qty")).toVariant().toDouble());
+        }
+    }
+    {
+        ui->tblUsedInRecipes->setRowCount(0);
+        const QJsonArray used = jdoc.value(QStringLiteral("used_in_recipes")).toArray();
+        for (int i = 0; i < used.size(); ++i) {
+            const QJsonObject v = used.at(i).toObject();
+            const int row = ui->tblUsedInRecipes->rowCount();
+            ui->tblUsedInRecipes->setRowCount(row + 1);
+            const QString sourceKey = v.value(QStringLiteral("f_source")).toString();
+            QString sourceTr = sourceKey;
+            if (sourceKey == QLatin1String("Complectation")) {
+                sourceTr = tr("Complectation");
+            } else if (sourceKey == QLatin1String("Own complectation")) {
+                sourceTr = tr("Own complectation");
+            } else if (sourceKey == QLatin1String("Packaging")) {
+                sourceTr = tr("Packaging");
+            }
+            ui->tblUsedInRecipes->setString(row, 0, sourceTr);
+            ui->tblUsedInRecipes->setInteger(row, 1, v.value(QStringLiteral("f_id")).toInt());
+            ui->tblUsedInRecipes->setString(row, 2, v.value(QStringLiteral("f_group_name")).toString());
+            ui->tblUsedInRecipes->setString(row, 3, v.value(QStringLiteral("f_name")).toString());
+            ui->tblUsedInRecipes->setString(row, 4, float_str(v.value(QStringLiteral("f_qty")).toVariant().toDouble(), 3));
+            ui->tblUsedInRecipes->setString(row, 5, v.value(QStringLiteral("f_unit_name")).toString());
+        }
+    }
     ja = jdoc["goods_prices"].toArray();
 
     for(int i = 0; i < ja.size(); i++) {
@@ -1766,6 +1902,44 @@ void CE5Goods::on_btnAddGoods_clicked()
     setComplectFlag();
 }
 
+void CE5Goods::on_btnShowComplectCodes_clicked(bool checked)
+{
+    __c5config.setRegValue(QStringLiteral("goods_complect_show_codes"), checked);
+    applyComplectCodesVisibility(checked);
+}
+
+void CE5Goods::applyComplectCodesVisibility(bool show)
+{
+    ui->tblGoods->setColumnWidth(1, show ? 80 : 0);
+}
+
+void CE5Goods::on_tblGoods_cellDoubleClicked(int row, int column)
+{
+    Q_UNUSED(column);
+    if (row < 0) {
+        return;
+    }
+
+    QJsonArray vals;
+    if (!C5Selector::getValue(mUser, cache_goods, vals)) {
+        return;
+    }
+
+    const int goodsId = vals.at(1).toInt();
+    if (goodsId > 0 && goodsId == ui->leCode->getInteger()) {
+        C5Message::error(tr("Cannot add the same goods as a component"));
+        return;
+    }
+
+    const double price = vals.at(6).toDouble();
+    ui->tblGoods->setInteger(row, 1, goodsId);
+    ui->tblGoods->setString(row, 2, vals.at(3).toString());
+    ui->tblGoods->setString(row, 4, vals.at(4).toString());
+    ui->tblGoods->lineEdit(row, 5)->setDouble(price);
+    ui->tblGoods->lineEdit(row, 6)->setDouble(ui->tblGoods->lineEdit(row, 3)->getDouble() * price);
+    countTotal();
+}
+
 void CE5Goods::on_btnRemoveGoods_clicked()
 {
     int row = ui->tblGoods->currentRow();
@@ -1877,6 +2051,89 @@ void CE5Goods::on_btnNewGoods_clicked()
     setComplectFlag();
 }
 
+int CE5Goods::addPackagingRow()
+{
+    const int row = ui->tblPackaging->rowCount();
+    ui->tblPackaging->setRowCount(row + 1);
+    ui->tblPackaging->setItem(row, 0, new QTableWidgetItem());
+    ui->tblPackaging->setItem(row, 1, new QTableWidgetItem());
+    ui->tblPackaging->setItem(row, 2, new QTableWidgetItem());
+    C5LineEdit *lqty = ui->tblPackaging->createLineEdit(row, 3);
+    lqty->setValidator(new QDoubleValidator(0, 1000000, 4, lqty));
+    lqty->fDecimalPlaces = 4;
+    return row;
+}
+
+void CE5Goods::on_btnAddPackaging_clicked()
+{
+    QJsonArray vals;
+    if (!C5Selector::getValue(mUser, cache_goods, vals)) {
+        return;
+    }
+    const int packId = vals.at(1).toInt();
+    const int baseId = ui->leCode->getInteger();
+    if (packId <= 0) {
+        return;
+    }
+    if (baseId > 0 && packId == baseId) {
+        C5Message::error(tr("Packaging cannot be the same as the base goods"));
+        return;
+    }
+    for (int i = 0; i < ui->tblPackaging->rowCount(); ++i) {
+        if (ui->tblPackaging->getInteger(i, 0) == packId) {
+            C5Message::error(tr("This packaging is already in the list"));
+            return;
+        }
+    }
+    const int row = addPackagingRow();
+    ui->tblPackaging->setInteger(row, 0, packId);
+    ui->tblPackaging->setString(row, 1, vals.at(3).toString());
+    ui->tblPackaging->setString(row, 2, vals.at(4).toString());
+    ui->tblPackaging->lineEdit(row, 3)->setFocus();
+}
+
+void CE5Goods::on_btnRemovePackaging_clicked()
+{
+    const int row = ui->tblPackaging->currentRow();
+    if (row < 0) {
+        return;
+    }
+    if (C5Message::question(tr("Confirm to remove") + "<br>" + ui->tblPackaging->getString(row, 1))
+        != QDialog::Accepted) {
+        return;
+    }
+    ui->tblPackaging->removeRow(row);
+}
+
+void CE5Goods::on_btnNewPackaging_clicked()
+{
+    CE5Goods *ep = new CE5Goods();
+    C5Editor *e = C5Editor::createEditor(mUser, ep, 0);
+    QJsonObject data;
+    if (e->getJsonObject(data)) {
+        data = data.value(QStringLiteral("goods")).toObject();
+        const int packId = data.value(QStringLiteral("f_id")).toInt();
+        const int baseId = ui->leCode->getInteger();
+        if (packId > 0 && packId != baseId) {
+            bool exists = false;
+            for (int i = 0; i < ui->tblPackaging->rowCount(); ++i) {
+                if (ui->tblPackaging->getInteger(i, 0) == packId) {
+                    exists = true;
+                    break;
+                }
+            }
+            if (!exists) {
+                const int row = addPackagingRow();
+                ui->tblPackaging->setInteger(row, 0, packId);
+                ui->tblPackaging->setString(row, 1, data.value(QStringLiteral("f_name")).toString());
+                ui->tblPackaging->setString(row, 2, data.value(QStringLiteral("f_unitname")).toString());
+                ui->tblPackaging->lineEdit(row, 3)->setFocus();
+            }
+        }
+    }
+    delete e;
+}
+
 void CE5Goods::on_btnNewPartner_clicked()
 {
     CE5Partner *ep = new CE5Partner();
@@ -1977,7 +2234,13 @@ void CE5Goods::on_btnSetControlSum_clicked()
 
 void CE5Goods::on_btnPinLast_clicked(bool checked)
 {
-    __c5config.setRegValue("last_goods_editor", checked);
+    __c5config.setRegValue(kRegPinLastGoods, checked);
+    if(checked) {
+        storePinnedGoodsFields(ui->leSupplier->getInteger(),
+                               ui->wGoodsType->value(),
+                               ui->leGroup->getInteger(),
+                               ui->leUnit->getInteger());
+    }
 }
 
 void CE5Goods::on_chSameStoreId_clicked()

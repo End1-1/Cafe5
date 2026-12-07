@@ -91,7 +91,7 @@
         <item>
          <widget class="QLabel" name="lbPayment">
           <property name="text">
-           <string>Payment</string>
+           <string>Cashbox</string>
           </property>
          </widget>
         </item>
@@ -102,6 +102,9 @@
             <width>220</width>
             <height>0</height>
            </size>
+          </property>
+          <property name="toolTip">
+           <string>Default cashbox for payments; change a row to pay from another cashbox</string>
           </property>
           <property name="sizeAdjustPolicy">
            <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>

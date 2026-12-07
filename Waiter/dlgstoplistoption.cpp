@@ -4,13 +4,13 @@
 #include "c5printing.h"
 #include "c5user.h"
 #include "c5utils.h"
-#include "dlgorder.h"
+#include "dlgorderbase.h"
 #include "format_date.h"
 #include "ninterface.h"
 #include "struct_workstationitem.h"
 #include "ui_dlgstoplistoption.h"
 
-DlgStopListOption::DlgStopListOption(DlgOrder *o, C5User *u) :
+DlgStopListOption::DlgStopListOption(DlgOrderBase *o, C5User *u) :
     C5Dialog(u),
     ui(new Ui::DlgStopListOption),
     fDlgOrder(o)

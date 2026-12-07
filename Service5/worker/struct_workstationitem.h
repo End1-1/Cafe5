@@ -149,6 +149,19 @@ struct WorkstationItem : public ParentItem {
     {
         return data.value(QStringLiteral("allow_mix_all_payments")).toBool(false);
     }
+    /** Waiter: Guest info dialog may create/update c_partners by phone. Default on (legacy). */
+    bool createGuestPartner() const
+    {
+        return data.value(QStringLiteral("create_guest_partner")).toBool(true);
+    }
+    /**
+     * Waiter: when removing a printed dish, ask Mistake vs With store output.
+     * Off → always Mistake (no store write-off). Missing key → ask (legacy).
+     */
+    bool askRemoveWithStoreOutput() const
+    {
+        return data.value(QStringLiteral("ask_remove_with_store_output")).toBool(true);
+    }
     const QString printServer() const
     {
         QString url = data.value(QStringLiteral("print_server")).toString().trimmed();

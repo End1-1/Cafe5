@@ -162,6 +162,62 @@
        </property>
       </widget>
      </item>
+     <item row="11" column="0">
+      <widget class="QLabel" name="labelWorkHours">
+       <property name="text">
+        <string>Working hours</string>
+       </property>
+      </widget>
+     </item>
+     <item row="11" column="1">
+      <widget class="QCheckBox" name="chWorkHours">
+       <property name="toolTip">
+        <string>When checked, Waiter warns before printing a fiscal receipt if the current time is outside the range below.</string>
+       </property>
+      </widget>
+     </item>
+     <item row="12" column="0">
+      <widget class="QLabel" name="labelWorkFrom">
+       <property name="text">
+        <string>From</string>
+       </property>
+      </widget>
+     </item>
+     <item row="12" column="1">
+      <widget class="QTimeEdit" name="teWorkFrom">
+       <property name="displayFormat">
+        <string notr="true">HH:mm</string>
+       </property>
+       <property name="time">
+        <time>
+         <hour>9</hour>
+         <minute>0</minute>
+         <second>0</second>
+        </time>
+       </property>
+      </widget>
+     </item>
+     <item row="13" column="0">
+      <widget class="QLabel" name="labelWorkTo">
+       <property name="text">
+        <string>To</string>
+       </property>
+      </widget>
+     </item>
+     <item row="13" column="1">
+      <widget class="QTimeEdit" name="teWorkTo">
+       <property name="displayFormat">
+        <string notr="true">HH:mm</string>
+       </property>
+       <property name="time">
+        <time>
+         <hour>23</hour>
+         <minute>0</minute>
+         <second>0</second>
+        </time>
+       </property>
+      </widget>
+     </item>
     </layout>
    </item>
    <item>

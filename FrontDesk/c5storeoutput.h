@@ -91,6 +91,8 @@ private:
 
     void setState();
 
+    void fillTechnicalInfo();
+
     void correctDishesRows(int row, int count);
 
     void countTotal();

@@ -50,8 +50,11 @@ inline void offerAndRun(QWidget *parent, const QString &msg, const QString &appN
             nullptr,
             QObject::tr("Update required"),
             QObject::tr("Could not start the updater. Reinstall the application or run the setup from picasso.am."));
+        leave();
+        return;
     }
-    leave();
+    // Host is staged in TEMP with breakaway; delay exit so it can detach.
+    QTimer::singleShot(800, qApp, [] { QCoreApplication::exit(0); });
 }
 
 } // namespace SelfBoardUpdate

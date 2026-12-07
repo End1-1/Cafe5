@@ -856,7 +856,7 @@ void DlgKitchenInProgressFine::openDlgOrderForCard(int cardIndex)
         return;
     }
 
-    auto *orderDlg = new DlgOrder(mUser, h, t, mGroups, mDishes);
+    auto *orderDlg = createDlgOrder(mUser, h, t, mGroups, mDishes);
     orderDlg->setOrderId(headerId);
     orderDlg->exec();
     orderDlg->deleteLater();

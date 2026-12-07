@@ -59,6 +59,21 @@ class Debts
         return ($docType === 2) ? ($debit - $credit) : ($credit - $debit);
     }
 
+    /**
+     * Display name for c_partners. CONCAT returns NULL if any arg is NULL, so use CONCAT_WS
+     * (skips NULLs) and fall back to contact / #id when taxname+name are empty.
+     * Pass empty $alias for bare column names (single-table SELECT).
+     */
+    private function partnerLabelSql(string $alias = "p", string $idExpr = "d.f_partner"): string
+    {
+        $p = ($alias === "") ? "" : ($alias . ".");
+        return "COALESCE("
+            . "NULLIF(TRIM(CONCAT_WS(' ', NULLIF(TRIM({$p}f_taxname), ''), NULLIF(TRIM({$p}f_name), ''))), ''), "
+            . "NULLIF(TRIM({$p}f_contact), ''), "
+            . "CONCAT('#', COALESCE({$idExpr}, 0))"
+            . ")";
+    }
+
     protected function getTotalDebts($filter, $docType, $currencyId)
     {
         $filterExtra = "";
@@ -72,10 +87,11 @@ class Debts
         }
 
         $balExpr = $this->openDebtExpr((int)$docType);
+        // Default: only open balances. Checkbox: also partners with ops that net to zero.
+        $showZeroWithOps = (int)($filter["show_zero_with_ops"] ?? 0) === 1;
+        $having = $showZeroWithOps ? "" : "HAVING ($balExpr) <> 0";
 
-        // Many suppliers only have f_taxname filled; empty f_name made the Partner column blank
-        // so unpaid store purchases looked like they never created a debt.
-        $partnerLabel = "NULLIF(TRIM(CONCAT(COALESCE(p.f_taxname, ''), ' ', COALESCE(p.f_name, ''))), '')";
+        $partnerLabel = $this->partnerLabelSql();
         $sql = <<<EOD
     SELECT
         d.f_partner,
@@ -85,8 +101,8 @@ class Debts
     LEFT JOIN c_partners p ON p.f_id = d.f_partner
     LEFT JOIN e_currency c ON c.f_id = d.f_currency_id
     WHERE d.f_doc_type=? AND d.f_currency_id=? $filterExtra
-    GROUP BY d.f_partner, d.f_currency_id, p.f_name, p.f_phone, p.f_taxcode, p.f_taxname, c.f_name
-    HAVING ($balExpr) <> 0
+    GROUP BY d.f_partner, d.f_currency_id, p.f_name, p.f_phone, p.f_taxcode, p.f_taxname, p.f_contact, c.f_name
+    $having
     ORDER BY partner_name
     EOD;
 
@@ -141,13 +157,14 @@ class Debts
             }
         }
 
+        $partnerLabel = $this->partnerLabelSql();
         $sqlOps = <<<EOD
     SELECT
         d.f_id,
         d.f_doc_uuid,
         d.f_partner,
         date_fmt(d.f_date) AS f_date_fmt,
-        TRIM(CONCAT(COALESCE(p.f_taxname, ''), ' ', COALESCE(p.f_name, ''))) AS partner_name,
+        $partnerLabel AS partner_name,
         p.f_phone,
         money_fmt(d.f_credit) AS credit_fmt,
         money_fmt(d.f_debit) AS debit_fmt,
@@ -217,8 +234,9 @@ class Debts
             if (abs($bal) < 0.0001 || isset($metaByPartner[$pid])) {
                 continue;
             }
+            $labelSql = $this->partnerLabelSql("", (string)(int)$pid);
             $p = $this->db->select(
-                "SELECT TRIM(CONCAT(COALESCE(f_taxname,''), ' ', COALESCE(f_name,''))) AS n, f_phone FROM c_partners WHERE f_id=?",
+                "SELECT $labelSql AS n, f_phone FROM c_partners WHERE f_id=?",
                 "i",
                 [$pid]
             )->fetch_assoc();
@@ -412,6 +430,12 @@ class Debts
             ["type" => "date", "name" => "date2", "label" => Translator::t("Date end")],
             ["type" => "keyvalue", "name" => "currency", "label" => Translator::t("Currency"), "default" => 1, "function" => "currency"],
             ["type" => "keyvalue", "name" => "partner", "label" => Translator::t("Partner"), "function" => "partner"],
+            [
+                "type" => "checkbox",
+                "name" => "show_zero_with_ops",
+                "label" => Translator::t("Show partners with zero balance if they have operations"),
+                "default" => 0,
+            ],
         ];
     }
 }

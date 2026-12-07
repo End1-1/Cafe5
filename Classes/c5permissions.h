@@ -63,6 +63,7 @@ const int cp_t5_waiter_reports = 512;
 const int cp_t5_waiter_edit_stoplist = 513;
 const int cp_t5_waiter_reprint_goods = 514;
 const int cp_t5_waiter_cash_operations = 515;
+const int cp_t5_waiter_reopen_order = 516;
 
 const int cp_t6_goods_menu = 600;
 const int cp_t6_units = 601;
@@ -105,6 +106,8 @@ const int cp_t8_shifts = 812;
 const int cp_t9_salary = 900;
 const int cp_t9_report = 902;
 const int cp_t9_payment = 903;
+const int cp_t9_salary_cancel_payment = 904;
+const int cp_t9_salary_bonus_fine = 905;
 
 const int cp_t10_manufacture = 1000;
 const int cp_t10_action_list = 1001;

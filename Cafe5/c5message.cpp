@@ -152,7 +152,7 @@ void C5Message::on_label_linkActivated(const QString &link)
             C5Message::error(tr("Could not start the updater. Reinstall the application or run the setup from picasso.am."));
             return;
         }
-        qApp->exit(0);
+        QTimer::singleShot(800, qApp, [] { QCoreApplication::exit(0); });
     }
 }
 

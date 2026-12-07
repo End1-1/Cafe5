@@ -14,9 +14,9 @@
 #include <QWidget>
 
 #define hostinfo QHostInfo::localHostName().toLower()
-#define str_float(value) QLocale().toDouble(value)
 
 inline QString locale_decimal_sep();
+inline double str_table_amount(const QString &value);
 
 /// Format a number for display. Fractional trailing zeros are dropped.
 /// Zeros inside a thousands group stay, so 1500 is "1,500", not "1,5".
@@ -65,6 +65,8 @@ inline QString float_plain(double value, int decimals)
 }
 
 #define float_str(value, f) float_str_impl((value), (f))
+/// Parse amount text written by float_str / money_fmt / user input (thousands + decimals).
+#define str_float(value) str_table_amount(value)
 
 inline QString locale_decimal_sep()
 {
@@ -148,17 +150,13 @@ inline double str_table_amount(const QString &value)
         s.remove(QLatin1Char(','));
     } else if (lastComma >= 0 || lastDot >= 0) {
         const QChar sep = lastComma >= 0 ? QLatin1Char(',') : QLatin1Char('.');
-        const bool sepIsDecimal = !dec.isEmpty() && dec == QString(sep);
-        const bool sepIsGroup = !grp.isEmpty() && grp == QString(sep);
-        // One dot is always a fraction: 60.000 kg is 60, 564.125 kg is 564.125.
-        // Thousands stay for the group separator only: 1,000 when comma is not the decimal.
-        if (sep == QLatin1Char('.') || sepIsDecimal || !sepIsGroup) {
-            if (sep != QLatin1Char('.')) {
-                s.replace(sep, QLatin1Char('.'));
-            }
+        // A single '.' is always a fraction (float_plain / MySQL): 60.000 → 60, 564.125 → 564.125.
+        // Comma groups stay thousands even when the locale decimal is also ',': 230,000 → 230000.
+        if (sep == QLatin1Char('.')) {
+            // keep as C-locale fraction
         } else if (amount_is_thousands_groups(s.split(sep))) {
             s.remove(sep);
-        } else if (sep != QLatin1Char('.')) {
+        } else {
             s.replace(sep, QLatin1Char('.'));
         }
     }

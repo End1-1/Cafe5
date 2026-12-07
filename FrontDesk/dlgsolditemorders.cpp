@@ -32,6 +32,7 @@ DlgSoldItemOrders::DlgSoldItemOrders(C5User *user,
                                      const QString &date2,
                                      int groupId,
                                      int fiscalReceipt,
+                                     int viewMode,
                                      QWidget *parent)
     : QDialog(parent)
     , ui(new Ui::DlgSoldItemOrders)
@@ -42,6 +43,7 @@ DlgSoldItemOrders::DlgSoldItemOrders(C5User *user,
     , mDate2(date2)
     , mGroupId(groupId)
     , mFiscalReceipt(fiscalReceipt)
+    , mViewMode(viewMode > 0 ? viewMode : 1)
 {
     ui->setupUi(this);
     setWindowTitle(tr("Orders") + QStringLiteral(": ") + mGoodsName);
@@ -83,6 +85,7 @@ void DlgSoldItemOrders::loadData()
                            {QStringLiteral("date2"), mDate2},
                            {QStringLiteral("group_id"), mGroupId},
                            {QStringLiteral("fiscal_receipt"), mFiscalReceipt},
+                           {QStringLiteral("viewmode"), mViewMode},
                        },
                        [this](const QJsonObject &jo) { fillTable(jo); });
 }

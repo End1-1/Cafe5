@@ -40,6 +40,7 @@ private:
         colDbId = 0,
         colPositionId,
         colStaffId,
+        colCashboxId,
         colNum,
         colPosition,
         colName,
@@ -53,12 +54,21 @@ private:
         colTotal,
         colToPay,
         colPayment,
+        colCashbox,
+        colCancelPayment,
         colCount
     };
 
     Ui::C5SalaryEditor *ui;
 
     void initTable();
+    void initPaymentSource();
+    void applyPaymentSource(const QJsonObject &payment);
+    void selectPayment(const StorePaymentPreset &preset);
+    void rebuildPaymentCombo();
+    void applyDefaultCashboxToRows(int oldCashboxId);
+    int defaultCashboxId() const;
+    QString defaultCashboxName() const;
     void recalcTotal();
     void updateRowTotal(int row);
     void updateRowToPay(int row);
@@ -68,18 +78,24 @@ private:
                         const QString &timeIn = QString(), const QString &timeOut = QString(),
                         double priorDebt = 0);
     void fillRow(int row, int dbId, int staffId, const QString &staffName, int positionId, const QString &positionName,
-                 const QString &timeIn, const QString &timeOut, double fixed, double calculated, double bonus,
-                 double fine, double priorDebt = 0, double payment = 0);
+                 const QString &timeIn, const QString &timeOut, double fixed, double dishBase, double calculated,
+                 double bonus, double fine, double priorDebt = 0, double payment = 0, int cashboxId = -1,
+                 const QString &cashboxName = QString(), bool paymentPosted = false);
     void setTimeCell(int row, int col, const QString &value);
+    void setCashboxCell(int row, int cashboxId, const QString &cashboxName);
+    int cashboxIdOf(int row) const;
+    QString cashboxNameOf(int row) const;
+    bool isPaymentPosted(int row) const;
+    void setPaymentPosted(int row, bool posted);
+    void updateCancelPaymentCell(int row);
+    void cancelPaymentForRow(int row);
+    QVector<StorePaymentPreset> paymentChoices() const;
+    void pickCashboxForRow(int row);
     double rowTotal(int row) const;
     void applyCalculatedRow(int row, double fixed, double dishBase, double calculated, double fine, double total);
     void showDishSalesDetail(int row);
     int countSamePositionRows(int positionId) const;
     QString buildPrintHtml() const;
-    void initPaymentSource();
-    void applyPaymentSource(const QJsonObject &payment);
-    void selectPayment(const StorePaymentPreset &preset);
-    void rebuildPaymentCombo();
     QVector<QPair<int, QString>> loadCashboxList() const;
     void sendSave(QJsonObject params);
     double paymentTotal() const;
@@ -93,6 +109,7 @@ protected:
 private:
     bool mLoadOnShow = false;
     bool mPaymentNamesLoaded = false;
+    bool mUpdatingPaymentCombo = false;
     QDate mOpenDate;
     StorePaymentOptions mPaymentOptions;
     QVector<StorePaymentPreset> mPaymentPresets;

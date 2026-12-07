@@ -1,47 +1,124 @@
 <?php
 # © 2025 , Kudryashov Vasili
 # Created: 2025-11-27 09:51:33
-# Last Modified: 2026-08-25
+# Last Modified: 2026-03-02
 require_once __DIR__ . "/index.php";
 require_once __DIR__ . "/../waiter/order.php";
 require_once __DIR__ . "/../waiter/cashbox.php";
 require_once __DIR__ . "/../shop/view-order.php";
+require_once __DIR__ . "/../officen/editors/apikeys.php";
+require_once __DIR__ . "/../worker/dict-payment.php";
 
 class Api extends Auth
 {
+    /** @var array<string,mixed>|null */
+    private $websaleKey = null;
+
     /**
-     * Workstation for site sales: SELECT * FROM workstations WHERE f_id = $webapi_config_id
-     * @return array{row: array, config: array}
+     * Site sale endpoints authenticate with a websale API key (Bearer = raw token).
+     * Login sessions are not used for this path.
      */
-    private function loadWebApiWorkstation(): array
+    public function auth()
     {
-        global $webapi_config_id;
-        $id = (int)($webapi_config_id ?? 0);
-        if ($id <= 0) {
-            dieWithCode("webapi_config_id is not set in cnf.php");
+        global $bearerToken;
+        if (empty($bearerToken)) {
+            return false;
         }
-        $row = $this->select("SELECT * FROM workstations WHERE f_id=?", "i", [$id])->fetch_assoc();
+        $hash = hash("sha256", trim((string)$bearerToken));
+        $row = $this->select(
+            "SELECT k.f_id, k.f_partner, k.f_table_id, k.f_store_id, k.f_enabled, k.f_token,
+                    k.f_cashbox_cash_id, k.f_cashbox_card_id, k.f_cashbox_idram_id, k.f_cashbox_telcell_id
+             FROM external_api_key k
+             WHERE k.f_enabled = 1
+               AND k.f_partner = ?
+               AND k.f_token_hash = ?
+             LIMIT 1",
+            "ss",
+            [ApiKeys::PARTNER_WEBSALE, $hash]
+        )->fetch_assoc();
         if (!$row) {
-            dieWithCode("Workstation not found: " . $id);
+            return false;
         }
-        $cfg = json_decode($row["f_config"] ?? "{}", true);
-        if (!is_array($cfg)) {
-            $cfg = [];
+        $tableId = (int)($row["f_table_id"] ?? 0);
+        $storeId = (int)($row["f_store_id"] ?? 0);
+        $cashCash = (int)($row["f_cashbox_cash_id"] ?? 0);
+        $cashCard = (int)($row["f_cashbox_card_id"] ?? 0);
+        $cashIdram = (int)($row["f_cashbox_idram_id"] ?? 0);
+        $cashTelcell = (int)($row["f_cashbox_telcell_id"] ?? 0);
+        if ($tableId <= 0 || $storeId <= 0 || $cashCash <= 0 || $cashCard <= 0 || $cashIdram <= 0 || $cashTelcell <= 0) {
+            dieWithCode("websale API key is not fully configured (table, store, cash/card/idram/telcell cashboxes)", 400);
         }
-        if ((int)($cfg["f_cashbox_id"] ?? 0) <= 0) {
-            dieWithCode("f_cashbox_id is not set in workstation config " . $id);
+        $table = $this->select("SELECT f_id FROM h_tables WHERE f_id=? LIMIT 1", "i", [$tableId])->fetch_assoc();
+        if (!$table) {
+            dieWithCode("websale table not found: " . $tableId, 400);
         }
-        return ["row" => $row, "config" => $cfg];
+        $this->websaleKey = $row;
+        $this->authAsServiceActor("Online", "Sale");
+        return true;
+    }
+
+    /**
+     * @return array{
+     *   f_id:int,f_table_id:int,f_store_id:int,
+     *   f_cashbox_cash_id:int,f_cashbox_card_id:int,f_cashbox_idram_id:int,f_cashbox_telcell_id:int
+     * }
+     */
+    private function requireWebsaleKey(): array
+    {
+        if ($this->websaleKey === null) {
+            dieWithCode("Unauthorized", 401);
+        }
+        return [
+            "f_id" => (int)$this->websaleKey["f_id"],
+            "f_table_id" => (int)$this->websaleKey["f_table_id"],
+            "f_store_id" => (int)$this->websaleKey["f_store_id"],
+            "f_cashbox_cash_id" => (int)$this->websaleKey["f_cashbox_cash_id"],
+            "f_cashbox_card_id" => (int)$this->websaleKey["f_cashbox_card_id"],
+            "f_cashbox_idram_id" => (int)$this->websaleKey["f_cashbox_idram_id"],
+            "f_cashbox_telcell_id" => (int)$this->websaleKey["f_cashbox_telcell_id"],
+        ];
+    }
+
+    private function cashboxForPaymentMethod(array $key, int $method): int
+    {
+        if ($method === PAYMENT_TYPE_CASH) {
+            return (int)$key["f_cashbox_cash_id"];
+        }
+        if ($method === PAYMENT_TYPE_CARD) {
+            return (int)$key["f_cashbox_card_id"];
+        }
+        if ($method === PAYMENT_TYPE_IDRAM) {
+            return (int)$key["f_cashbox_idram_id"];
+        }
+        if ($method === PAYMENT_TELCELL) {
+            return (int)$key["f_cashbox_telcell_id"];
+        }
+        dieWithCode("payment-method is required (1 cash, 2 card, 4 idram, 7 telcell)", 400);
+        return 0;
+    }
+
+    /** Pick cashbox from original site sale payment amounts. */
+    private function cashboxForOrderData(array $key, array $odata): int
+    {
+        if ((float)($odata["f_amount_card"] ?? 0) > 0.0001) {
+            return (int)$key["f_cashbox_card_id"];
+        }
+        if ((float)($odata["f_amount_idram"] ?? 0) > 0.0001) {
+            return (int)$key["f_cashbox_idram_id"];
+        }
+        if ((float)($odata["f_amount_telcell"] ?? 0) > 0.0001) {
+            return (int)$key["f_cashbox_telcell_id"];
+        }
+        return (int)$key["f_cashbox_cash_id"];
     }
 
     public function stock($params)
     {
-        $ws = $this->loadWebApiWorkstation();
-        $defaultStore = (int)($ws["config"]["f_default_store_id"] ?? 1);
-        $storeIds = [$defaultStore > 0 ? $defaultStore : 1];
-        $storePlaceholders = implode(",", array_fill(0, count($storeIds), "?"));
-        $types = str_repeat("i", count($storeIds));
-        $binds = $storeIds;
+        $key = $this->requireWebsaleKey();
+        $storeId = $key["f_store_id"];
+
+        $types = "ii";
+        $binds = [$storeId, $storeId];
 
         $skuFilter = "";
         if (!empty($params->sku) && is_array($params->sku)) {
@@ -59,27 +136,27 @@ class Api extends Auth
 
         $sql = <<<SQL
             SELECT
-            g.f_id as f_goods_id,
+                g.f_id AS f_goods_id,
                 g.f_scancode AS sku,
-                st.f_store_id AS store,
-                SUM(st.f_qty_left) AS qty,
+                ? AS store,
+                COALESCE(SUM(st.f_qty_left), 0) AS qty,
                 cp.f_price1 AS price1,
                 cp.f_price1disc AS price1disc,
                 g.f_name AS name,
                 gr.f_name AS groupname
-            FROM store_stock st
-            INNER JOIN c_goods g ON g.f_id = st.f_item_id
-            LEFT JOIN c_goods_prices cp ON cp.f_goods = g.f_id AND cp.f_currency = 1
+            FROM c_goods g
             INNER JOIN c_groups gr ON gr.f_id = g.f_group
-            WHERE st.f_store_id IN ($storePlaceholders)
-              AND CAST(COALESCE(JSON_VALUE(gr.f_data, '$.f_online_sale'), '0') AS UNSIGNED) = 1
+            LEFT JOIN c_goods_prices cp ON cp.f_goods = g.f_id AND cp.f_currency = 1
+            LEFT JOIN store_stock st ON st.f_item_id = g.f_id AND st.f_store_id = ?
+            WHERE g.f_enabled = 1
               AND CAST(COALESCE(JSON_VALUE(g.f_data, '$.f_online_sale'), '0') AS UNSIGNED) = 1
               {$skuFilter}
-            GROUP BY g.f_id, g.f_scancode, st.f_store_id, cp.f_price1, cp.f_price1disc, g.f_name, gr.f_name
-            HAVING SUM(st.f_qty_left) > 0
+            GROUP BY g.f_id, g.f_scancode, cp.f_price1, cp.f_price1disc, g.f_name, gr.f_name
+            ORDER BY g.f_name
         SQL;
 
         $this->result["data"] = $this->select($sql, $types, $binds)->fetch_all(MYSQLI_ASSOC);
+        $this->result["store"] = $storeId;
         $this->echoResult();
     }
 
@@ -95,17 +172,25 @@ class Api extends Auth
 
     public function PurchaseCreate($params)
     {
-        $allow_store = [0, 1, 2, 3, 5, 24];
-        $ws = $this->loadWebApiWorkstation();
-        $cfg = $ws["config"];
-        $defaultStore = (int)($cfg["f_default_store_id"] ?? 1);
-        if ($defaultStore <= 0) {
-            $defaultStore = 1;
-        }
+        $key = $this->requireWebsaleKey();
+        $storeId = $key["f_store_id"];
+        $tableId = $key["f_table_id"];
 
         if (empty($params->items)) {
             dieWithCode("Empty list of goods");
         }
+
+        $method = (int)($params->{"payment-method"} ?? $params->payment_method ?? 0);
+        $allowedPay = [
+            PAYMENT_TYPE_CASH,
+            PAYMENT_TYPE_CARD,
+            PAYMENT_TYPE_IDRAM,
+            PAYMENT_TELCELL,
+        ];
+        if (!in_array($method, $allowedPay, true)) {
+            dieWithCode("payment-method is required (1 cash, 2 card, 4 idram, 7 telcell)", 400);
+        }
+        $cashboxId = $this->cashboxForPaymentMethod($key, $method);
 
         $order_id = (string)($params->{"query-id"} ?? "");
         if ($order_id === "" || $order_id === "auto") {
@@ -115,20 +200,10 @@ class Api extends Auth
         $items = [];
         foreach ($params->items as $item) {
             $item = is_array($item) ? (object)$item : $item;
-            $store = (int)($item->store ?? 0);
-            if ($store === 0) {
-                $store = $defaultStore;
-            }
-            if (!in_array($store, $allow_store, true)) {
-                dieWithCode("Store not allowed: " . $store);
-            }
-
             $row = $this->select(
-                "SELECT g.f_id, g.f_name, g.f_scancode,
-                        CAST(COALESCE(JSON_VALUE(gr.f_data, '$.f_online_sale'), '0') AS UNSIGNED) AS f_group_online,
+                "SELECT g.f_id, g.f_name, g.f_scancode, g.f_enabled,
                         CAST(COALESCE(JSON_VALUE(g.f_data, '$.f_online_sale'), '0') AS UNSIGNED) AS f_goods_online
                  FROM c_goods g
-                 INNER JOIN c_groups gr ON gr.f_id = g.f_group
                  WHERE g.f_scancode=? LIMIT 1",
                 "s",
                 [$item->sku]
@@ -136,8 +211,8 @@ class Api extends Auth
             if (!$row) {
                 dieWithCode("Goods not found: " . $item->sku);
             }
-            if ((int)$row["f_group_online"] !== 1) {
-                dieWithCode("Goods group is not available for online sale: " . $item->sku);
+            if ((int)$row["f_enabled"] !== 1) {
+                dieWithCode("Goods is disabled: " . $item->sku);
             }
             if ((int)$row["f_goods_online"] !== 1) {
                 dieWithCode("Goods not available for online sale: " . $item->sku);
@@ -147,57 +222,36 @@ class Api extends Auth
                 "goods_id" => (int)$row["f_id"],
                 "dish" => (int)$row["f_id"],
                 "name" => $row["f_name"],
-                "store" => $store,
+                "store" => $storeId,
                 "qty" => (float)$item->qty,
                 "price" => (float)$item->price,
             ];
         }
 
-        $table = (int)($params->table ?? $cfg["f_default_table_id"] ?? 0);
-        if ($table <= 0) {
-            $hallId = (int)($cfg["f_default_hall_id"] ?? 0);
-            if ($hallId > 0) {
-                $trow = $this->select(
-                    "SELECT f_id FROM c_tables WHERE f_hall=? ORDER BY f_id LIMIT 1",
-                    "i",
-                    [$hallId]
-                )->fetch_assoc();
-                if ($trow) {
-                    $table = (int)$trow["f_id"];
-                }
-            }
-            if ($table <= 0) {
-                $table = 1;
-            }
-        }
-        $cashboxId = (int)($params->cashbox_id ?? $cfg["f_cashbox_id"] ?? 0);
-        $staffId = (int)($params->staff_id ?? 0);
-
         $ord = new Order();
-        if (!$ord->auth()) {
-            dieWithCode("Unauthorized");
-        }
+        $ord->adoptAuthFrom($this);
 
         $cc = new Cashbox();
-        if (!$cc->auth()) {
-            dieWithCode("Unauthorized");
-        }
+        $cc->adoptAuthFrom($this);
+        // Own cashbox session — independent from Shop workstation shifts.
         $session = $cc->ensureDailyOpenSession($cashboxId, (int)$this->userid, 0);
         if (!$session || empty($session["f_id"])) {
             dieWithCode(Translator::t("No active cashbox session"));
         }
 
         $saleParams = (object)[
-            "table" => $table,
+            "table" => $tableId,
             "cashbox_id" => $cashboxId,
             "cash_session_id" => (int)$session["f_id"],
-            "staff_id" => $staffId,
+            "staff_id" => 0,
             "order_id" => $order_id,
             "items" => $items,
-            "payment_method" => (int)($params->{"payment-method"} ?? $params->payment_method ?? 0),
+            "payment_method" => $method,
             "service_factor" => 0,
             "discount_factor" => 0,
             "costumer" => $params->costumer ?? $params->customer ?? null,
+            "allow_negative_stock" => true,
+            "websale_api_key_id" => $key["f_id"],
         ];
 
         $order = $ord->createClosedSaleFromItems($saleParams);
@@ -219,18 +273,13 @@ class Api extends Auth
 
     public function cancelPurchase($params)
     {
+        $key = $this->requireWebsaleKey();
+        $storeId = $key["f_store_id"];
+
         $orderId = (string)($params->{"query-id"} ?? $params->f_id ?? $params->order_id ?? $params->id ?? "");
         if ($orderId === "") {
             dieWithCode("Missing order id");
         }
-
-        $ws = $this->loadWebApiWorkstation();
-        $cfg = $ws["config"];
-        $defaultStore = (int)($cfg["f_default_store_id"] ?? 1);
-        if ($defaultStore <= 0) {
-            $defaultStore = 1;
-        }
-        $cashboxId = (int)($params->cashbox_id ?? $cfg["f_cashbox_id"] ?? 0);
 
         $src = $this->select("SELECT * FROM o_header WHERE f_id=?", "s", [$orderId])->fetch_assoc();
         if (!$src) {
@@ -247,6 +296,7 @@ class Api extends Auth
         if (($odata["f_source"] ?? "") !== "site") {
             dieWithCode("Not a site purchase");
         }
+        $cashboxId = $this->cashboxForOrderData($key, $odata);
 
         $partialReturn = $this->select(
             "SELECT f_id FROM o_goods WHERE f_header=? AND COALESCE(f_returnedqty, 0) > 0 LIMIT 1",
@@ -277,15 +327,15 @@ class Api extends Auth
         )->fetch_all(MYSQLI_ASSOC);
 
         $items = [];
-        $storeId = $defaultStore;
+        $lineStore = $storeId;
         foreach ($goodsRows as $row) {
             $available = (float)$row["f_qty"] - (float)$row["f_returnedqty"];
             if ($available < 0.0001 || (float)$row["f_price"] < 0) {
                 continue;
             }
-            $lineStore = (int)($row["f_store"] ?? 0);
-            if ($lineStore > 0) {
-                $storeId = $lineStore;
+            $rowStore = (int)($row["f_store"] ?? 0);
+            if ($rowStore > 0) {
+                $lineStore = $rowStore;
             }
             $items[] = (object)[
                 "id" => (string)$row["f_id"],
@@ -297,14 +347,10 @@ class Api extends Auth
         }
 
         $vo = new ViewOrder();
-        if (!$vo->auth()) {
-            dieWithCode("Unauthorized");
-        }
+        $vo->adoptAuthFrom($this);
 
         $cc = new Cashbox();
-        if (!$cc->auth()) {
-            dieWithCode("Unauthorized");
-        }
+        $cc->adoptAuthFrom($this);
         $session = $cc->ensureDailyOpenSession($cashboxId, (int)$this->userid, 0);
         if (!$session || empty($session["f_id"])) {
             dieWithCode(Translator::t("No active cashbox session"));
@@ -317,10 +363,9 @@ class Api extends Auth
             "items" => $items,
             "cash_session_id" => (int)$session["f_id"],
             "cashbox_id" => $cashboxId,
-            "store_id" => $storeId,
+            "store_id" => $lineStore,
         ]);
 
-        // Pending site print uses f_state=1; after cancel mark closed so Shop won't print.
         if ((int)$src["f_state"] === 1) {
             $odata = json_decode($src["f_data"] ?? "{}", true) ?: [];
             unset($odata["f_site_print_pending"]);

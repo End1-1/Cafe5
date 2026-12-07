@@ -371,14 +371,17 @@ if (Component-Selected "waiter") {
     Write-Host "  WaiterDesigner.exe <- $designerSrc"
 }
 
-# Every module installer ships a fresh shared updater.
+# Every module installer ships a fresh shared updater from BuildRoot\updater\release.
 $updaterSrc = $ReleasePaths["Updater"]
 $updaterDst = Join-Path $StagingDir "Updater.exe"
 if (-not (Test-Path $updaterSrc)) {
     throw "Missing required build output for Updater: $updaterSrc"
 }
 Copy-Item $updaterSrc $updaterDst -Force
+$updaterVer = (Get-Item $updaterSrc).VersionInfo.FileVersion
+$updaterTime = (Get-Item $updaterSrc).LastWriteTime.ToString("yyyy-MM-dd HH:mm:ss")
 Write-Host "  Updater.exe <- $updaterSrc"
+Write-Host "  Updater version $updaterVer ($updaterTime) -> shared Picasso\updater for all components"
 
 Write-Host "Copying application styles"
 $StyleFiles = @{

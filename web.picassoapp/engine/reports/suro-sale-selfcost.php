@@ -55,8 +55,8 @@ $rows = stmtall("SELECT "
     . "GROUP BY 1 ) avgin ON avgin.f_goods=rr.f_goods "
     . "GROUP BY 1) rp ON rp.f_dish=b.f_dish "
     . "WHERE h.f_state=2 AND b.f_state=1 AND h.f_datecash BETWEEN '$params->date1' AND '$params->date2' $where "
-    . "GROUP BY 1, 2 "
-    . "ORDER BY 1,2")->fetch_all(MYSQLI_NUM);
+    . "GROUP BY 1, 2, 3 "
+    . "ORDER BY 1,2,3")->fetch_all(MYSQLI_NUM);
 
 echo json_encode(
     [

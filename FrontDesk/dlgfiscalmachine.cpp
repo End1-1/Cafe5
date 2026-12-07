@@ -4,6 +4,7 @@
 #include "c5user.h"
 #include "ninterface.h"
 #include <QJsonObject>
+#include <QTime>
 
 DlgFiscalMachine::DlgFiscalMachine(C5User *user, int id, QWidget *parent)
     : QDialog(parent)
@@ -22,6 +23,7 @@ DlgFiscalMachine::DlgFiscalMachine(C5User *user, int id, QWidget *parent)
         ui->labelDept->setEnabled(on);
         ui->sbDefaultDept->setEnabled(on);
     });
+    connect(ui->chWorkHours, &QCheckBox::toggled, this, &DlgFiscalMachine::updateWorkHoursEnabled);
 
     loadData();
 }
@@ -29,6 +31,14 @@ DlgFiscalMachine::DlgFiscalMachine(C5User *user, int id, QWidget *parent)
 DlgFiscalMachine::~DlgFiscalMachine()
 {
     delete ui;
+}
+
+void DlgFiscalMachine::updateWorkHoursEnabled(bool on)
+{
+    ui->labelWorkFrom->setEnabled(on);
+    ui->teWorkFrom->setEnabled(on);
+    ui->labelWorkTo->setEnabled(on);
+    ui->teWorkTo->setEnabled(on);
 }
 
 void DlgFiscalMachine::applyRow(const QJsonObject &row)
@@ -47,6 +57,22 @@ void DlgFiscalMachine::applyRow(const QJsonObject &row)
     ui->sbDefaultDept->setValue(row.value(QStringLiteral("f_default_dept")).toInt(1));
     ui->labelDept->setEnabled(ui->chSimpleHdm->isChecked());
     ui->sbDefaultDept->setEnabled(ui->chSimpleHdm->isChecked());
+
+    ui->chWorkHours->setChecked(row.value(QStringLiteral("f_work_hours")).toInt() == 1);
+    auto parseTime = [](const QJsonValue &v, const QTime &fallback) {
+        const QString s = v.toString().trimmed();
+        if (s.isEmpty()) {
+            return fallback;
+        }
+        QTime t = QTime::fromString(s, QStringLiteral("HH:mm:ss"));
+        if (!t.isValid()) {
+            t = QTime::fromString(s, QStringLiteral("HH:mm"));
+        }
+        return t.isValid() ? t : fallback;
+    };
+    ui->teWorkFrom->setTime(parseTime(row.value(QStringLiteral("f_work_from")), QTime(9, 0)));
+    ui->teWorkTo->setTime(parseTime(row.value(QStringLiteral("f_work_to")), QTime(23, 0)));
+    updateWorkHoursEnabled(ui->chWorkHours->isChecked());
 }
 
 void DlgFiscalMachine::loadData()
@@ -56,6 +82,9 @@ void DlgFiscalMachine::loadData()
             {QStringLiteral("f_id"), 0},
             {QStringLiteral("f_default_dept"), 1},
             {QStringLiteral("f_simple_fiscal"), 0},
+            {QStringLiteral("f_work_hours"), 0},
+            {QStringLiteral("f_work_from"), QStringLiteral("09:00:00")},
+            {QStringLiteral("f_work_to"), QStringLiteral("23:00:00")},
         });
         return;
     }
@@ -83,6 +112,10 @@ void DlgFiscalMachine::trySave()
         return;
     }
 
+    const bool workHours = ui->chWorkHours->isChecked();
+    const QString workFrom = ui->teWorkFrom->time().toString(QStringLiteral("HH:mm:ss"));
+    const QString workTo = ui->teWorkTo->time().toString(QStringLiteral("HH:mm:ss"));
+
     NInterface::query(QStringLiteral("/engine/v2/officen/editors/save"),
                       mUser->mSessionKey,
                       this,
@@ -100,6 +133,9 @@ void DlgFiscalMachine::trySave()
                           {QStringLiteral("f_auto_fiscal"), ui->chAutoFiscal->isChecked() ? 1 : 0},
                           {QStringLiteral("f_default_dept"), ui->sbDefaultDept->value()},
                           {QStringLiteral("f_simple_fiscal"), ui->chSimpleHdm->isChecked() ? 1 : 0},
+                          {QStringLiteral("f_work_hours"), workHours ? 1 : 0},
+                          {QStringLiteral("f_work_from"), workHours ? workFrom : QString()},
+                          {QStringLiteral("f_work_to"), workHours ? workTo : QString()},
                       },
                       [this](const QJsonObject &jdoc) {
                           mId = jdoc.value(QStringLiteral("f_id")).toInt(mId);

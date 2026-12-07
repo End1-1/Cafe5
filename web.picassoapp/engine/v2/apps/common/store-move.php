@@ -38,6 +38,75 @@ class StoreMove extends Auth
         });
     }
 
+    /**
+     * Replace packaging goods with base stock qty/price before posting.
+     * Leaves pack_item_id / pack_qty on each line for store_user (v2 packing report).
+     */
+    private function applyPackagingToInputItems($doc): void
+    {
+        if (!isset($doc->items) || !is_array($doc->items) || count($doc->items) === 0) {
+            return;
+        }
+        $ids = [];
+        foreach ($doc->items as $item) {
+            $row = (array)$item;
+            $id = (int)($row["item_id"] ?? 0);
+            if ($id > 0) {
+                $ids[$id] = $id;
+            }
+        }
+        if (empty($ids)) {
+            return;
+        }
+        $idList = array_values($ids);
+        $placeholders = implode(",", array_fill(0, count($idList), "?"));
+        $types = str_repeat("i", count($idList));
+        $rows = $this->select(
+            "SELECT f_goods, f_base, f_qty FROM c_goods_packaging WHERE f_goods IN ($placeholders)",
+            $types,
+            $idList
+        )->fetch_all(MYSQLI_ASSOC);
+        if (empty($rows)) {
+            return;
+        }
+        $map = [];
+        foreach ($rows as $r) {
+            $factor = (float)$r["f_qty"];
+            if ($factor <= 0) {
+                continue;
+            }
+            $map[(int)$r["f_goods"]] = [
+                "base" => (int)$r["f_base"],
+                "qty" => $factor,
+            ];
+        }
+        if (empty($map)) {
+            return;
+        }
+        foreach ($doc->items as $idx => $item) {
+            $isObj = is_object($item);
+            $row = $isObj ? (array)$item : $item;
+            $packId = (int)($row["item_id"] ?? 0);
+            if ($packId <= 0 || !isset($map[$packId])) {
+                continue;
+            }
+            $packQty = (float)($row["qty"] ?? 0);
+            $packPrice = (float)($row["price"] ?? $row["f_price"] ?? 0);
+            $factor = (float)$map[$packId]["qty"];
+            $stockQty = $packQty * $factor;
+            if ($stockQty <= 0) {
+                continue;
+            }
+            $stockPrice = ($packQty * $packPrice) / $stockQty;
+            $row["pack_item_id"] = $packId;
+            $row["pack_qty"] = $packQty;
+            $row["item_id"] = (int)$map[$packId]["base"];
+            $row["qty"] = $stockQty;
+            $row["price"] = $stockPrice;
+            $doc->items[$idx] = $isObj ? (object)$row : $row;
+        }
+    }
+
     /** @throws StoreInputError */
     private function postInput($doc, ?string $jobId = null): array
     {
@@ -48,6 +117,7 @@ class StoreMove extends Auth
             $lineCount = (isset($doc->items) && is_array($doc->items)) ? count($doc->items) : 0;
             $this->writeJobProgress($jobId, "start", 0, $lineCount, 0, 0);
         }
+        $this->applyPackagingToInputItems($doc);
         $json = json_encode($doc, JSON_UNESCAPED_UNICODE);
         $result = $this->runStoreOperation([(int)($doc->doc_store_in ?? 0)], function () use ($json) {
             $res = $this->callStoreFunction("sf_store2_input", $json);
@@ -453,12 +523,18 @@ class StoreMove extends Auth
         $sql = <<<EOD
         select su.f_id, su.f_item_id, g.f_name f_item_name, su.f_qty, su.f_price, su.f_total,
         su.f_comment, if (length(g.f_adg)>0, g.f_adg, gr.f_adgcode) as f_adg,
-        u.f_name as f_unit_name, st.f_expiry_date
+        u.f_name as f_unit_name, st.f_expiry_date,
+        su.f_pack_item_id, su.f_pack_qty,
+        gp.f_name as f_pack_item_name, up.f_name as f_pack_unit_name,
+        if (length(gp.f_adg)>0, gp.f_adg, grp.f_adgcode) as f_pack_adg
         from store_user su
         left join c_goods g on g.f_id=su.f_item_id
         left join c_groups gr on gr.f_id=g.f_group
         left join c_units u on u.f_id=g.f_unit
         left join store_stock st on st.f_id=su.f_id
+        left join c_goods gp on gp.f_id=su.f_pack_item_id
+        left join c_groups grp on grp.f_id=gp.f_group
+        left join c_units up on up.f_id=gp.f_unit
         where su.f_doc=?
         order by su.f_row
         EOD;

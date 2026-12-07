@@ -141,14 +141,9 @@ C5MainWindow::C5MainWindow(QWidget *parent) :
     connect(ctrlDashboard, SIGNAL(activated()), this, SLOT(showDashboard()));
     C5Dialog::setMainWindow(this);
     __mainWindow = this;
-    QVariant menuPanelIsVisible = C5Config::getRegValue("menupanel");
-
-    if(!menuPanelIsVisible.isValid()) {
-        menuPanelIsVisible = true;
-    }
-
-    ui->wshowmenu->setVisible(!menuPanelIsVisible.toBool());
-    ui->wMenu->setVisible(menuPanelIsVisible.toBool());
+    // Legacy left menu is shown only for full administrators (group == 1) after login.
+    ui->wshowmenu->setVisible(false);
+    ui->wMenu->setVisible(false);
     ui->actionLogout->setVisible(false);
     ui->actionChange_password->setVisible(false);
     connect(&fTimer, SIGNAL(timeout()), this, SLOT(updateTimeout()));
@@ -280,7 +275,9 @@ void C5MainWindow::removeBroadcastListener(C5Widget *w)
 void C5MainWindow::postLoginSetup()
 {
     showMaximized();
-    setDB();
+    if(canUseLegacyMenu()) {
+        setDB();
+    }
     enableMenu(true);
     ui->actionLogout->setVisible(true);
     ui->actionChange_password->setVisible(true);
@@ -461,8 +458,35 @@ void C5MainWindow::enableMenu(bool v)
             auto *wd = new WDashboard(mUser);
             ui->tabWidget->insertTab(0, wd, tr("Dashboard"));
         }
+
+        applyLegacyMenuVisibility();
     } else {
+        ui->wMenu->setVisible(false);
+        ui->wshowmenu->setVisible(false);
     }
+}
+
+bool C5MainWindow::canUseLegacyMenu() const
+{
+    return mUser && mUser->group() == 1;
+}
+
+void C5MainWindow::applyLegacyMenuVisibility()
+{
+    if(!canUseLegacyMenu()) {
+        ui->wMenu->setVisible(false);
+        ui->wshowmenu->setVisible(false);
+        return;
+    }
+
+    QVariant menuPanelIsVisible = C5Config::getRegValue("menupanel");
+
+    if(!menuPanelIsVisible.isValid()) {
+        menuPanelIsVisible = true;
+    }
+
+    ui->wshowmenu->setVisible(!menuPanelIsVisible.toBool());
+    ui->wMenu->setVisible(menuPanelIsVisible.toBool());
 }
 
 QListWidgetItem* C5MainWindow::
@@ -1123,6 +1147,11 @@ void C5MainWindow::setDB()
 
 void C5MainWindow::on_btnHideMenu_clicked()
 {
+    if(!canUseLegacyMenu()) {
+        applyLegacyMenuVisibility();
+        return;
+    }
+
     ui->wMenu->setVisible(!ui->wMenu->isVisible());
     ui->wshowmenu->setVisible(!ui->wshowmenu->isVisible());
     C5Config::setRegValue("menupanel", ui->wMenu->isVisible());
@@ -1196,6 +1225,11 @@ void C5MainWindow::readFavoriteMenu()
 
 void C5MainWindow::on_btnShowMenu_clicked()
 {
+    if(!canUseLegacyMenu()) {
+        applyLegacyMenuVisibility();
+        return;
+    }
+
     ui->wMenu->setVisible(!ui->wMenu->isVisible());
     ui->wshowmenu->setVisible(!ui->wshowmenu->isVisible());
     C5Config::setRegValue("menupanel", ui->wMenu->isVisible());

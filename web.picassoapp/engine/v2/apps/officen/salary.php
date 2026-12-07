@@ -35,8 +35,8 @@ class Salary extends Auth
     }
 
     /**
-     * Staff who checked out on the given calendar day (DATE(f_out) = day).
-     * Still-open shifts (f_out IS NULL) are not included.
+     * Staff with attendance on the day: checked out (DATE(f_out)=day) or still open (f_out IS NULL, DATE(f_in)=day).
+     * Open shifts are included with f_shift_closed=false so salary is not calculated until checkout.
      */
     public function AutofillAccrual($params)
     {
@@ -56,16 +56,20 @@ class Salary extends Auth
             COALESCE(NULLIF(a.f_position, 0), u.f_group) AS f_position,
             gr.f_name AS f_position_name,
             (SELECT COALESCE(SUM(ss.f_amount_credit) - SUM(ss.f_amount_debit), 0)
-             FROM s_salary ss WHERE ss.f_staff = u.f_id) AS f_debt
+             FROM s_salary ss WHERE ss.f_staff = u.f_id) AS f_debt,
+            a.f_out,
+            a.f_in
         FROM s_attendance a
         INNER JOIN s_user u ON u.f_id = a.f_worker
         LEFT JOIN s_user_group gr ON gr.f_id = COALESCE(NULLIF(a.f_position, 0), u.f_group)
-        WHERE a.f_out IS NOT NULL
-          AND DATE(a.f_out) = ?
-        ORDER BY a.f_worker, a.f_out DESC
+        WHERE (a.f_out IS NOT NULL AND DATE(a.f_out) = ?)
+           OR (a.f_out IS NULL AND DATE(a.f_in) = ?)
+        ORDER BY a.f_worker,
+                 CASE WHEN a.f_out IS NULL THEN 1 ELSE 0 END,
+                 COALESCE(a.f_out, a.f_in) DESC
         SQL;
 
-        $rows = $this->select($sql, 's', [$date])->fetch_all(MYSQLI_ASSOC);
+        $rows = $this->select($sql, 'ss', [$date, $date])->fetch_all(MYSQLI_ASSOC);
 
         $seen = [];
         $items = [];
@@ -76,6 +80,7 @@ class Salary extends Auth
             }
             $seen[$staffId] = true;
             $times = $this->attendanceTimesForDay($staffId, $date);
+            $shiftClosed = ($times['out'] ?? '') !== '';
             $items[] = [
                 'f_staff' => $staffId,
                 'f_staff_name' => (string)($row['f_staff_name'] ?? ''),
@@ -84,6 +89,7 @@ class Salary extends Auth
                 'f_debt' => (float)($row['f_debt'] ?? 0),
                 'f_time_in' => $times['in'],
                 'f_time_out' => $times['out'],
+                'f_shift_closed' => $shiftClosed,
             ];
         }
 
@@ -112,10 +118,12 @@ class Salary extends Auth
             gr.f_name AS f_position_name,
             COALESCE(s.f_fixed, 0) AS f_fixed,
             COALESCE(s.f_calculated, 0) AS f_calculated,
+            COALESCE(s.f_dish_taxable_base, 0) AS f_dish_taxable_base,
             COALESCE(s.f_bonus, 0) AS f_bonus,
             COALESCE(s.f_fine, 0) AS f_fine,
             COALESCE(s.f_amount_credit, 0) AS f_amount_credit,
             COALESCE(s.f_amount_debit, 0) AS f_amount_debit,
+            COALESCE(s.f_cashbox_id, 0) AS f_cashbox_id,
             (SELECT COALESCE(SUM(ss.f_amount_credit) - SUM(ss.f_amount_debit), 0)
              FROM s_salary ss WHERE ss.f_staff = s.f_staff) AS f_debt
         FROM s_salary s
@@ -128,23 +136,57 @@ class Salary extends Auth
 
         $items = $this->select($sql, "si", [$date, $f_type])->fetch_all(MYSQLI_ASSOC);
         $paidByStaff = [];
+        $cashboxByStaff = [];
         if ($f_type === 1) {
             $paidRows = $this->select(
-                "SELECT f_staff, COALESCE(SUM(f_amount_debit), 0) AS f_paid
+                "SELECT f_staff,
+                        COALESCE(SUM(f_amount_debit), 0) AS f_paid,
+                        COALESCE(MAX(f_cashbox_id), 0) AS f_cashbox_id
                  FROM s_salary WHERE f_date=? AND f_type=2 GROUP BY f_staff",
                 "s",
                 [$date]
             )->fetch_all(MYSQLI_ASSOC);
             foreach ($paidRows as $pr) {
-                $paidByStaff[(int)$pr["f_staff"]] = (float)$pr["f_paid"];
+                $sid = (int)$pr["f_staff"];
+                $paidByStaff[$sid] = (float)$pr["f_paid"];
+                $cashboxByStaff[$sid] = (int)$pr["f_cashbox_id"];
             }
         }
+        $cashboxNames = [];
         foreach ($items as &$item) {
             $times = $this->attendanceTimesForDay((int)($item["f_staff"] ?? 0), (string)$date);
             $item["f_time_in"] = $times["in"];
             $item["f_time_out"] = $times["out"];
+            $item["f_shift_closed"] = ($times["out"] ?? "") !== "";
             if ($f_type === 1) {
-                $item["f_paid"] = $paidByStaff[(int)($item["f_staff"] ?? 0)] ?? 0.0;
+                $sid = (int)($item["f_staff"] ?? 0);
+                $paid = (float)($paidByStaff[$sid] ?? 0.0);
+                $item["f_paid"] = $paid;
+                $item["f_payment_posted"] = $paid > 0.001 ? 1 : 0;
+                $cbId = (int)($cashboxByStaff[$sid] ?? 0);
+                $item["f_cashbox_id"] = $cbId;
+                if ($cbId > 0) {
+                    if (!isset($cashboxNames[$cbId])) {
+                        $cb = $this->select("SELECT f_name FROM cash_box WHERE f_id=?", "i", [$cbId])->fetch_assoc();
+                        $cashboxNames[$cbId] = (string)($cb["f_name"] ?? "");
+                    }
+                    $item["f_cashbox_name"] = $cashboxNames[$cbId];
+                } else {
+                    $item["f_cashbox_name"] = "";
+                }
+            } else {
+                $paid = (float)($item["f_amount_debit"] ?? 0);
+                $item["f_payment_posted"] = $paid > 0.001 ? 1 : 0;
+                $cbId = (int)($item["f_cashbox_id"] ?? 0);
+                if ($cbId > 0) {
+                    if (!isset($cashboxNames[$cbId])) {
+                        $cb = $this->select("SELECT f_name FROM cash_box WHERE f_id=?", "i", [$cbId])->fetch_assoc();
+                        $cashboxNames[$cbId] = (string)($cb["f_name"] ?? "");
+                    }
+                    $item["f_cashbox_name"] = $cashboxNames[$cbId];
+                } else {
+                    $item["f_cashbox_name"] = "";
+                }
             }
         }
         unset($item);
@@ -351,44 +393,90 @@ class Salary extends Auth
     }
 
     /**
+     * Remove all salary cash ops for the statement and reverse float on any sessions that had them.
+     * Cashboxes may work without sessions — no open-shift requirement.
+     */
+    private function unpostAllPaymentCash(string $uuid): void
+    {
+        if ($uuid === "") {
+            return;
+        }
+        $rows = $this->select(
+            "SELECT op.f_session_id,
+                    COALESCE(SUM(CASE WHEN op.f_affects_float = 1 THEN op.f_credit - op.f_debit ELSE 0 END), 0) AS f_delta
+             FROM cash_operations op
+             WHERE op.f_order_id = ?
+               AND COALESCE(op.f_session_id, 0) > 0
+             GROUP BY op.f_session_id",
+            "s",
+            [$uuid]
+        )->fetch_all(MYSQLI_ASSOC);
+        foreach ($rows as $r) {
+            cash_ops_adjust_session_float($this, (int)$r["f_session_id"], (float)$r["f_delta"]);
+        }
+        $this->select(
+            "DELETE FROM cash_operations WHERE f_order_id = ?",
+            "s",
+            [$uuid],
+            true
+        );
+    }
+
+    /**
      * One salary cash operation per employee.
-     * $sessionId 0 is only used when no shift is open; an open shift must receive the payout.
+     * Session is optional: attach to open shift when present, otherwise session 0.
      *
-     * @param list<array{staff:int,amount:float}> $payments
+     * @param list<array{staff:int,amount:float,cashbox?:int,payment_type?:int,currency?:int}> $payments
      */
     private function postPaymentCash(string $uuid, string $date, int $cashboxId, int $paymentTypeId, int $currencyId, int $sessionId, array $payments): void
     {
         $now = date("Y-m-d H:i:s");
         $dateLabel = date("d.m.Y", strtotime($date));
-        $floatDelta = 0.0;
+        $floatBySession = [];
 
         foreach ($payments as $p) {
+            $rowCashbox = max(0, (int)($p["cashbox"] ?? $cashboxId));
+            if ($rowCashbox <= 0) {
+                continue;
+            }
+            $rowPaymentType = max(0, (int)($p["payment_type"] ?? $paymentTypeId));
+            if ($rowPaymentType <= 0) {
+                $rowPaymentType = $rowCashbox;
+            }
+            $rowCurrency = max(1, (int)($p["currency"] ?? $currencyId));
+            $rowSession = array_key_exists("session", $p)
+                ? max(0, (int)$p["session"])
+                : $sessionId;
+            if (!array_key_exists("session", $p) && $rowCashbox !== $cashboxId) {
+                $rowSession = $this->openSessionId($rowCashbox);
+            }
+
             $u = $this->select("SELECT TRIM(CONCAT(COALESCE(f_last, ''), ' ', COALESCE(f_first, ''))) AS f_name FROM s_user WHERE f_id=?",
                 "i", [$p["staff"]])->fetch_assoc();
             // Store English template text; translate_cash_operation_comment localizes on display.
             $comment = "Salary payment " . $dateLabel . ": " . (string)($u["f_name"] ?? $p["staff"]);
-            // cash_box.f_id is the payment method; use the cashbox row for float, not a separate type id.
-            $affects = ($sessionId > 0 && payment_type_is_cash($this, $cashboxId > 0 ? $cashboxId : $paymentTypeId)) ? 1 : 0;
+            $affects = ($rowSession > 0 && payment_type_is_cash($this, $rowCashbox)) ? 1 : 0;
             cash_ops_insert($this, [
-                "f_cashbox_id" => $cashboxId,
-                "f_session_id" => $sessionId,
+                "f_cashbox_id" => $rowCashbox,
+                "f_session_id" => $rowSession,
                 "f_order_id" => $uuid,
                 "f_user" => (int)$this->userid,
+                "f_staff" => max(0, (int)($p["staff"] ?? 0)),
                 "f_operation_type" => CASH_OP_SALARIES,
-                "f_payment_type_id" => $paymentTypeId,
+                "f_payment_type_id" => $rowPaymentType,
                 "f_datetime" => $now,
                 "f_debit" => 0,
                 "f_credit" => $p["amount"],
-                "f_currency_id" => $currencyId,
+                "f_currency_id" => $rowCurrency,
                 "f_affects_float" => $affects,
                 "f_comment" => mb_substr($comment, 0, 255),
             ]);
-            if ($affects) {
-                $floatDelta -= $p["amount"];
+            if ($affects && $rowSession > 0) {
+                $floatBySession[$rowSession] = ($floatBySession[$rowSession] ?? 0.0) - (float)$p["amount"];
             }
         }
-        if ($sessionId > 0) {
-            cash_ops_adjust_session_float($this, $sessionId, $floatDelta);
+        foreach ($floatBySession as $sid => $delta) {
+            cash_ops_adjust_session_float($this, (int)$sid, (float)$delta);
         }
     }
 
@@ -482,19 +570,7 @@ class Salary extends Auth
                 $header = $this->paymentHeader($date);
                 if ($header) {
                     $uuid = (string)$header["f_uuid"];
-                    $rows = $this->paymentCashRows($uuid);
-                    $closedNet = $this->closedPaymentNet($rows);
-                    $this->unpostAdjustablePaymentCash($uuid);
-                    if ($this->hasClosedPaymentCash($rows) && abs($closedNet) >= 0.009) {
-                        $this->postUnboundSalaryDifference(
-                            $uuid,
-                            $date,
-                            (int)$header["f_cashbox_id"],
-                            (int)$header["f_payment_type_id"],
-                            max(1, (int)$header["f_currency_id"]),
-                            -$closedNet
-                        );
-                    }
+                    $this->unpostAllPaymentCash($uuid);
                     $this->select("DELETE FROM s_salary_payment_doc WHERE f_date = ?", "s", [$date], true);
                 }
             }
@@ -511,7 +587,7 @@ class Salary extends Auth
 
     /**
      * One employee payout for a date. Appends a payment row and a cash operation.
-     * The date keeps a single payment source: a different cashbox is rejected.
+     * Different cashboxes on the same date are allowed; cash session is optional.
      */
     public function PayOne($params)
     {
@@ -542,7 +618,7 @@ class Salary extends Auth
         }
 
         $cashboxId = max(0, (int)($params->cashbox_id ?? 0));
-        $paymentTypeId = (int)($params->payment_type_id ?? PAYMENT_TYPE_CASH);
+        $paymentTypeId = (int)($params->payment_type_id ?? ($cashboxId > 0 ? $cashboxId : PAYMENT_TYPE_CASH));
         $currencyId = 1;
         if ($cashboxId > 0) {
             $methodBox = cashbox_for_payment_type($this, $paymentTypeId);
@@ -558,27 +634,13 @@ class Salary extends Auth
                 dieWithCode(Translator::t("Cashbox not found"));
             }
             $currencyId = max(1, (int)($cb["f_currency_id"] ?? 1));
-            if (!cash_ops_records_payment($paymentTypeId)) {
-                dieWithCode(Translator::t("Invalid payment type"));
+            if ($paymentTypeId <= 0) {
+                $paymentTypeId = $cashboxId;
             }
         }
 
         $header = $this->paymentHeader($date);
-        if ($header && (int)$header["f_cashbox_id"] !== $cashboxId) {
-            $source = "";
-            $existingBox = (int)$header["f_cashbox_id"];
-            if ($existingBox > 0) {
-                $named = $this->select("SELECT f_name FROM cash_box WHERE f_id=?", "i", [$existingBox])->fetch_assoc();
-                $source = trim((string)($named["f_name"] ?? ""));
-            }
-            $msg = Translator::t("Salary for this date is already recorded with another payment source");
-            if ($source !== "") {
-                $msg .= ": " . $source;
-            }
-            dieWithCode($msg);
-        }
-
-        $payOneSessionId = $cashboxId > 0 ? $this->requireOpenSession($cashboxId) : 0;
+        $payOneSessionId = $cashboxId > 0 ? $this->openSessionId($cashboxId) : 0;
 
         $this->beginTransaction();
         try {
@@ -593,6 +655,7 @@ class Salary extends Auth
                 "f_fine" => 0,
                 "f_amount_credit" => 0,
                 "f_amount_debit" => $amount,
+                "f_cashbox_id" => $cashboxId,
             ]);
 
             if ($this->select("SHOW TABLES LIKE 's_salary_payment_doc'")->num_rows > 0) {
@@ -600,18 +663,26 @@ class Salary extends Auth
                 if ($uuid === "") {
                     $uuid = uuid_v4();
                 }
+                $headerCashbox = $cashboxId;
+                if (is_array($header) && (int)($header["f_cashbox_id"] ?? 0) > 0
+                    && (int)$header["f_cashbox_id"] !== $cashboxId) {
+                    $headerCashbox = 0;
+                }
                 $this->select(
                     "INSERT INTO s_salary_payment_doc (f_date, f_uuid, f_cashbox_id, f_payment_type_id, f_currency_id, f_user, f_updated)
                      VALUES (?, ?, ?, ?, ?, ?, NOW())
                      ON DUPLICATE KEY UPDATE
                         f_uuid = IF(CHAR_LENGTH(f_uuid) < 8, VALUES(f_uuid), f_uuid),
+                        f_cashbox_id = VALUES(f_cashbox_id),
+                        f_payment_type_id = VALUES(f_payment_type_id),
+                        f_currency_id = VALUES(f_currency_id),
                         f_user = VALUES(f_user),
                         f_updated = NOW()",
                     "ssiiii",
-                    [$date, $uuid, $cashboxId, $paymentTypeId, $currencyId, (int)$this->userid],
+                    [$date, $uuid, $headerCashbox, $paymentTypeId, $currencyId, (int)$this->userid],
                     true
                 );
-                if ($cashboxId > 0 && $payOneSessionId > 0) {
+                if ($cashboxId > 0) {
                     $this->postPaymentCash(
                         $uuid,
                         $date,
@@ -619,7 +690,9 @@ class Salary extends Auth
                         $paymentTypeId,
                         $currencyId,
                         $payOneSessionId,
-                        [["staff" => $staff, "amount" => $amount]]
+                        [["staff" => $staff, "amount" => $amount, "cashbox" => $cashboxId,
+                          "payment_type" => $paymentTypeId, "currency" => $currencyId,
+                          "session" => $payOneSessionId]]
                     );
                 }
             }
@@ -641,6 +714,446 @@ class Salary extends Auth
         $this->echoResult();
     }
 
+    /**
+     * Staff ids that already have a posted type=2 payout on the date.
+     *
+     * @return array<int,true>
+     */
+    private function postedPaymentStaff(string $date): array
+    {
+        $rows = $this->select(
+            "SELECT DISTINCT f_staff FROM s_salary WHERE f_date=? AND f_type=2 AND f_staff > 0",
+            "s",
+            [$date]
+        )->fetch_all(MYSQLI_ASSOC);
+        $out = [];
+        foreach ($rows as $r) {
+            $sid = (int)($r["f_staff"] ?? 0);
+            if ($sid > 0) {
+                $out[$sid] = true;
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Append new type=2 rows and cash ops only. Existing payouts stay untouched.
+     *
+     * @param list<array{staff:int,position:int,amount:float,cashbox:int}> $candidates
+     * @param array<int,true> $alreadyPaid
+     */
+    private function appendNewPayments(string $date, array $candidates, array $alreadyPaid, int $docCashboxId, int $docPaymentTypeId): void
+    {
+        $payments = [];
+        foreach ($candidates as $ap) {
+            $staff = (int)($ap["staff"] ?? 0);
+            $position = (int)($ap["position"] ?? 0);
+            $debit = round((float)($ap["amount"] ?? 0), 2);
+            $rowCashbox = max(0, (int)($ap["cashbox"] ?? 0));
+            if ($staff <= 0 || $debit <= 0.001 || isset($alreadyPaid[$staff])) {
+                continue;
+            }
+            if ($position <= 0) {
+                $ur = $this->select("select f_group from s_user where f_id=?", "i", [$staff])->fetch_assoc();
+                $position = (int)($ur["f_group"] ?? 0);
+            }
+            if ($position <= 0) {
+                continue;
+            }
+            $this->insert("s_salary", [
+                "f_date" => $date,
+                "f_type" => 2,
+                "f_staff" => $staff,
+                "f_position" => $position,
+                "f_fixed" => 0,
+                "f_calculated" => 0,
+                "f_bonus" => 0,
+                "f_fine" => 0,
+                "f_amount_credit" => 0,
+                "f_amount_debit" => $debit,
+                "f_cashbox_id" => $rowCashbox,
+            ]);
+            $payments[] = [
+                "staff" => $staff,
+                "amount" => $debit,
+                "cashbox" => $rowCashbox,
+            ];
+            $alreadyPaid[$staff] = true;
+        }
+
+        if (empty($payments)) {
+            return;
+        }
+        if ($this->select("SHOW TABLES LIKE 's_salary_payment_doc'")->num_rows === 0) {
+            return;
+        }
+
+        require_once __DIR__ . "/../worker/cash-ops-helper.php";
+        $header = $this->paymentHeader($date);
+        $uuid = is_array($header) ? trim((string)($header["f_uuid"] ?? "")) : "";
+        if ($uuid === "") {
+            $uuid = uuid_v4();
+        }
+
+        $cashboxMeta = [];
+        $usedCashboxes = [];
+        foreach ($payments as &$p) {
+            $cbId = max(0, (int)($p["cashbox"] ?? 0));
+            $p["cashbox"] = $cbId;
+            if ($cbId <= 0) {
+                $p["payment_type"] = PAYMENT_TYPE_CASH;
+                $p["currency"] = 1;
+                $p["session"] = 0;
+                continue;
+            }
+            if (!isset($cashboxMeta[$cbId])) {
+                $cb = $this->select("SELECT f_currency_id FROM cash_box WHERE f_id=?", "i", [$cbId])->fetch_assoc();
+                if (!$cb) {
+                    throw new RuntimeException(Translator::t("Cashbox not found"));
+                }
+                $cashboxMeta[$cbId] = [
+                    "currency" => max(1, (int)($cb["f_currency_id"] ?? 1)),
+                    "session" => $this->openSessionId($cbId),
+                ];
+            }
+            $p["payment_type"] = $cbId;
+            $p["currency"] = $cashboxMeta[$cbId]["currency"];
+            $p["session"] = $cashboxMeta[$cbId]["session"];
+            $usedCashboxes[$cbId] = true;
+        }
+        unset($p);
+
+        $headerCashbox = $docCashboxId;
+        $headerPaymentType = $docPaymentTypeId;
+        $headerCurrency = 1;
+        if (is_array($header) && (int)($header["f_cashbox_id"] ?? 0) > 0) {
+            // Keep an already stored header cashbox when present.
+            $headerCashbox = (int)$header["f_cashbox_id"];
+            $headerPaymentType = max(0, (int)($header["f_payment_type_id"] ?? $headerPaymentType));
+            $headerCurrency = max(1, (int)($header["f_currency_id"] ?? 1));
+        } elseif ($headerCashbox > 0 && isset($cashboxMeta[$headerCashbox])) {
+            $headerCurrency = $cashboxMeta[$headerCashbox]["currency"] ?? 1;
+        } elseif (count($usedCashboxes) === 1) {
+            $only = (int)array_keys($usedCashboxes)[0];
+            if ($headerCashbox <= 0) {
+                $headerCashbox = $only;
+                $headerPaymentType = $only;
+            }
+            $headerCurrency = $cashboxMeta[$only]["currency"] ?? 1;
+        } elseif ($headerCashbox > 0) {
+            $cb = $this->select("SELECT f_currency_id FROM cash_box WHERE f_id=?", "i", [$headerCashbox])->fetch_assoc();
+            $headerCurrency = max(1, (int)($cb["f_currency_id"] ?? 1));
+        }
+
+        $this->select(
+            "INSERT INTO s_salary_payment_doc (f_date, f_uuid, f_cashbox_id, f_payment_type_id, f_currency_id, f_user, f_updated)
+             VALUES (?, ?, ?, ?, ?, ?, NOW())
+             ON DUPLICATE KEY UPDATE
+                f_uuid = IF(CHAR_LENGTH(f_uuid) < 8, VALUES(f_uuid), f_uuid),
+                f_cashbox_id = IF(f_cashbox_id > 0, f_cashbox_id, VALUES(f_cashbox_id)),
+                f_payment_type_id = IF(f_payment_type_id > 0, f_payment_type_id, VALUES(f_payment_type_id)),
+                f_currency_id = IF(f_currency_id > 0, f_currency_id, VALUES(f_currency_id)),
+                f_user = VALUES(f_user), f_updated = NOW()",
+            "ssiiii",
+            [$date, $uuid, $headerCashbox, $headerPaymentType, $headerCurrency, (int)$this->userid],
+            true
+        );
+
+        // Re-read uuid in case an older header already had one.
+        $header = $this->paymentHeader($date);
+        $uuid = is_array($header) ? trim((string)($header["f_uuid"] ?? $uuid)) : $uuid;
+
+        $cashPayments = array_values(array_filter($payments, static function ($p) {
+            return (int)($p["cashbox"] ?? 0) > 0 && (float)($p["amount"] ?? 0) > 0.001;
+        }));
+        if (!empty($cashPayments)) {
+            $this->postPaymentCash(
+                $uuid,
+                $date,
+                $headerCashbox,
+                $headerPaymentType,
+                $headerCurrency,
+                0,
+                $cashPayments
+            );
+        }
+    }
+
+    /**
+     * Unpost open-shift (or unbound) salary cash ops for one employee.
+     * Closed-shift rows stay; their net credit is returned as locked_by_cashbox.
+     *
+     * @return array{found:bool, locked_by_cashbox:array<int,float>}
+     */
+    private function unpostStaffPaymentCash(string $uuid, int $staff, float $amount, string $staffName): array
+    {
+        $empty = ["found" => false, "locked_by_cashbox" => []];
+        if ($uuid === "" || $staff <= 0) {
+            return $empty;
+        }
+        require_once __DIR__ . "/../worker/cash-ops-helper.php";
+
+        $hasStaffCol = $this->select("SHOW COLUMNS FROM cash_operations LIKE 'f_staff'")->num_rows > 0;
+        $ops = [];
+        if ($hasStaffCol) {
+            // Original payouts only (credit); skip cancel-return debits on the same document.
+            $ops = $this->select(
+                "SELECT op.f_id, op.f_cashbox_id, op.f_session_id, op.f_credit, op.f_debit,
+                        op.f_affects_float, COALESCE(cs.f_state, 0) AS f_session_state
+                 FROM cash_operations op
+                 LEFT JOIN cash_session cs ON cs.f_id = op.f_session_id
+                 WHERE op.f_order_id = ?
+                   AND op.f_operation_type = ?
+                   AND op.f_staff = ?
+                   AND op.f_credit > 0.009",
+                "sii",
+                [$uuid, CASH_OP_SALARIES, $staff]
+            )->fetch_all(MYSQLI_ASSOC);
+        }
+
+        // Legacy rows without f_staff: match by amount + comment containing the employee name.
+        if (empty($ops)) {
+            $name = trim($staffName);
+            $all = $this->select(
+                "SELECT op.f_id, op.f_cashbox_id, op.f_session_id, op.f_credit, op.f_debit,
+                        op.f_affects_float, op.f_comment, COALESCE(cs.f_state, 0) AS f_session_state
+                 FROM cash_operations op
+                 LEFT JOIN cash_session cs ON cs.f_id = op.f_session_id
+                 WHERE op.f_order_id = ?
+                   AND op.f_operation_type = ?
+                   AND op.f_credit > 0.009",
+                "si",
+                [$uuid, CASH_OP_SALARIES]
+            )->fetch_all(MYSQLI_ASSOC);
+            foreach ($all as $op) {
+                $credit = round((float)($op["f_credit"] ?? 0), 2);
+                if ($amount > 0.001 && abs($credit - $amount) > 0.009) {
+                    continue;
+                }
+                $comment = (string)($op["f_comment"] ?? "");
+                if ($name !== "" && $name !== "0" && mb_stripos($comment, $name) === false) {
+                    continue;
+                }
+                $ops[] = $op;
+            }
+        }
+
+        if (empty($ops)) {
+            return $empty;
+        }
+
+        $floatBySession = [];
+        $ids = [];
+        $lockedByCashbox = [];
+        foreach ($ops as $op) {
+            $sid = (int)($op["f_session_id"] ?? 0);
+            $state = (int)($op["f_session_state"] ?? 0);
+            $net = round((float)$op["f_credit"] - (float)$op["f_debit"], 2);
+            $cb = (int)($op["f_cashbox_id"] ?? 0);
+
+            // Closed shift: keep history, reverse via cancel return on the current shift.
+            if ($sid > 0 && $state !== 1) {
+                if ($cb > 0 && $net > 0.009) {
+                    $lockedByCashbox[$cb] = ($lockedByCashbox[$cb] ?? 0.0) + $net;
+                }
+                continue;
+            }
+
+            // Open shift or unbound: remove the original row.
+            $ids[] = (int)$op["f_id"];
+            if ($sid > 0 && (int)($op["f_affects_float"] ?? 0) === 1) {
+                $floatBySession[$sid] = ($floatBySession[$sid] ?? 0.0) + $net;
+            }
+        }
+        foreach ($floatBySession as $sid => $delta) {
+            cash_ops_adjust_session_float($this, (int)$sid, (float)$delta);
+        }
+        if (!empty($ids)) {
+            $in = implode(",", array_map("intval", $ids));
+            $this->select("DELETE FROM cash_operations WHERE f_id IN ($in)", "", [], true);
+        }
+
+        return ["found" => true, "locked_by_cashbox" => $lockedByCashbox];
+    }
+
+    /**
+     * Cancel return: money comes back onto the open shift of the cashbox, or unbound if none.
+     * Leaves historical payout rows on closed shifts; books a debit (plus) now.
+     */
+    private function postStaffPaymentCancelReturn(
+        string $uuid,
+        string $date,
+        int $staff,
+        string $staffName,
+        int $cashboxId,
+        float $amount
+    ): void {
+        $amount = round($amount, 2);
+        if ($cashboxId <= 0 || $amount < 0.009) {
+            return;
+        }
+
+        $sessionId = $this->openSessionId($cashboxId);
+        $cb = $this->select("SELECT f_currency_id FROM cash_box WHERE f_id=?", "i", [$cashboxId])->fetch_assoc();
+        $currencyId = max(1, (int)($cb["f_currency_id"] ?? 1));
+        $dateLabel = date("d.m.Y", strtotime($date));
+        $name = trim($staffName) !== "" ? trim($staffName) : (string)$staff;
+        // English template; translate_cash_operation_comment localizes on display.
+        $comment = "Salary payment cancel " . $dateLabel . ": " . $name;
+        $affects = ($sessionId > 0 && payment_type_is_cash($this, $cashboxId)) ? 1 : 0;
+
+        cash_ops_insert($this, [
+            "f_cashbox_id" => $cashboxId,
+            "f_session_id" => $sessionId,
+            "f_order_id" => $uuid,
+            "f_user" => (int)$this->userid,
+            "f_staff" => max(0, $staff),
+            "f_operation_type" => CASH_OP_SALARIES,
+            "f_payment_type_id" => $cashboxId,
+            "f_datetime" => date("Y-m-d H:i:s"),
+            "f_debit" => $amount,
+            "f_credit" => 0,
+            "f_currency_id" => $currencyId,
+            "f_affects_float" => $affects,
+            "f_comment" => mb_substr($comment, 0, 255),
+        ]);
+        if ($affects && $sessionId > 0) {
+            cash_ops_adjust_session_float($this, $sessionId, $amount);
+        }
+    }
+
+    /**
+     * Paid amounts grouped by cashbox (row cashbox, else document cashbox).
+     *
+     * @param list<array<string,mixed>> $paidRows
+     * @return array<int,float>
+     */
+    private function paidAmountsByCashbox(array $paidRows, int $headerCashbox): array
+    {
+        $byCashbox = [];
+        foreach ($paidRows as $r) {
+            $cb = (int)($r["f_cashbox_id"] ?? 0);
+            if ($cb <= 0) {
+                $cb = $headerCashbox;
+            }
+            if ($cb <= 0) {
+                continue;
+            }
+            $byCashbox[$cb] = ($byCashbox[$cb] ?? 0.0) + (float)($r["f_amount_debit"] ?? 0);
+        }
+        return $byCashbox;
+    }
+
+    /**
+     * Cancel a posted salary payout for one employee on a date (right 904).
+     * Open shift / unbound: remove the original cash ops.
+     * Closed / other shift: keep history and book a plus (debit return) on the current open shift,
+     * or unbound on the cashbox when there is no open shift.
+     */
+    public function CancelPayment($params)
+    {
+        if (!$this->permissions->check(CP_T9_SALARY_CANCEL_PAYMENT)) {
+            dieWithCode(Translator::t("Access denied"));
+        }
+
+        $date = trim((string)($params->date ?? ""));
+        $staff = (int)($params->staff ?? $params->f_staff ?? 0);
+        if ($date === "" || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            dieWithCode(Translator::t("Invalid salary date"));
+        }
+        if ($staff <= 0) {
+            dieWithCode(Translator::t("Employee is required"));
+        }
+
+        $paidRows = $this->select(
+            "SELECT f_id, f_amount_debit, f_cashbox_id FROM s_salary
+             WHERE f_date=? AND f_type=2 AND f_staff=?",
+            "si",
+            [$date, $staff]
+        )->fetch_all(MYSQLI_ASSOC);
+        if (empty($paidRows)) {
+            dieWithCode(Translator::t("No salary payment to cancel"));
+        }
+
+        $amount = 0.0;
+        foreach ($paidRows as $r) {
+            $amount += (float)($r["f_amount_debit"] ?? 0);
+        }
+        $amount = round($amount, 2);
+
+        $u = $this->select(
+            "SELECT TRIM(CONCAT(COALESCE(f_last, ''), ' ', COALESCE(f_first, ''))) AS f_name FROM s_user WHERE f_id=?",
+            "i",
+            [$staff]
+        )->fetch_assoc();
+        $staffName = trim((string)($u["f_name"] ?? ""));
+
+        $this->beginTransaction();
+        try {
+            $header = $this->paymentHeader($date);
+            $uuid = is_array($header) ? trim((string)($header["f_uuid"] ?? "")) : "";
+            $headerCashbox = is_array($header) ? (int)($header["f_cashbox_id"] ?? 0) : 0;
+
+            $returnByCashbox = [];
+            if ($uuid !== "") {
+                $unpost = $this->unpostStaffPaymentCash($uuid, $staff, $amount, $staffName);
+                if ($unpost["found"]) {
+                    // Only amounts that sat on a closed shift need a cancel return now.
+                    $returnByCashbox = $unpost["locked_by_cashbox"];
+                } else {
+                    // No matching cash rows — still book the money back from the payout totals.
+                    $returnByCashbox = $this->paidAmountsByCashbox($paidRows, $headerCashbox);
+                }
+            } else {
+                $returnByCashbox = $this->paidAmountsByCashbox($paidRows, $headerCashbox);
+            }
+
+            foreach ($returnByCashbox as $cb => $amt) {
+                $this->postStaffPaymentCancelReturn(
+                    $uuid,
+                    $date,
+                    $staff,
+                    $staffName,
+                    (int)$cb,
+                    round((float)$amt, 2)
+                );
+            }
+
+            $this->select(
+                "DELETE FROM s_salary WHERE f_date=? AND f_type=2 AND f_staff=?",
+                "si",
+                [$date, $staff],
+                true
+            );
+
+            $left = $this->select(
+                "SELECT COUNT(*) AS c FROM s_salary WHERE f_date=? AND f_type=2",
+                "s",
+                [$date]
+            )->fetch_assoc();
+            if ((int)($left["c"] ?? 0) === 0 && $uuid !== "") {
+                // Keep the payment document while historical cash rows (or cancel returns) remain.
+                $orphans = $this->select(
+                    "SELECT COUNT(*) AS c FROM cash_operations WHERE f_order_id=?",
+                    "s",
+                    [$uuid]
+                )->fetch_assoc();
+                if ((int)($orphans["c"] ?? 0) === 0) {
+                    $this->select("DELETE FROM s_salary_payment_doc WHERE f_date=?", "s", [$date], true);
+                }
+            }
+
+            $this->commit();
+        } catch (Throwable $e) {
+            $this->rollback();
+            dieWithCode("Salary cancel failed: " . $e->getMessage());
+        }
+
+        $this->result["status"] = 0;
+        $this->result["cancelled"] = true;
+        $this->echoResult();
+    }
+
     public function Save($params)
     {
         $date = $params->date ?? null;
@@ -658,244 +1171,111 @@ class Salary extends Auth
             dieWithCode("Salary items must be an array");
         }
 
-        // Accrual may also carry immediate payments (f_amount_debit on items).
-        $accrualPayments = [];
-        if ($f_type === 1) {
-            foreach ($itemsRaw as $it) {
-                if (empty($it)) {
-                    continue;
-                }
+        // Document default cashbox; row f_cashbox_id overrides when set. Missing row value falls back to document.
+        $docCashboxId = max(0, (int)($params->cashbox_id ?? 0));
+        $docPaymentTypeId = max(0, (int)($params->payment_type_id ?? 0));
+        if ($docPaymentTypeId <= 0) {
+            $docPaymentTypeId = $docCashboxId > 0 ? $docCashboxId : PAYMENT_TYPE_CASH;
+        }
+
+        // New payouts only (existing type=2 for the staff+date are never rewritten).
+        $paymentCandidates = [];
+        foreach ($itemsRaw as $it) {
+            if (empty($it)) {
+                continue;
+            }
+            $staff = (int)($it->f_staff ?? $it->staff ?? 0);
+            if ($staff <= 0) {
+                continue;
+            }
+            $position = (int)($it->f_position ?? $it->position ?? 0);
+            if ($f_type === 1) {
                 $debit = max(0.0, (float)($it->f_amount_debit ?? $it->amount_debit ?? $it->debit ?? $it->payment ?? 0));
-                if ($debit <= 0.001) {
-                    continue;
-                }
-                $staff = (int)($it->f_staff ?? $it->staff ?? 0);
-                $position = (int)($it->f_position ?? $it->position ?? 0);
-                if ($staff <= 0) {
-                    continue;
-                }
-                $accrualPayments[] = [
-                    "staff" => $staff,
-                    "position" => $position,
-                    "amount" => round($debit, 2),
-                ];
-            }
-        }
-
-        $writePayments = ($f_type === 2) || !empty($accrualPayments);
-        $cashboxId = 0;
-        $paymentTypeId = PAYMENT_TYPE_CASH;
-        $currencyId = 1;
-        $header = null;
-        $existingCash = [];
-        if ($writePayments) {
-            require_once __DIR__ . "/../worker/cash-ops-helper.php";
-            $cashboxId = max(0, (int)($params->cashbox_id ?? 0));
-            $paymentTypeId = (int)($params->payment_type_id ?? PAYMENT_TYPE_CASH);
-            // cashbox_id 0 is "not from cashbox": do not turn it into the cash method's cashbox.
-            if ($cashboxId > 0) {
-                $methodBox = cashbox_for_payment_type($this, $paymentTypeId);
-                if ($methodBox > 0) {
-                    $cashboxId = $methodBox;
-                }
-            }
-            if ($cashboxId > 0) {
-                $cb = $this->select("SELECT f_currency_id FROM cash_box WHERE f_id=?", "i", [$cashboxId])->fetch_assoc();
-                if (!$cb) {
-                    dieWithCode(Translator::t("Cashbox not found"));
-                }
-                $currencyId = max(1, (int)($cb["f_currency_id"] ?? 1));
-                if (!cash_ops_records_payment($paymentTypeId)) {
-                    dieWithCode(Translator::t("Invalid payment type"));
-                }
-            }
-            $header = $this->paymentHeader((string)$date);
-            $existingCash = $this->paymentCashRows((string)($header["f_uuid"] ?? ""));
-            if ($this->hasClosedPaymentCash($existingCash)
-                && ((int)($header["f_cashbox_id"] ?? 0) !== $cashboxId
-                    || (int)($header["f_payment_type_id"] ?? 0) !== $paymentTypeId)) {
-                dieWithCode(Translator::t("Salary cashbox is locked by a closed shift"));
-            }
-
-            $total = 0.0;
-            if ($f_type === 2) {
-                foreach ($itemsRaw as $it) {
-                    $total += max(0.0, (float)($it->f_amount_debit ?? $it->amount_debit ?? $it->debit ?? 0));
-                }
             } else {
-                foreach ($accrualPayments as $p) {
-                    $total += (float)$p["amount"];
-                }
+                $debit = max(0.0, (float)($it->f_amount_debit ?? $it->amount_debit ?? $it->debit ?? 0));
             }
-            $total = round($total, 2);
-            $closedNet = $this->closedPaymentNet($existingCash);
-            $openShare = round($total - $closedNet, 2);
+            if ($debit <= 0.001) {
+                continue;
+            }
+            $rowCashbox = max(0, (int)($it->f_cashbox_id ?? $it->cashbox_id ?? $docCashboxId));
+            $paymentCandidates[] = [
+                "staff" => $staff,
+                "position" => $position,
+                "amount" => round($debit, 2),
+                "cashbox" => $rowCashbox,
+            ];
+        }
 
-            // Fail before rewriting salary rows: cash payout needs an open shift; clearing the
-            // cashbox must not delete open-shift salary ops (that creates the shortage bug).
-            if ($cashboxId > 0 && abs($openShare) >= 0.009) {
-                $this->requireOpenSession($cashboxId);
-            } elseif ($cashboxId <= 0 && abs($openShare) >= 0.009 && $this->hasAdjustablePaymentCash($existingCash)) {
-                $this->respondNeedRemoveCashPayment();
-                return;
+        $canManualBonusFine = $this->permissions->check(CP_T9_SALARY_BONUS_FINE);
+        $prevBonusByStaff = [];
+        if (!$canManualBonusFine && $f_type === 1) {
+            $prevRs = $this->select(
+                "select f_staff, coalesce(f_bonus, 0) as f_bonus
+                 from s_salary where f_date=? and f_type=1",
+                "s",
+                [$date]
+            );
+            while ($prevRow = $prevRs->fetch_assoc()) {
+                $prevBonusByStaff[(int)$prevRow["f_staff"]] = (float)$prevRow["f_bonus"];
             }
         }
 
-        $payments = [];
         $this->beginTransaction();
         try {
-            $this->select("delete from s_salary where f_date=? and f_type=?", "si", [$date, $f_type], true);
+            $alreadyPaid = $this->postedPaymentStaff((string)$date);
 
-            foreach ($itemsRaw as $it) {
-                if (empty($it)) {
-                    continue;
-                }
+            if ($f_type === 1) {
+                // Accrual rows may be rewritten; posted payments stay.
+                $this->select("delete from s_salary where f_date=? and f_type=1", "s", [$date], true);
 
-                $staff = (int)($it->f_staff ?? $it->staff ?? 0);
-                $position = (int)($it->f_position ?? $it->position ?? 0);
-
-                if ($staff <= 0) {
-                    continue;
-                }
-
-                if ($position <= 0) {
-                    $ur = $this->select("select f_group from s_user where f_id=?", "i", [$staff])->fetch_assoc();
-                    $position = (int)($ur["f_group"] ?? 0);
-                }
-
-                if ($position <= 0) {
-                    continue;
-                }
-
-                if ($f_type === 1) {
-                    $fixed = (float)($it->f_fixed ?? 0);
-                    $calculated = (float)($it->f_calculated ?? 0);
-                    $bonus = (float)($it->f_bonus ?? 0);
-                    $fine = max(0.0, (float)($it->f_fine ?? 0));
-                    $credit = max(0.0, $fixed + $calculated + $bonus - $fine);
-                    // Zero accrual is valid: payment is separate; earned amount for the day may be 0.
-
-                    $v = [
-                        "f_date" => $date,
-                        "f_type" => $f_type,
-                        "f_staff" => $staff,
-                        "f_position" => $position,
-                        "f_fixed" => $fixed,
-                        "f_calculated" => $calculated,
-                        "f_bonus" => $bonus,
-                        "f_fine" => $fine,
-                        "f_amount_credit" => $credit,
-                        "f_amount_debit" => 0,
-                    ];
-                } else {
-                    $debit = (float)($it->f_amount_debit ?? $it->amount_debit ?? $it->debit ?? 0);
-                    $credit = 0;
-
-                    if ($debit == 0) {
+                foreach ($itemsRaw as $it) {
+                    if (empty($it)) {
                         continue;
                     }
 
-                    $v = [
-                        "f_date" => $date,
-                        "f_type" => $f_type,
-                        "f_staff" => $staff,
-                        "f_position" => $position,
-                        "f_fixed" => 0,
-                        "f_calculated" => 0,
-                        "f_bonus" => 0,
-                        "f_fine" => 0,
-                        "f_amount_credit" => $credit,
-                        "f_amount_debit" => $debit,
-                    ];
-                    $payments[] = ["staff" => $staff, "amount" => round(abs($debit), 2)];
-                }
-
-                $this->insert("s_salary", $v);
-            }
-
-            if ($f_type === 1 && !empty($accrualPayments)) {
-                $this->select("delete from s_salary where f_date=? and f_type=2", "s", [$date], true);
-                $payments = [];
-                foreach ($accrualPayments as $ap) {
-                    $staff = (int)$ap["staff"];
-                    $position = (int)$ap["position"];
-                    $debit = (float)$ap["amount"];
+                    $staff = (int)($it->f_staff ?? $it->staff ?? 0);
+                    $position = (int)($it->f_position ?? $it->position ?? 0);
+                    if ($staff <= 0) {
+                        continue;
+                    }
                     if ($position <= 0) {
                         $ur = $this->select("select f_group from s_user where f_id=?", "i", [$staff])->fetch_assoc();
                         $position = (int)($ur["f_group"] ?? 0);
                     }
-                    if ($position <= 0 || $debit <= 0) {
+                    if ($position <= 0) {
                         continue;
                     }
+
+                    $fixed = (float)($it->f_fixed ?? 0);
+                    $calculated = (float)($it->f_calculated ?? 0);
+                    $dishTaxableBase = max(0.0, (float)($it->f_dish_taxable_base ?? 0));
+                    $bonus = (float)($it->f_bonus ?? 0);
+                    $fine = max(0.0, (float)($it->f_fine ?? 0));
+                    // Without the manual bonus/fine right keep previous bonus; fine may still
+                    // come from CalculateAccrual (auto late/early), so client fine is accepted.
+                    if (!$canManualBonusFine) {
+                        $bonus = (float)($prevBonusByStaff[$staff] ?? 0);
+                    }
+                    $credit = max(0.0, $fixed + $calculated + $bonus - $fine);
+
                     $this->insert("s_salary", [
                         "f_date" => $date,
-                        "f_type" => 2,
+                        "f_type" => 1,
                         "f_staff" => $staff,
                         "f_position" => $position,
-                        "f_fixed" => 0,
-                        "f_calculated" => 0,
-                        "f_bonus" => 0,
-                        "f_fine" => 0,
-                        "f_amount_credit" => 0,
-                        "f_amount_debit" => $debit,
+                        "f_fixed" => $fixed,
+                        "f_calculated" => $calculated,
+                        "f_dish_taxable_base" => $dishTaxableBase,
+                        "f_bonus" => $bonus,
+                        "f_fine" => $fine,
+                        "f_amount_credit" => $credit,
+                        "f_amount_debit" => 0,
+                        "f_cashbox_id" => 0,
                     ]);
-                    $payments[] = ["staff" => $staff, "amount" => round(abs($debit), 2)];
                 }
             }
 
-            if ($writePayments && $this->select("SHOW TABLES LIKE 's_salary_payment_doc'")->num_rows > 0) {
-                $uuid = (string)($header["f_uuid"] ?? "");
-                $closedNet = $this->closedPaymentNet($existingCash);
-                $target = 0.0;
-                foreach ($payments as $p) {
-                    $target += (float)$p["amount"];
-                }
-                $target = round($target, 2);
-                // Closed-shift rows stay. Only the rest may move the shift that is open now.
-                $openShare = round($target - $closedNet, 2);
-
-                // Resolve the open session before unpost so a failed attach cannot leave cash gone
-                // from the drawer with no row on the shift.
-                $sessionId = 0;
-                if ($cashboxId > 0 && abs($openShare) >= 0.009) {
-                    $sessionId = $this->requireOpenSession($cashboxId);
-                } elseif ($cashboxId <= 0 && abs($openShare) >= 0.009 && $this->hasAdjustablePaymentCash($existingCash)) {
-                    // "Not from cashbox" on re-save would delete open/unbound salary ops and restore
-                    // float while cash is still out → shortage equal to the payout, expense missing.
-                    $this->rollback();
-                    $this->respondNeedRemoveCashPayment();
-                    return;
-                }
-
-                $this->unpostAdjustablePaymentCash($uuid);
-                if ($uuid === "") {
-                    $uuid = uuid_v4();
-                }
-                $this->select(
-                    "INSERT INTO s_salary_payment_doc (f_date, f_uuid, f_cashbox_id, f_payment_type_id, f_currency_id, f_user, f_updated)
-                     VALUES (?, ?, ?, ?, ?, ?, NOW())
-                     ON DUPLICATE KEY UPDATE f_cashbox_id = VALUES(f_cashbox_id), f_payment_type_id = VALUES(f_payment_type_id),
-                        f_currency_id = VALUES(f_currency_id), f_user = VALUES(f_user), f_updated = NOW()",
-                    "ssiiii",
-                    [$date, $uuid, $cashboxId, $paymentTypeId, $currencyId, (int)$this->userid],
-                    true
-                );
-                if ($cashboxId > 0 && $sessionId > 0 && abs($openShare) >= 0.009) {
-                    if (abs($closedNet) < 0.009) {
-                        $this->postPaymentCash($uuid, (string)$date, $cashboxId, $paymentTypeId, $currencyId, $sessionId, $payments);
-                    } else {
-                        $this->postSalarySessionDelta(
-                            $uuid,
-                            (string)$date,
-                            $cashboxId,
-                            $paymentTypeId,
-                            $currencyId,
-                            $sessionId,
-                            $openShare
-                        );
-                    }
-                }
-            }
+            $this->appendNewPayments((string)$date, $paymentCandidates, $alreadyPaid, $docCashboxId, $docPaymentTypeId);
 
             $this->commit();
         } catch (Throwable $e) {
@@ -950,13 +1330,21 @@ class Salary extends Auth
 
         $formulas = $this->loadGroupFormulas(array_keys($positionIds));
 
+        // Count only closed shifts for position sharing; open-shift rows do not earn salary yet.
         $positionCounts = [];
+        $shiftClosedByStaff = [];
         foreach ($rowsRaw as $row) {
             if (empty($row)) {
                 continue;
             }
+            $staff = (int)($row->f_staff ?? $row->staff ?? 0);
             $position = (int)($row->f_position ?? $row->position ?? 0);
-            if ($position > 0) {
+            $times = $staff > 0 ? $this->attendanceTimesForDay($staff, $date1) : ["in" => "", "out" => ""];
+            $closed = ($times["out"] ?? "") !== "";
+            if ($staff > 0) {
+                $shiftClosedByStaff[$staff] = $closed;
+            }
+            if ($position > 0 && $closed) {
                 $positionCounts[$position] = ($positionCounts[$position] ?? 0) + 1;
             }
         }
@@ -969,14 +1357,27 @@ class Salary extends Auth
 
             $staff = (int)($row->f_staff ?? $row->staff ?? 0);
             $position = (int)($row->f_position ?? $row->position ?? 0);
-            if ($staff <= 0 || $position <= 0) {
+            $times = $staff > 0
+                ? $this->attendanceTimesForDay($staff, $date1)
+                : ["in" => "", "out" => ""];
+            $shiftClosed = $shiftClosedByStaff[$staff] ?? (($times["out"] ?? "") !== "");
+            $bonus = (float)($row->f_bonus ?? 0);
+
+            if ($staff <= 0 || $position <= 0 || !$shiftClosed) {
                 $items[] = [
                     "f_staff" => $staff,
                     "f_position" => $position,
                     "f_fixed" => 0,
+                    "f_dish_taxable_base" => 0,
                     "f_calculated" => 0,
-                    "f_bonus" => (float)($row->f_bonus ?? 0),
-                    "f_total" => (float)($row->f_bonus ?? 0),
+                    "f_bonus" => round($bonus, 2),
+                    "f_late_minutes" => 0,
+                    "f_early_minutes" => 0,
+                    "f_fine" => 0,
+                    "f_total" => 0,
+                    "f_time_in" => $times["in"],
+                    "f_time_out" => $times["out"],
+                    "f_shift_closed" => $shiftClosed,
                 ];
                 continue;
             }
@@ -990,12 +1391,12 @@ class Salary extends Auth
             $dishTaxableBase = (float)($varPart["dish_taxable_base"] ?? 0);
             [$fixed, $calculated] = $this->clampSalaryBase($fixed, $calculated, $formula);
 
-            $bonus = (float)($row->f_bonus ?? 0);
             $late = $this->lateFineForStaffDay($staff, $date1, $formula);
+            $early = $this->earlyLeaveFineForStaffDay($staff, $date1, $formula);
             $lateMinutes = (int)($late["late_minutes"] ?? 0);
-            $fine = (float)($late["fine"] ?? 0);
+            $earlyMinutes = (int)($early["early_minutes"] ?? 0);
+            $fine = (float)($late["fine"] ?? 0) + (float)($early["fine"] ?? 0);
             $total = max(0.0, $fixed + $calculated + $bonus - $fine);
-            $times = $this->attendanceTimesForDay($staff, $date1);
             $items[] = [
                 "f_staff" => $staff,
                 "f_position" => $position,
@@ -1004,10 +1405,12 @@ class Salary extends Auth
                 "f_calculated" => round($calculated, 2),
                 "f_bonus" => round($bonus, 2),
                 "f_late_minutes" => $lateMinutes,
+                "f_early_minutes" => $earlyMinutes,
                 "f_fine" => round($fine, 2),
                 "f_total" => round($total, 2),
                 "f_time_in" => $times["in"],
                 "f_time_out" => $times["out"],
+                "f_shift_closed" => true,
             ];
         }
 
@@ -1204,6 +1607,58 @@ class Salary extends Auth
         $capped = min($lateMinutes, $maxMinutes);
         return [
             "late_minutes" => $lateMinutes,
+            "fine" => $capped * $finePerMinute,
+        ];
+    }
+
+    /**
+     * Early-leave fine vs group work end time using last closed s_attendance.f_out of the day.
+     * Skipped while any attendance for the day is still open.
+     * @return array{early_minutes: int, fine: float}
+     */
+    private function earlyLeaveFineForStaffDay(int $staff, string $day, array $formula): array
+    {
+        $empty = ["early_minutes" => 0, "fine" => 0.0];
+        if ($staff <= 0) {
+            return $empty;
+        }
+
+        $finePerMinute = (float)($formula["f_fine_per_minute"] ?? 0);
+        $maxMinutes = (int)($formula["f_maximum_fine_minutes"] ?? 0);
+        if ($finePerMinute <= 0.0001 || $maxMinutes <= 0) {
+            return $empty;
+        }
+
+        $endHm = $this->normalizeHm((string)($formula["f_work_end_time"] ?? "18:00"), "18:00");
+        $scheduledTs = strtotime($day . ' ' . $endHm . ':00');
+        if ($scheduledTs === false) {
+            return $empty;
+        }
+
+        $row = $this->select(
+            "SELECT MAX(f_out) AS f_out, SUM(f_out IS NULL) AS f_open
+             FROM s_attendance WHERE f_worker = ? AND DATE(f_in) = ?",
+            "is",
+            [$staff, $day]
+        )->fetch_assoc();
+
+        if ((int)($row["f_open"] ?? 0) > 0) {
+            return $empty;
+        }
+
+        $outRaw = (string)($row["f_out"] ?? '');
+        if ($outRaw === '') {
+            return $empty;
+        }
+        $outTs = strtotime($outRaw);
+        if ($outTs === false) {
+            return $empty;
+        }
+
+        $earlyMinutes = (int)max(0, floor(($scheduledTs - $outTs) / 60));
+        $capped = min($earlyMinutes, $maxMinutes);
+        return [
+            "early_minutes" => $earlyMinutes,
             "fine" => $capped * $finePerMinute,
         ];
     }

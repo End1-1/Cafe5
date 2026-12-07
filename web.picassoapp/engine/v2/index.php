@@ -5,6 +5,7 @@
 
 $allowedOrigins = [
     'http://localhost:5173',
+    'http://localhost:5180',
     'http://localhost:3000',
     'https://www.ararix.com',
     'https://ararix.com',
@@ -19,9 +20,11 @@ $isPartnerGuestSession = (bool)preg_match('#/ararix/session/#i', $_SERVER['REQUE
 $isPartnerGuestBill = (bool)preg_match('#/ararix/bill/#i', $_SERVER['REQUEST_URI'] ?? '');
 $isPartnerGuestTable = (bool)preg_match('#/ararix/table/#i', $_SERVER['REQUEST_URI'] ?? '');
 $isPartnerGuestApi = $isPartnerMenu || $isPartnerGuestOrder || $isPartnerGuestSession || $isPartnerGuestBill || $isPartnerGuestTable;
+$isQrMenuApi = (bool)preg_match('#/qrmenu/#i', $_SERVER['REQUEST_URI'] ?? '');
+$isStoreWebApi = (bool)preg_match('#/store/#i', $_SERVER['REQUEST_URI'] ?? '');
 
-if ($isPublicOrderStatus || $isPartnerGuestApi) {
-    // Guest pages call this API from the browser. The booklet key is the gate.
+if ($isPublicOrderStatus || $isPartnerGuestApi || $isQrMenuApi || $isStoreWebApi) {
+    // Browser SPAs (guest / qrmenu / store web) call this API cross-origin; session or booklet is the gate.
     if ($origin !== '') {
         header('Access-Control-Allow-Origin: ' . $origin);
     } else {
@@ -38,7 +41,11 @@ if ($isPublicOrderStatus || $isPartnerGuestApi) {
     header('Access-Control-Allow-Origin: ' . $origin);
     header('Access-Control-Allow-Credentials: true');
     header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
-    header('Access-Control-Allow-Headers: Content-Type, Authorization');
+    header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Application-Name, X-Application-Version, Accept-Language');
+    if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
+        http_response_code(204);
+        exit;
+    }
 }
 
 const DEBUG = true;
@@ -51,7 +58,7 @@ date_default_timezone_set("Asia/Yerevan");
 setlocale(LC_NUMERIC, 'C');
 setlocale(LC_CTYPE, 'C.UTF-8');
 
-if (!$isPublicOrderStatus && !$isPartnerOrderTracking && !$isPartnerGuestApi) {
+if (!$isPublicOrderStatus && !$isPartnerOrderTracking && !$isPartnerGuestApi && !$isQrMenuApi) {
     require_once __DIR__ . "/check-app.php";
 }
 require_once __DIR__ . "/../cnf.php";
@@ -159,9 +166,12 @@ if (!class_exists($controllerName)) {
 
 $controller = new $controllerName();
 $methodName = toPascalCase($pathArray[2]);
-// Db::delete() is a SQL helper. Action "delete" is Remove() on the controller.
+// Db::delete()/update() are SQL helpers. Map actions to controller methods.
 if ($methodName === "Delete" && method_exists($controller, "Remove")) {
     $methodName = "Remove";
+}
+if ($methodName === "Update" && method_exists($controller, "Save")) {
+    $methodName = "Save";
 }
 if (!method_exists($controller, $methodName)) {
     dieWithCode("Method not found: {$methodName}");
@@ -183,8 +193,8 @@ if (!empty($_FILES) || isset($_POST['data'])) {
     $jsonParams->_files = $_FILES;
 } else {
     $requestString = file_get_contents("php://input");
-    if (($requestString === false || trim((string)$requestString) === '') && ($isPublicOrderStatus || $isPartnerOrderTracking || $isPartnerGuestApi)) {
-        // Public guest status: allow GET/POST without body, token in query.
+    if (($requestString === false || trim((string)$requestString) === '') && ($isPublicOrderStatus || $isPartnerOrderTracking || $isPartnerGuestApi || $isQrMenuApi)) {
+        // Public guest / QR menu: allow GET/POST without body, token in query/header.
         $jsonParams = (object)$_REQUEST;
     } else {
         $jsonParams = json_decode($requestString);
@@ -207,7 +217,7 @@ $locale = strtolower(trim($locale));
 if ($locale === "am") {
     $locale = "hy";
 }
-if (!in_array($locale, ["hy", "ru"], true)) {
+if (!in_array($locale, ["hy", "ru", "en"], true)) {
     $locale = LANG;
 }
 Translator::$locale = $locale;

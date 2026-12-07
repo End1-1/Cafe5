@@ -91,6 +91,19 @@ void RGoodsReport::postProcess()
     ensureTabLoaded(ui->tabWidget->currentIndex());
 }
 
+void RGoodsReport::filterByGroup(int groupId)
+{
+    if(groupId <= 0 || !mGoodsReport) {
+        return;
+    }
+
+    propagateUserToReports();
+    ui->tabWidget->setCurrentIndex(0);
+    mGoodsReport->setGroupFilter(groupId);
+    mLoadedTabIndexes.insert(0);
+    syncToolbarFromActiveReport();
+}
+
 void RGoodsReport::hotKey(const QString &key)
 {
     if(C5Widget *child = activeChildWidget()) {

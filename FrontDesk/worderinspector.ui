@@ -302,6 +302,21 @@
           </column>
           <column>
            <property name="text">
+            <string>Service, %</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>Discount, %</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>Complimentary</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
             <string>Removed</string>
            </property>
           </column>

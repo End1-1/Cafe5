@@ -24,6 +24,7 @@
 #include "rdebts.h"
 #include "rsalary.h"
 #include "rmenureviewreport.h"
+#include "rqrmenueditor.h"
 #include "rorderinprogress.h"
 #include "rtotalreviewreport.h"
 #include "rgoodsreport.h"
@@ -149,7 +150,7 @@ QWidget* WDashboard::createForm(const QString &name, QIcon icon)
     }
 
     if (name == "form_cashsessions") {
-        return new RAbstractEditorReport(tr("Cash sessions"), icon, name);
+        return new RAbstractEditorReport(tr("Sales by receipts"), icon, name);
     }
 
     if (name == "form_newstoreinput") {
@@ -215,6 +216,10 @@ QWidget* WDashboard::createForm(const QString &name, QIcon icon)
 
     if (name == "form_menu") {
         return new RMenuReviewReport(mUser, tr("Menu review"), icon);
+    }
+
+    if (name == "form_qr_menu") {
+        return new RQrMenuEditor(mUser, tr("QR Menu"), icon);
     }
 
     if (name == "form_groups_of_goods") {

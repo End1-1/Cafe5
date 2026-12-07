@@ -1,7 +1,9 @@
 #include <QApplication>
 #include <QCommandLineOption>
 #include <QCommandLineParser>
+#include <QCoreApplication>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QLabel>
@@ -11,12 +13,16 @@
 #include <QProgressBar>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QThread>
 #include <QTimer>
 #include <QVBoxLayout>
 #include <QWidget>
 
+#include <cstdio>
+
 #ifdef Q_OS_WIN
 #  include <windows.h>
+#  include <string>
 #endif
 
 #include "updatemanger.h"
@@ -125,61 +131,117 @@ QString moduleDirFromArgs(int argc, char *argv[])
     return QString();
 }
 
+QString moduleDirFromEnv()
+{
+    const QString env = QString::fromLocal8Bit(qgetenv("PICASSO_MODULE_DIR")).trimmed();
+    if (env.isEmpty()) {
+        return QString();
+    }
+    return QDir::fromNativeSeparators(env);
+}
+
+/** Keep launching when a newer app adds CLI flags this build does not know yet. */
+QStringList filterKnownUpdaterArgs(const QStringList &allArgs)
+{
+    // allArgs[0] is the program name (QCoreApplication::arguments).
+    QStringList out;
+    if (allArgs.isEmpty()) {
+        return out;
+    }
+    out << allArgs.first();
+    bool expectValue = false;
+    for (int i = 1; i < allArgs.size(); ++i) {
+        const QString &arg = allArgs.at(i);
+        if (expectValue) {
+            out << arg;
+            expectValue = false;
+            continue;
+        }
+        if (arg == QStringLiteral("--app") || arg == QStringLiteral("--version")
+            || arg == QStringLiteral("--module-dir")) {
+            out << arg;
+            expectValue = true;
+            continue;
+        }
+        if (arg.startsWith(QStringLiteral("--app="), Qt::CaseInsensitive)
+            || arg.startsWith(QStringLiteral("--version="), Qt::CaseInsensitive)
+            || arg.startsWith(QStringLiteral("--module-dir="), Qt::CaseInsensitive)
+            || arg == QStringLiteral("-h") || arg == QStringLiteral("--help")) {
+            out << arg;
+            continue;
+        }
+        // Drop unknown options (and their possible following value).
+        if (arg.startsWith(QLatin1Char('-'))) {
+            if (!arg.contains(QLatin1Char('=')) && i + 1 < allArgs.size()
+                && !allArgs.at(i + 1).startsWith(QLatin1Char('-'))) {
+                ++i;
+            }
+            continue;
+        }
+        out << arg;
+    }
+    return out;
+}
+
 bool copyFileOverwrite(const QString &src, const QString &dst)
 {
     if (!QFile::exists(src)) {
         return false;
     }
-    QFile::remove(dst);
+    if (QFile::exists(dst) && !QFile::remove(dst)) {
+        return false;
+    }
     return QFile::copy(src, dst);
 }
 
-QString firstDirWithQtWidgets(const QStringList &dirs)
-{
-    for (const QString &dir : dirs) {
-        if (dir.isEmpty()) {
-            continue;
-        }
-        if (QFile::exists(QDir(dir).filePath(QStringLiteral("Qt6Widgets.dll")))) {
-            return dir;
-        }
-    }
-    return QString();
-}
-
-/**
- * Copy Qt runtime next to PicassoUpdateHost.exe.
- * The Windows loader resolves Qt6Widgets.dll at process start — before main() —
- * so DLLs must already sit beside the host (PATH / SetDllDirectory are too late).
- */
-QString copyQtRuntimeBesideHost(const QString &srcDir, const QString &dstDir)
+bool copyDirRecursive(const QString &srcDir, const QString &dstDir)
 {
     if (srcDir.isEmpty() || dstDir.isEmpty()) {
-        return QString();
+        return false;
     }
-    const QString platformsDir = QDir(dstDir).filePath(QStringLiteral("platforms"));
-    QDir().mkpath(platformsDir);
+    if (!QDir().mkpath(dstDir)) {
+        return false;
+    }
 
-    const QStringList rootDlls = {
-        QStringLiteral("Qt6Core.dll"),
-        QStringLiteral("Qt6Gui.dll"),
-        QStringLiteral("Qt6Widgets.dll"),
-        QStringLiteral("Qt6Network.dll"),
-        QStringLiteral("Qt6Svg.dll"),
-        QStringLiteral("vcruntime140.dll"),
-        QStringLiteral("vcruntime140_1.dll"),
-        QStringLiteral("msvcp140.dll"),
-        QStringLiteral("msvcp140_1.dll"),
-        QStringLiteral("msvcp140_2.dll"),
-    };
-    for (const QString &name : rootDlls) {
-        copyFileOverwrite(QDir(srcDir).filePath(name), QDir(dstDir).filePath(name));
+    QDirIterator it(srcDir,
+                    QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot,
+                    QDirIterator::Subdirectories);
+    while (it.hasNext()) {
+        it.next();
+        const QFileInfo fi = it.fileInfo();
+        const QString rel = QDir(srcDir).relativeFilePath(fi.absoluteFilePath());
+        const QString dstPath = QDir(dstDir).filePath(rel);
+        if (fi.isDir()) {
+            if (!QDir().mkpath(dstPath)) {
+                return false;
+            }
+            continue;
+        }
+        const QString parent = QFileInfo(dstPath).absolutePath();
+        if (!QDir().mkpath(parent)) {
+            return false;
+        }
+        if (!copyFileOverwrite(fi.absoluteFilePath(), dstPath)) {
+            return false;
+        }
     }
-    copyFileOverwrite(QDir(srcDir).filePath(QStringLiteral("platforms/qwindows.dll")),
-                      QDir(platformsDir).filePath(QStringLiteral("qwindows.dll")));
-    copyFileOverwrite(QDir(srcDir).filePath(QStringLiteral("platforms/qminimal.dll")),
-                      QDir(platformsDir).filePath(QStringLiteral("qminimal.dll")));
-    return dstDir;
+    return true;
+}
+
+bool stagingLooksComplete(const QString &stagingDir)
+{
+    const QDir d(stagingDir);
+    return QFile::exists(d.filePath(QStringLiteral("Updater.exe")))
+           && QFile::exists(d.filePath(QStringLiteral("Qt6Widgets.dll")))
+           && QFile::exists(d.filePath(QStringLiteral("Qt6Core.dll")))
+           && QFile::exists(d.filePath(QStringLiteral("platforms/qwindows.dll")));
+}
+
+bool isPicassoUpdaterStagingDir(const QString &dir)
+{
+    const QString name = QFileInfo(dir).fileName();
+    return name.compare(QStringLiteral("PicassoUpdater"), Qt::CaseInsensitive) == 0
+           || name.startsWith(QStringLiteral("PicassoUpdater_"), Qt::CaseInsensitive);
 }
 
 void applyQtRuntimeEnv(const QString &rtDir)
@@ -196,80 +258,214 @@ void applyQtRuntimeEnv(const QString &rtDir)
     qputenv("QT_QPA_PLATFORM_PLUGIN_PATH", QFile::encodeName(platformsDir));
 }
 
+/** Fallback when Updater was started from Program Files (apps normally stage themselves). */
+QString stageSelfFolder(const QString &appDir)
+{
+    const QString tempRoot = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
+    if (tempRoot.isEmpty() || appDir.isEmpty()) {
+        return QString();
+    }
+
+#ifdef Q_OS_WIN
+    const quint64 pid = static_cast<quint64>(GetCurrentProcessId());
+#else
+    const quint64 pid = static_cast<quint64>(QCoreApplication::applicationPid());
+#endif
+    // Unique dir — never share PicassoUpdater with another concurrent updater instance.
+    const QString stagingDir = QDir(tempRoot).filePath(
+        QStringLiteral("PicassoUpdater_host_%1").arg(pid));
+
+    if (!QDir().mkpath(stagingDir)) {
+        return QString();
+    }
+
+    constexpr int kMaxAttempts = 5;
+    constexpr int kRetryDelayMs = 3000;
+    for (int attempt = 1; attempt <= kMaxAttempts; ++attempt) {
+        if (copyDirRecursive(appDir, stagingDir) && stagingLooksComplete(stagingDir)) {
+            return stagingDir;
+        }
+        if (attempt < kMaxAttempts) {
+#ifdef Q_OS_WIN
+            Sleep(kRetryDelayMs);
+#else
+            QThread::msleep(kRetryDelayMs);
+#endif
+        }
+    }
+    return QString();
+}
+
+#ifdef Q_OS_WIN
+bool processStillAlive(HANDLE hProcess, DWORD waitMs)
+{
+    if (!hProcess) {
+        return false;
+    }
+    const DWORD wait = WaitForSingleObject(hProcess, waitMs);
+    if (wait == WAIT_TIMEOUT) {
+        return true;
+    }
+    if (wait == WAIT_OBJECT_0) {
+        DWORD code = 0;
+        GetExitCodeProcess(hProcess, &code);
+        return false;
+    }
+    return false;
+}
+#endif
+
 /**
  * Self-update strategy:
- * 1. App starts {app}\Updater.exe (Qt already loaded from updater\ or PATH)
- * 2. Updater copies itself + Qt DLLs to %TEMP% and relaunches PicassoUpdateHost.exe
- * 3. Host loads Qt from %TEMP% so Inno can overwrite {app}\Qt6*.dll
- * 4. Host downloads setup via WinHTTP and runs Inno /SILENT
+ * 1. Apps copy updater to %TEMP%\PicassoUpdater_<app>_<pid>\ and start that copy
+ * 2. If somehow started from Program Files, copy to PicassoUpdater_host_<pid> and relaunch
+ * 3. Host downloads setup via WinHTTP and runs Inno /SILENT (retries on locked updater files)
+ *
+ * Returns true to continue in this process; false if a child was launched (caller exits 0).
+ * On hard failure sets *fatalError and returns true (caller shows MessageBox / exit 1).
  */
-bool ensureRunningFromTemp(int argc, char *argv[])
+bool ensureRunningFromTemp(int argc, char *argv[], bool *fatalError)
 {
+    *fatalError = false;
     const QString self = QFileInfo(QString::fromLocal8Bit(argv[0])).absoluteFilePath();
     const QString appDir = QFileInfo(self).absolutePath();
-    const QString tempDir = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
-    const QString tempExe = QDir(tempDir).filePath(QStringLiteral("PicassoUpdateHost.exe"));
     const QString moduleDirArg = moduleDirFromArgs(argc, argv);
-    const QString moduleDirEnv = QString::fromLocal8Bit(qgetenv("PICASSO_MODULE_DIR"));
-    const QString moduleDir = !moduleDirArg.isEmpty()
-                                  ? moduleDirArg
-                                  : (!moduleDirEnv.isEmpty()
-                                         ? QDir::fromNativeSeparators(moduleDirEnv)
-                                         : QString());
-    const QString qtSrc = firstDirWithQtWidgets({appDir, moduleDir});
+    const QString moduleDirEnv = moduleDirFromEnv();
+    const QString moduleDir = !moduleDirArg.isEmpty() ? moduleDirArg : moduleDirEnv;
 
-    const QString selfNative = QDir::toNativeSeparators(self);
-    const QString tempNative = QDir::toNativeSeparators(tempExe);
-    if (selfNative.compare(tempNative, Qt::CaseInsensitive) == 0) {
-        applyQtRuntimeEnv(tempDir);
+    // Already running from a full TEMP staging folder (launcher or previous hop).
+    if (isPicassoUpdaterStagingDir(appDir) && stagingLooksComplete(appDir)) {
+        applyQtRuntimeEnv(appDir);
         return true;
     }
 
-    QFile::remove(tempExe);
-    if (!QFile::copy(self, tempExe)) {
-        applyQtRuntimeEnv(qtSrc.isEmpty() ? appDir : qtSrc);
+    // Also accept legacy flat %TEMP%\PicassoUpdateHost.exe if somehow still used.
+    const QString tempRoot = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
+    const QString legacyHost = QDir(tempRoot).filePath(QStringLiteral("PicassoUpdateHost.exe"));
+    if (QDir::toNativeSeparators(self).compare(QDir::toNativeSeparators(legacyHost),
+                                               Qt::CaseInsensitive)
+        == 0) {
+        applyQtRuntimeEnv(tempRoot);
         return true;
     }
 
-    copyQtRuntimeBesideHost(qtSrc.isEmpty() ? appDir : qtSrc, tempDir);
+    const QString stagingDir = stageSelfFolder(appDir);
+    if (stagingDir.isEmpty()) {
+        *fatalError = true;
+        return true;
+    }
 
+    const QString tempExe = QDir(stagingDir).filePath(QStringLiteral("Updater.exe"));
     QStringList args;
     for (int i = 1; i < argc; ++i) {
         args << QString::fromLocal8Bit(argv[i]);
     }
 
-    QProcess proc;
-    proc.setProgram(tempExe);
-    proc.setArguments(args);
-    proc.setWorkingDirectory(tempDir);
-
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    env.insert(QStringLiteral("PICASSO_APP_DIR"), appDir);
+    env.insert(QStringLiteral("PICASSO_APP_DIR"), QDir::toNativeSeparators(appDir));
     if (!moduleDir.isEmpty()) {
         env.insert(QStringLiteral("PICASSO_MODULE_DIR"), QDir::toNativeSeparators(moduleDir));
     }
-    const QString pathPrefix = QDir::toNativeSeparators(tempDir)
-        + QLatin1Char(';')
-        + QDir::toNativeSeparators(qtSrc.isEmpty() ? appDir : qtSrc);
-    env.insert(QStringLiteral("PATH"), pathPrefix + QLatin1Char(';') + env.value(QStringLiteral("PATH")));
-    env.insert(QStringLiteral("QT_PLUGIN_PATH"), QDir::toNativeSeparators(tempDir));
+    env.insert(QStringLiteral("PATH"),
+               QDir::toNativeSeparators(stagingDir) + QLatin1Char(';')
+                   + env.value(QStringLiteral("PATH")));
+    env.insert(QStringLiteral("QT_PLUGIN_PATH"), QDir::toNativeSeparators(stagingDir));
     env.insert(QStringLiteral("QT_QPA_PLATFORM_PLUGIN_PATH"),
-               QDir::toNativeSeparators(QDir(tempDir).filePath(QStringLiteral("platforms"))));
+               QDir::toNativeSeparators(QDir(stagingDir).filePath(QStringLiteral("platforms"))));
+
+#ifdef Q_OS_WIN
+    {
+        QString cmd = QStringLiteral("\"%1\"").arg(QDir::toNativeSeparators(tempExe));
+        for (const QString &a : args) {
+            cmd += QLatin1Char(' ');
+            cmd += a.contains(QLatin1Char(' ')) ? QStringLiteral("\"%1\"").arg(a) : a;
+        }
+        QString envJoined;
+        for (const QString &k : env.keys()) {
+            envJoined += k;
+            envJoined += QLatin1Char('=');
+            envJoined += env.value(k);
+            envJoined += QLatin1Char('\0');
+        }
+        envJoined += QLatin1Char('\0');
+        std::wstring envBlock = envJoined.toStdWString();
+        std::wstring cmdLine = cmd.toStdWString();
+        std::wstring workDirW = QDir::toNativeSeparators(stagingDir).toStdWString();
+        std::wstring exeW = QDir::toNativeSeparators(tempExe).toStdWString();
+
+        auto tryCreate = [&](DWORD flags) -> bool {
+            STARTUPINFOW si = {sizeof(si)};
+            PROCESS_INFORMATION pi{};
+            std::wstring cmdCopy = cmdLine;
+            if (!CreateProcessW(exeW.c_str(), cmdCopy.data(), nullptr, nullptr, FALSE,
+                                flags | CREATE_UNICODE_ENVIRONMENT, envBlock.data(),
+                                workDirW.c_str(), &si, &pi)) {
+                return false;
+            }
+            CloseHandle(pi.hThread);
+            const bool alive = processStillAlive(pi.hProcess, 1000);
+            CloseHandle(pi.hProcess);
+            return alive;
+        };
+
+        if (tryCreate(CREATE_BREAKAWAY_FROM_JOB | DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP)
+            || tryCreate(CREATE_BREAKAWAY_FROM_JOB | CREATE_NEW_PROCESS_GROUP)
+            || tryCreate(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP)
+            || tryCreate(0)) {
+            return false; // child running — parent exits
+        }
+    }
+#endif
+
+    QProcess proc;
+    proc.setProgram(tempExe);
+    proc.setArguments(args);
+    proc.setWorkingDirectory(stagingDir);
     proc.setProcessEnvironment(env);
 
-    if (!proc.startDetached()) {
-        applyQtRuntimeEnv(qtSrc.isEmpty() ? appDir : qtSrc);
-        return true;
+    qint64 pid = 0;
+    if (proc.startDetached(&pid)) {
+#ifdef Q_OS_WIN
+        HANDLE h = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, FALSE,
+                               static_cast<DWORD>(pid));
+        if (h) {
+            const bool alive = processStillAlive(h, 1000);
+            CloseHandle(h);
+            if (alive) {
+                return false;
+            }
+        } else {
+            return false;
+        }
+#else
+        return false;
+#endif
     }
-    return false;
+
+    *fatalError = true;
+    return true;
 }
 
 } // namespace
 
 int main(int argc, char *argv[])
 {
-    if (!ensureRunningFromTemp(argc, argv)) {
+    bool fatalError = false;
+    if (!ensureRunningFromTemp(argc, argv, &fatalError)) {
         return 0;
+    }
+    if (fatalError) {
+        // No QApplication yet — use native MessageBox on Windows.
+#ifdef Q_OS_WIN
+        MessageBoxW(nullptr,
+                    L"Could not stage or start Picasso Updater from TEMP.\n"
+                    L"Reinstall the application or run the setup from picasso.am.",
+                    L"Updater",
+                    MB_OK | MB_ICONERROR);
+#else
+        fprintf(stderr, "Could not stage or start Picasso Updater from TEMP.\n");
+#endif
+        return 1;
     }
 
     QApplication a(argc, argv);
@@ -284,12 +480,18 @@ int main(int argc, char *argv[])
     parser.addOption(appOpt);
     parser.addOption(verOpt);
     parser.addOption(moduleDirOpt);
-    parser.process(a);
+    // Ignore unknown flags so a newer client cannot brick an older Updater.exe.
+    if (!parser.parse(filterKnownUpdaterArgs(QCoreApplication::arguments()))) {
+        QMessageBox::critical(nullptr, QStringLiteral("Updater"), parser.errorText());
+        return 1;
+    }
 
     const QString module = parser.value(appOpt).trimmed();
     const QString version = parser.value(verOpt).trimmed();
-    const QString moduleInstallDir =
-        resolveModuleInstallDir(module, parser.value(moduleDirOpt).trimmed());
+    const QString moduleDirCli = parser.value(moduleDirOpt).trimmed();
+    const QString moduleDirOverride =
+        !moduleDirCli.isEmpty() ? moduleDirCli : moduleDirFromEnv();
+    const QString moduleInstallDir = resolveModuleInstallDir(module, moduleDirOverride);
     if (module.isEmpty() || version.isEmpty()) {
         QMessageBox::critical(nullptr, QStringLiteral("Updater"),
                               QStringLiteral("Missing required arguments.\nUsage: Updater --app=<officen|shop|waiter|cookingprogress|selfboard> --version=<X.Y.Z>"));

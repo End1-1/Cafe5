@@ -1393,7 +1393,7 @@ void DlgKitchenInProgress::openDlgOrderForKitchenRow(int row)
         return;
     }
 
-    auto *order = new DlgOrder(mUser, h, t, mGroups, mDishes);
+    auto *order = createDlgOrder(mUser, h, t, mGroups, mDishes);
     order->setOrderId(headerId);
     order->exec();
     order->deleteLater();

@@ -109,8 +109,24 @@ void WaiterDishWidget::updateDish(WaiterDish value)
             const double lineTotal = mOrderItem.lineSubtotal(mIsPreorder, mBistroMode);
             ui->lbTotal->setText(float_str(lineTotal, 2));
         }
-        ui->lbComment->setVisible(!mOrderItem.comment().isEmpty() || !mOrderItem.removeReason().isEmpty());
-        ui->lbComment->setText(mOrderItem.comment() + "<br>" + mOrderItem.removeReason());
+        {
+            const QStringList modNames = mOrderItem.selectedModificatorNames();
+            QString commentHtml = mOrderItem.comment();
+            if (!modNames.isEmpty()) {
+                if (!commentHtml.isEmpty()) {
+                    commentHtml += QStringLiteral("<br>");
+                }
+                commentHtml += modNames.join(QStringLiteral(", "));
+            }
+            if (!mOrderItem.removeReason().isEmpty()) {
+                if (!commentHtml.isEmpty()) {
+                    commentHtml += QStringLiteral("<br>");
+                }
+                commentHtml += mOrderItem.removeReason();
+            }
+            ui->lbComment->setVisible(!commentHtml.isEmpty());
+            ui->lbComment->setText(commentHtml);
+        }
 
         if(mOrderItem.state == DISH_STATE_OK) {
             setVisible(true);
@@ -141,8 +157,24 @@ void WaiterDishWidget::updateDish(WaiterDish value)
             ui->orderDishFrame->setProperty("state", "3");
             ui->lbTimeOfDish->setText(mOrderItem.removedTime());
             ui->lbComment->setProperty("state", "3");
-            ui->lbComment->setVisible(!mOrderItem.comment().isEmpty() || !mOrderItem.removeReason().isEmpty());
-            ui->lbComment->setText(mOrderItem.comment() + "<br>" + mOrderItem.removeReason());
+            {
+                const QStringList modNames = mOrderItem.selectedModificatorNames();
+                QString commentHtml = mOrderItem.comment();
+                if (!modNames.isEmpty()) {
+                    if (!commentHtml.isEmpty()) {
+                        commentHtml += QStringLiteral("<br>");
+                    }
+                    commentHtml += modNames.join(QStringLiteral(", "));
+                }
+                if (!mOrderItem.removeReason().isEmpty()) {
+                    if (!commentHtml.isEmpty()) {
+                        commentHtml += QStringLiteral("<br>");
+                    }
+                    commentHtml += mOrderItem.removeReason();
+                }
+                ui->lbComment->setVisible(!commentHtml.isEmpty());
+                ui->lbComment->setText(commentHtml);
+            }
             ui->lbQty1->setProperty("state", "3");
             ui->lbTimeOfDish->setProperty("state", "3");
             ui->btnDish->setProperty("state", "3");

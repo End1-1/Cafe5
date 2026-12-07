@@ -24,6 +24,7 @@ public:
                                const QString &date2,
                                int groupId,
                                int fiscalReceipt,
+                               int viewMode = 1,
                                QWidget *parent = nullptr);
     ~DlgSoldItemOrders() override;
 
@@ -43,4 +44,5 @@ private:
     QString mDate2;
     int mGroupId = 0;
     int mFiscalReceipt = 0;
+    int mViewMode = 1;
 };

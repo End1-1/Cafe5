@@ -1,6 +1,8 @@
 #include "c5salarypaymenteditor.h"
 #include "ui_c5salarypaymenteditor.h"
 
+#include <QBrush>
+#include <QColor>
 #include <QDate>
 #include <QHeaderView>
 #include <QJsonArray>
@@ -16,6 +18,7 @@
 #include "c5codenameselectorfunctions.h"
 #include "c5config.h"
 #include "c5message.h"
+#include "c5permissions.h"
 #include "c5user.h"
 #include "c5utils.h"
 #include "dict_payment_type.h"
@@ -25,6 +28,7 @@
 namespace {
 
 constexpr int kSalaryTypePayment = 2;
+constexpr int kPayPostedRole = Qt::UserRole + 1;
 
 const QString kPayRegCashbox = QStringLiteral("salary_payment_cashbox");
 const QString kPayRegCashboxName = QStringLiteral("salary_payment_cashbox_name");
@@ -50,8 +54,17 @@ C5SalaryPaymentEditor::C5SalaryPaymentEditor(QWidget *parent)
         recalcTotal();
     });
 
+    connect(ui->tblSalary, &QTableWidget::cellClicked, this, [this](int row, int column) {
+        if (column == colCancelPayment) {
+            cancelPaymentForRow(row);
+        }
+    });
+
     connect(ui->tblSalary, &QTableWidget::cellDoubleClicked, this, [this](int row, int column) {
         if (column != colPosition) {
+            return;
+        }
+        if (isPaymentPosted(row)) {
             return;
         }
 
@@ -151,8 +164,10 @@ void C5SalaryPaymentEditor::showEvent(QShowEvent *e)
                            int row = 0;
                            for (const auto &v : items) {
                                const QJsonObject it = v.toObject();
-                               const double amount = it.value(QStringLiteral("f_amount_debit")).toString().toDouble();
-                               const double debt = it.value(QStringLiteral("f_debt")).toString().toDouble();
+                               const double amount = it.value(QStringLiteral("f_amount_debit")).toVariant().toDouble();
+                               const double debt = it.value(QStringLiteral("f_debt")).toVariant().toDouble();
+                               const bool paymentPosted = it.value(QStringLiteral("f_payment_posted")).toVariant().toInt() != 0
+                                                          || amount > 0.001;
 
                                ui->tblSalary->insertRow(row);
 
@@ -172,6 +187,9 @@ void C5SalaryPaymentEditor::showEvent(QShowEvent *e)
                                itPos->setFlags(itPos->flags() & ~Qt::ItemIsEditable);
                                itName->setFlags(itName->flags() & ~Qt::ItemIsEditable);
                                itDebt->setFlags(itDebt->flags() & ~Qt::ItemIsEditable);
+                               if (paymentPosted) {
+                                   itAmount->setFlags(itAmount->flags() & ~Qt::ItemIsEditable);
+                               }
 
                                itNum->setTextAlignment(Qt::AlignCenter);
                                itDebt->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
@@ -185,6 +203,7 @@ void C5SalaryPaymentEditor::showEvent(QShowEvent *e)
                                ui->tblSalary->setItem(row, colName, itName);
                                ui->tblSalary->setItem(row, colDebt, itDebt);
                                ui->tblSalary->setItem(row, colAmount, itAmount);
+                               setPaymentPosted(row, paymentPosted);
 
                                ++row;
                            }
@@ -290,6 +309,7 @@ void C5SalaryPaymentEditor::appendStaffRow(int staffId, const QString &staffName
     ui->tblSalary->setItem(row, colName, itName);
     ui->tblSalary->setItem(row, colDebt, itDebt);
     ui->tblSalary->setItem(row, colAmount, itAmount);
+    setPaymentPosted(row, false);
     ui->tblSalary->setCurrentCell(row, colAmount);
 }
 
@@ -344,6 +364,11 @@ void C5SalaryPaymentEditor::on_btnRemoveStaff_clicked()
         return;
     }
 
+    if (isPaymentPosted(row)) {
+        C5Message::error(tr("Cancel the salary payment first, then remove the row."));
+        return;
+    }
+
     ui->tblSalary->removeRow(row);
     for (int i = 0; i < ui->tblSalary->rowCount(); ++i) {
         auto *it = ui->tblSalary->item(i, colNum);
@@ -362,6 +387,10 @@ void C5SalaryPaymentEditor::on_btnChangePosition_clicked()
 {
     const int row = ui->tblSalary->currentRow();
     if (row < 0) {
+        return;
+    }
+    if (isPaymentPosted(row)) {
+        C5Message::info(tr("Cancel the salary payment first."));
         return;
     }
 
@@ -402,6 +431,11 @@ void C5SalaryPaymentEditor::saveDocument()
     int rowsNoAmount = 0;
 
     for (int row = 0; row < ui->tblSalary->rowCount(); ++row) {
+        if (isPaymentPosted(row)) {
+            // Already posted — never rewrite on save.
+            continue;
+        }
+
         const auto *itStaff = ui->tblSalary->item(row, colStaffId);
         const auto *itPos = ui->tblSalary->item(row, colPositionId);
         const auto *itAmount = ui->tblSalary->item(row, colAmount);
@@ -464,28 +498,9 @@ void C5SalaryPaymentEditor::sendSave(QJsonObject params)
                        mUser->mSessionKey,
                        this,
                        params,
-                       [this, params](const QJsonObject &jo) mutable {
-                           if (jo.value(QStringLiteral("need_remove_cash_payment")).toBool()) {
-                               QString msg = jo.value(QStringLiteral("message")).toString();
-                               if (msg.isEmpty()) {
-                                   msg = tr("Salary is already paid from the cashbox. Remove the cashbox payment and continue?");
-                               }
-                               if (C5Message::question(msg, tr("Remove"), tr("Cancel"))
-                                       != QDialog::Accepted) {
-                                   return;
-                               }
-                               NInterface::query1(QStringLiteral("/engine/v2/officen/salary/remove-document"),
-                                                  mUser->mSessionKey,
-                                                  this,
-                                                  {{QStringLiteral("date"), params.value(QStringLiteral("date")).toString()},
-                                                   {QStringLiteral("f_type"), kSalaryTypePayment}},
-                                                  [this, params](const QJsonObject &) {
-                                                      sendSave(params);
-                                                  });
-                               return;
-                           }
+                       [this](const QJsonObject &) {
                            C5Message::info(tr("Saved"));
-                           recalcTotal();
+                           open(ui->deDate->date());
                        });
 }
 
@@ -647,7 +662,7 @@ void C5SalaryPaymentEditor::print()
 void C5SalaryPaymentEditor::initTable()
 {
     ui->tblSalary->setRowCount(0);
-    ui->tblSalary->setColumnCount(8);
+    ui->tblSalary->setColumnCount(colCount);
     ui->tblSalary->setHorizontalHeaderLabels({
         QStringLiteral("DbId"),
         QStringLiteral("PositionId"),
@@ -657,6 +672,7 @@ void C5SalaryPaymentEditor::initTable()
         tr("Name"),
         tr("Debt"),
         tr("Paid amount"),
+        tr("Cancel payment"),
     });
     ui->tblSalary->setColumnHidden(colDbId, true);
     ui->tblSalary->setColumnHidden(colPositionId, true);
@@ -666,8 +682,79 @@ void C5SalaryPaymentEditor::initTable()
     ui->tblSalary->horizontalHeader()->setSectionResizeMode(colName, QHeaderView::Stretch);
     ui->tblSalary->horizontalHeader()->setSectionResizeMode(colDebt, QHeaderView::ResizeToContents);
     ui->tblSalary->horizontalHeader()->setSectionResizeMode(colAmount, QHeaderView::ResizeToContents);
+    ui->tblSalary->horizontalHeader()->setSectionResizeMode(colCancelPayment, QHeaderView::ResizeToContents);
     ui->tblSalary->verticalHeader()->setVisible(false);
     ui->tblSalary->setSelectionBehavior(QAbstractItemView::SelectRows);
+}
+
+bool C5SalaryPaymentEditor::isPaymentPosted(int row) const
+{
+    const auto *it = ui->tblSalary->item(row, colAmount);
+    return it && it->data(kPayPostedRole).toBool();
+}
+
+void C5SalaryPaymentEditor::setPaymentPosted(int row, bool posted)
+{
+    auto *itAmount = ui->tblSalary->item(row, colAmount);
+    if (itAmount) {
+        itAmount->setData(kPayPostedRole, posted);
+        if (posted) {
+            itAmount->setFlags(itAmount->flags() & ~Qt::ItemIsEditable);
+        } else {
+            itAmount->setFlags(itAmount->flags() | Qt::ItemIsEditable);
+        }
+    }
+    updateCancelPaymentCell(row);
+}
+
+void C5SalaryPaymentEditor::updateCancelPaymentCell(int row)
+{
+    auto *it = ui->tblSalary->item(row, colCancelPayment);
+    if (!it) {
+        it = new QTableWidgetItem();
+        it->setFlags(it->flags() & ~Qt::ItemIsEditable);
+        it->setTextAlignment(Qt::AlignCenter);
+        ui->tblSalary->setItem(row, colCancelPayment, it);
+    }
+    if (isPaymentPosted(row)) {
+        it->setText(tr("Cancel"));
+        it->setForeground(QBrush(QColor(QStringLiteral("#b00020"))));
+    } else {
+        it->setText(QString());
+        it->setForeground(QBrush());
+    }
+}
+
+void C5SalaryPaymentEditor::cancelPaymentForRow(int row)
+{
+    if (row < 0 || row >= ui->tblSalary->rowCount() || !isPaymentPosted(row)) {
+        return;
+    }
+    if (!mUser->check(cp_t9_salary_cancel_payment)) {
+        C5Message::error(tr("Access denied"));
+        return;
+    }
+
+    const auto *itStaff = ui->tblSalary->item(row, colStaffId);
+    const int staffId = itStaff ? itStaff->text().toInt() : 0;
+    if (staffId <= 0) {
+        return;
+    }
+
+    const QString name = ui->tblSalary->item(row, colName) ? ui->tblSalary->item(row, colName)->text() : QString();
+    if (C5Message::question(tr("Cancel salary payment for %1?").arg(name.isEmpty() ? QString::number(staffId) : name))
+            != QDialog::Accepted) {
+        return;
+    }
+
+    const QString dateStr = ui->deDate->date().toString(QStringLiteral("yyyy-MM-dd"));
+    NInterface::query1(QStringLiteral("/engine/v2/officen/salary/cancel-payment"),
+                       mUser->mSessionKey,
+                       this,
+                       {{QStringLiteral("date"), dateStr}, {QStringLiteral("staff"), staffId}},
+                       [this](const QJsonObject &) {
+                           open(ui->deDate->date());
+                       });
 }
 
 void C5SalaryPaymentEditor::recalcTotal()

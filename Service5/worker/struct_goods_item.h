@@ -7,6 +7,7 @@
 struct GoodsItem {
     int id = 0;
     int groupId = 0;
+    int type = 0;
     QString groupName;
     QString name;
     QString barcode;
@@ -26,6 +27,7 @@ struct GoodsItem {
     {
         return QJsonObject{{"f_id", id},
                            {"f_group_id", groupId},
+                           {"f_type", type},
                            {"f_group_name", groupName},
                            {"f_name", name},
                            {"f_barcode", barcode},
@@ -52,6 +54,7 @@ struct JsonParser<GoodsItem> {
         GoodsItem g;
         g.id = jo.value("f_id").toInt();
         g.groupId = jo.value("f_group_id").toInt();
+        g.type = jo.value("f_type").toInt();
         g.groupName = jo.value("f_group_name").toString();
         g.name = jo.value("f_name").toString();
         g.unitName = jo.value("f_unit_name").toString();

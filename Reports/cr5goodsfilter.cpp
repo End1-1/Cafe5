@@ -38,10 +38,17 @@ QString CR5GoodsFilter::condition()
     if (ui->rbActiveNo->isChecked()) {
         addCond(w, "gg.f_enabled=0 ");
     }
-    in(w, "gpr.f_currency", ui->leCurr);
-    if (!w.isEmpty()) {
-        " where " + w;
+    const QString hasImageCond =
+        "(coalesce(gi.f_id,0)>0 "
+        "or nullif(json_value(gg.f_data,'$.f_big_image_url'),'') is not null "
+        "or nullif(json_value(gg.f_data,'$.f_small_image_url'),'') is not null)";
+    if (ui->rbImageYes->isChecked()) {
+        addCond(w, hasImageCond + " ");
     }
+    if (ui->rbImageNo->isChecked()) {
+        addCond(w, "not " + hasImageCond + " ");
+    }
+    in(w, "gpr.f_currency", ui->leCurr);
     return w;
 }
 

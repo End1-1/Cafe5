@@ -163,7 +163,8 @@ BEGIN
                             f_data     = VALUES(f_data);
 
     DELETE FROM store_user WHERE f_doc = doc_uuid;
-    INSERT INTO store_user (f_id, f_doc, f_item_id, f_qty, f_price, f_total, f_comment, f_row)
+    INSERT INTO store_user (f_id, f_doc, f_item_id, f_qty, f_price, f_total, f_comment, f_row,
+                            f_pack_item_id, f_pack_qty)
     SELECT row_uuid,
            doc_uuid,
            item_id,
@@ -171,9 +172,20 @@ BEGIN
            price,
            qty * price,
            comment,
-           `row`
+           `row`,
+           NULLIF(pack_item_id, 0),
+           pack_qty
     FROM JSON_TABLE(params, '$.items[*]'
-                    COLUMNS (row_uuid CHAR(36) PATH '$.id', item_id INT PATH '$.item_id', qty DECIMAL(14, 4) PATH '$.qty', price DECIMAL(14, 2) PATH '$.price', comment varchar(255) PATH '$.comment', `row` int PATH '$.row')) AS jt;
+                    COLUMNS (
+                        row_uuid CHAR(36) PATH '$.id',
+                        item_id INT PATH '$.item_id',
+                        qty DECIMAL(14, 4) PATH '$.qty',
+                        price DECIMAL(14, 2) PATH '$.price',
+                        comment varchar(255) PATH '$.comment',
+                        `row` int PATH '$.row',
+                        pack_item_id INT PATH '$.pack_item_id',
+                        pack_qty DECIMAL(14, 4) PATH '$.pack_qty'
+                    )) AS jt;
 
     IF (new_status = 1) THEN
         IF (paid_amount > 0) THEN

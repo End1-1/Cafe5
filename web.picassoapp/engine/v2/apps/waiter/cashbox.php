@@ -1000,36 +1000,49 @@ class Cashbox extends Auth
         require_once __DIR__ . "/../worker/cash-ops-helper.php";
         $sourceType = $this->cashboxPaymentTypeId($sourceId);
         $destType = $this->cashboxPaymentTypeId($destId);
+        $sourceSession = $this->GetOpenedCashboxSessionId($sourceId);
+        $destSession = $this->GetOpenedCashboxSessionId($destId);
+        $sourceSessionId = (int)($sourceSession["f_id"] ?? 0);
+        $destSessionId = (int)($destSession["f_id"] ?? 0);
+        $sourceIsCash = $this->cashboxIsCash($sourceId);
+        $destIsCash = $this->cashboxIsCash($destId);
         foreach ($transfers as $t) {
             $outType = $sourceType > 0 ? $sourceType : (int)$t["pt"];
             $inType = $destType > 0 ? $destType : (int)$t["pt"];
+            $amount = (float)$t["amount"];
             cash_ops_insert($this, [
                 "f_cashbox_id" => $sourceId,
-                "f_session_id" => 0,
+                "f_session_id" => $sourceSessionId,
                 "f_order_id" => "",
                 "f_user" => $this->userid,
                 "f_operation_type" => CASH_OP_TRANSFER_OUT,
                 "f_payment_type_id" => $outType,
                 "f_datetime" => $now,
                 "f_debit" => 0,
-                "f_credit" => $t["amount"],
+                "f_credit" => $amount,
                 "f_currency_id" => $currencyId,
                 "f_comment" => $outComment,
             ]);
+            if ($sourceSessionId > 0 && $sourceIsCash) {
+                cash_ops_adjust_session_float($this, $sourceSessionId, -$amount);
+            }
 
             cash_ops_insert($this, [
                 "f_cashbox_id" => $destId,
-                "f_session_id" => 0,
+                "f_session_id" => $destSessionId,
                 "f_order_id" => "",
                 "f_user" => $this->userid,
                 "f_operation_type" => CASH_OP_TRANSFER_IN,
                 "f_payment_type_id" => $inType,
                 "f_datetime" => $now,
-                "f_debit" => $t["amount"],
+                "f_debit" => $amount,
                 "f_credit" => 0,
                 "f_currency_id" => $currencyId,
                 "f_comment" => $inComment,
             ]);
+            if ($destSessionId > 0 && $destIsCash) {
+                cash_ops_adjust_session_float($this, $destSessionId, $amount);
+            }
         }
 
         $this->commit();

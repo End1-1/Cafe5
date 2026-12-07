@@ -78,6 +78,8 @@ class WorkstationConfigWaiter extends WorkstationConfigBase
             'allow_mix_all_payments',
             'recent_dishes_minutes',
             'newlook',
+            'create_guest_partner',
+            'ask_remove_with_store_output',
             'setup_buttons',
         ];
     }
@@ -108,6 +110,8 @@ class WorkstationConfigWaiter extends WorkstationConfigBase
             'allow_mix_all_payments' => false,
             'recent_dishes_minutes' => 40,
             'newlook' => false,
+            'create_guest_partner' => true,
+            'ask_remove_with_store_output' => true,
             'setup_buttons' => self::defaultSetupButtons(),
         ];
     }

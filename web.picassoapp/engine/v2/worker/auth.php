@@ -34,13 +34,35 @@ abstract class Auth extends Db
         $this->userid = $this->user["f_id"];
         $rows = $this->select("select f_key, f_value from s_user_access where f_group=? and f_value=1", "i", [$this->user["f_group"]])->fetch_all(MYSQLI_NUM);
         $prm = array_column($rows, 0);
-        $this->permissions = new Permissions($prm);
+        $isAdmin = (int)($this->user["f_group"] ?? 0) === 1;
+        $this->permissions = new Permissions($prm, $isAdmin);
         return true;
     }
 
     public function currentUserId(): int
     {
         return (int)$this->userid;
+    }
+
+    /** Copy authenticated user context onto another Auth-based controller (e.g. Order/Cashbox). */
+    public function adoptAuthFrom(Auth $other): void
+    {
+        $this->user = $other->user;
+        $this->userid = $other->userid;
+        $this->permissions = $other->permissions;
+    }
+
+    /** Minimal user context when acting under an API key (no s_login_session). */
+    protected function authAsServiceActor(string $first = "Online", string $last = "Sale"): void
+    {
+        $this->userid = 0;
+        $this->user = [
+            "f_id" => 0,
+            "f_first" => $first,
+            "f_last" => $last,
+            "f_group" => 0,
+        ];
+        $this->permissions = new Permissions([]);
     }
 
     public function get_client_ip()

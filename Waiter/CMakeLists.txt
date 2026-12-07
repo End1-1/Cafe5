@@ -175,6 +175,11 @@ qt_add_executable(Waiter WIN32
     ../Cafe5/c5registrysettings.cpp
     ../Cafe5/c5uilanguage.cpp
     dlgorder.cpp
+    dlgorderbase.cpp
+    dlgordernew.cpp
+    dlgdishmodificators.cpp
+    dlgdishmodificators.h
+    dlgdishmodificators.ui
     dlgordermore.cpp
     dlgordermore.h
     dlgordermore.ui
@@ -290,6 +295,9 @@ qt_add_executable(Waiter WIN32
     dlglist.h
     dlglistdishspecial.h
     dlgorder.h
+    dlgorderbase.h
+    dlgordernew.h
+    dlgdishmodificators.h
     ../Classes/c5user.h
     ../Classes/c5menu.h
     ../Classes/c5witerconf.h

@@ -43,17 +43,20 @@ class Salary
 
     protected function getTotal($filter)
     {
+        $where = ["1=1"];
+        $this->appendActiveStaffCondition($where, $filter);
 
-        $sql = <<<SQL
+        $sql = "
         SELECT
             MAX(TRIM(CONCAT(COALESCE(u.f_last, ''), ' ', COALESCE(u.f_first, '')))) AS f_worker_name,
             COALESCE(SUM(s.f_amount_credit), 0) - COALESCE(SUM(s.f_amount_debit), 0) AS f_balance,
             s.f_staff
         FROM s_salary s
         LEFT JOIN s_user u ON u.f_id = s.f_staff
+        WHERE " . implode(" AND ", $where) . "
         GROUP BY s.f_staff
         ORDER BY f_worker_name
-        SQL;
+        ";
         $headers = [Translator::t("Worker"), Translator::t("Amount"), "Id"];
         return [
             "sql" => "",
@@ -68,7 +71,6 @@ class Salary
 
     protected function getAccrualPayments($filter)
     {
-        // Собираем условия фильтрации (по датам, если они переданы)
         $where = ["1=1"];
         if (!empty($filter['date1'])) {
             $where[] = "s.f_date >= '" . $filter['date1'] . "'";
@@ -76,6 +78,7 @@ class Salary
         if (!empty($filter['date2'])) {
             $where[] = "s.f_date <= '" . $filter['date2'] . "'";
         }
+        $this->appendActiveStaffCondition($where, $filter);
 
         $sql = "
         SELECT 
@@ -83,6 +86,7 @@ class Salary
             SUM(COALESCE(s.f_amount_credit, 0)) AS total_accrued, 
             SUM(COALESCE(s.f_amount_debit, 0)) AS total_paid
         FROM s_salary s 
+        LEFT JOIN s_user u ON u.f_id = s.f_staff
         WHERE " . implode(" AND ", $where) . "
         GROUP BY s.f_date
         ORDER BY s.f_date DESC
@@ -109,7 +113,6 @@ class Salary
     {
         $where = ["1=1"];
 
-        // Убираем real_escape_string, используем переменные напрямую, как в твоих примерах выше
         if (!empty($filter['date1'])) {
             $where[] = "s.f_date >= '" . $filter['date1'] . "'";
         }
@@ -122,6 +125,7 @@ class Salary
         if (!empty($filter['group'])) {
             $where[] = "s.f_position = " . (int)$filter['group'];
         }
+        $this->appendActiveStaffCondition($where, $filter);
 
         $sql = "
             SELECT 
@@ -166,6 +170,7 @@ class Salary
         if (!empty($filter['user'])) {
             $where[] = "f_worker = " . (int)$filter['user'];
         }
+        $this->appendActiveStaffCondition($where, $filter);
 
         $sql = "
         SELECT 
@@ -203,8 +208,8 @@ class Salary
         if (!empty($filter['user'])) {
             $where[] = "f_worker = " . (int)$filter['user'];
         }
+        $this->appendActiveStaffCondition($where, $filter);
 
-        // ВОТ ЭТОЙ СТРОЧКИ НЕ ХВАТАЛО:
         $whereClause = implode(" AND ", $where);
 
         $sql = <<<SQL
@@ -240,6 +245,15 @@ SQL;
         ];
     }
 
+    /** Active staff: s_user.f_state = 1. Off by default unless show_inactive is checked. */
+    private function appendActiveStaffCondition(array &$where, array $filter): void
+    {
+        if ((int)($filter["show_inactive"] ?? 0) === 1) {
+            return;
+        }
+        $where[] = "COALESCE(u.f_state, 0) = 1";
+    }
+
     private function getFilterConfig()
     {
         return [
@@ -254,6 +268,12 @@ SQL;
             ]],
             ["type" => "keyvalue", "name" => "user", "label" => Translator::t("Worker"), "function" => "employee"],
             ["type" => "keyvalue", "name" => "group", "label" => Translator::t("Position"), "function" => "employee_group"],
+            [
+                "type" => "checkbox",
+                "name" => "show_inactive",
+                "label" => Translator::t("Show inactive employees"),
+                "default" => 0,
+            ],
         ];
     }
 }

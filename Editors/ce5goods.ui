@@ -980,7 +980,7 @@
         </spacer>
        </item>
        <item row="0" column="2" rowspan="2">
-        <widget class="C5LineEditWithSelector" name="leLowLevel_2">
+        <widget class="C5LineEditWithSelector" name="leWeight">
          <property name="minimumSize">
           <size>
            <width>100</width>
@@ -1342,6 +1342,26 @@
                <property name="icon">
                 <iconset resource="../resources/res.qrc">
                  <normaloff>:/draft.png</normaloff>:/draft.png</iconset>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QPushButton" name="btnShowComplectCodes">
+               <property name="focusPolicy">
+                <enum>Qt::FocusPolicy::NoFocus</enum>
+               </property>
+               <property name="toolTip">
+                <string>Show goods codes</string>
+               </property>
+               <property name="text">
+                <string/>
+               </property>
+               <property name="icon">
+                <iconset resource="../resources/res.qrc">
+                 <normaloff>:/columns.png</normaloff>:/columns.png</iconset>
+               </property>
+               <property name="checkable">
+                <bool>true</bool>
                </property>
               </widget>
              </item>
@@ -2503,6 +2523,193 @@
        </item>
       </layout>
      </widget>
+     <widget class="QWidget" name="tab_packaging">
+      <attribute name="title">
+       <string>Packaging</string>
+      </attribute>
+      <layout class="QVBoxLayout" name="verticalLayoutPackaging">
+       <property name="spacing">
+        <number>1</number>
+       </property>
+       <property name="leftMargin">
+        <number>1</number>
+       </property>
+       <property name="topMargin">
+        <number>1</number>
+       </property>
+       <property name="rightMargin">
+        <number>1</number>
+       </property>
+       <property name="bottomMargin">
+        <number>1</number>
+       </property>
+       <item>
+        <widget class="QWidget" name="wtoolbarPackaging" native="true">
+         <layout class="QHBoxLayout" name="horizontalLayoutPackagingToolbar">
+          <property name="spacing">
+           <number>1</number>
+          </property>
+          <property name="leftMargin">
+           <number>1</number>
+          </property>
+          <property name="topMargin">
+           <number>1</number>
+          </property>
+          <property name="rightMargin">
+           <number>1</number>
+          </property>
+          <property name="bottomMargin">
+           <number>1</number>
+          </property>
+          <item>
+           <widget class="QPushButton" name="btnAddPackaging">
+            <property name="focusPolicy">
+             <enum>Qt::FocusPolicy::NoFocus</enum>
+            </property>
+            <property name="text">
+             <string/>
+            </property>
+            <property name="icon">
+             <iconset resource="../resources/res.qrc">
+              <normaloff>:/add.png</normaloff>:/add.png</iconset>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QPushButton" name="btnRemovePackaging">
+            <property name="focusPolicy">
+             <enum>Qt::FocusPolicy::NoFocus</enum>
+            </property>
+            <property name="text">
+             <string/>
+            </property>
+            <property name="icon">
+             <iconset resource="../resources/res.qrc">
+              <normaloff>:/remove.png</normaloff>:/remove.png</iconset>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QPushButton" name="btnNewPackaging">
+            <property name="focusPolicy">
+             <enum>Qt::FocusPolicy::NoFocus</enum>
+            </property>
+            <property name="text">
+             <string/>
+            </property>
+            <property name="icon">
+             <iconset resource="../resources/res.qrc">
+              <normaloff>:/new.png</normaloff>:/new.png</iconset>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <spacer name="horizontalSpacerPackagingToolbar">
+            <property name="orientation">
+             <enum>Qt::Orientation::Horizontal</enum>
+            </property>
+            <property name="sizeHint" stdset="0">
+             <size>
+              <width>40</width>
+              <height>20</height>
+             </size>
+            </property>
+           </spacer>
+          </item>
+         </layout>
+        </widget>
+       </item>
+       <item>
+        <widget class="C5TableWidget" name="tblPackaging">
+         <attribute name="verticalHeaderVisible">
+          <bool>false</bool>
+         </attribute>
+         <column>
+          <property name="text">
+           <string>Code</string>
+          </property>
+         </column>
+         <column>
+          <property name="text">
+           <string>Packaging</string>
+          </property>
+         </column>
+         <column>
+          <property name="text">
+           <string>Unit</string>
+          </property>
+         </column>
+         <column>
+          <property name="text">
+           <string>Qty of base in 1 pc</string>
+          </property>
+         </column>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="tab_used_in_recipes">
+      <attribute name="title">
+       <string>Used in recipes</string>
+      </attribute>
+      <layout class="QVBoxLayout" name="verticalLayoutUsedInRecipes">
+       <property name="spacing">
+        <number>1</number>
+       </property>
+       <property name="leftMargin">
+        <number>1</number>
+       </property>
+       <property name="topMargin">
+        <number>1</number>
+       </property>
+       <property name="rightMargin">
+        <number>1</number>
+       </property>
+       <property name="bottomMargin">
+        <number>1</number>
+       </property>
+       <item>
+        <widget class="C5TableWidget" name="tblUsedInRecipes">
+         <property name="editTriggers">
+          <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
+         </property>
+         <attribute name="verticalHeaderVisible">
+          <bool>false</bool>
+         </attribute>
+         <column>
+          <property name="text">
+           <string>Source</string>
+          </property>
+         </column>
+         <column>
+          <property name="text">
+           <string>Code</string>
+          </property>
+         </column>
+         <column>
+          <property name="text">
+           <string>Group</string>
+          </property>
+         </column>
+         <column>
+          <property name="text">
+           <string>Recipe</string>
+          </property>
+         </column>
+         <column>
+          <property name="text">
+           <string>Qty</string>
+          </property>
+         </column>
+         <column>
+          <property name="text">
+           <string>Unit</string>
+          </property>
+         </column>
+        </widget>
+       </item>
+      </layout>
+     </widget>
     </widget>
    </item>
   </layout>
@@ -2541,7 +2748,7 @@
   </customwidget>
  </customwidgets>
  <tabstops>
-  <tabstop>leLowLevel_2</tabstop>
+  <tabstop>leWeight</tabstop>
   <tabstop>leAcc</tabstop>
   <tabstop>leColor</tabstop>
   <tabstop>chCountDiscount</tabstop>
@@ -2602,67 +2809,6 @@
   <tabstop>btnLangHy</tabstop>
   <tabstop>btnLangRu</tabstop>
   <tabstop>btnLangEn</tabstop>
-  <tabstop>leGroup_2</tabstop>
-  <tabstop>leQtyBox_2</tabstop>
-  <tabstop>leCostPrice_2</tabstop>
-  <tabstop>leAdg_2</tabstop>
-  <tabstop>leName_2</tabstop>
-  <tabstop>btnLangHy_2</tabstop>
-  <tabstop>btnLangRu_2</tabstop>
-  <tabstop>btnLangEn_2</tabstop>
-  <tabstop>leMargin2_2</tabstop>
-  <tabstop>leUnit_2</tabstop>
-  <tabstop>cbCurrency_2</tabstop>
-  <tabstop>leSupplier_2</tabstop>
-  <tabstop>leFiscalName_2</tabstop>
-  <tabstop>leCode_2</tabstop>
-  <tabstop>leLowLevel_3</tabstop>
-  <tabstop>leMargin_2</tabstop>
-  <tabstop>leAutodiscount_2</tabstop>
-  <tabstop>leScanCode_2</tabstop>
-  <tabstop>tblPricing_2</tabstop>
-  <tabstop>tblMenu_2</tabstop>
-  <tabstop>cbServicePrint_2</tabstop>
-  <tabstop>leLowLevel_4</tabstop>
-  <tabstop>leHourlyRole_2</tabstop>
-  <tabstop>chHourlyPayment_2</tabstop>
-  <tabstop>leColor_2</tabstop>
-  <tabstop>chCountService_2</tabstop>
-  <tabstop>chCountDiscount_2</tabstop>
-  <tabstop>leAcc_2</tabstop>
-  <tabstop>plainTextEdit_2</tabstop>
-  <tabstop>leComplectOutputQty_2</tabstop>
-  <tabstop>leIsComplect_2</tabstop>
-  <tabstop>chComponentExit_2</tabstop>
-  <tabstop>leCookingTime_2</tabstop>
-  <tabstop>leSalaryDepartment_2</tabstop>
-  <tabstop>leSalaryFixedValue_2</tabstop>
-  <tabstop>leSalaryPercentValue_2</tabstop>
-  <tabstop>leStoreId_2</tabstop>
-  <tabstop>chSameStoreId_2</tabstop>
-  <tabstop>chOnlyWholeNumber_2</tabstop>
-  <tabstop>leQueue_2</tabstop>
-  <tabstop>leStoreOverrideId_2</tabstop>
-  <tabstop>tblAs_2</tabstop>
-  <tabstop>leBarcode_2</tabstop>
-  <tabstop>rbGenEAN8_2</tabstop>
-  <tabstop>tblBarcodes_2</tabstop>
-  <tabstop>chGlutenFree_2</tabstop>
-  <tabstop>chVegetarian_2</tabstop>
-  <tabstop>chVegan_2</tabstop>
-  <tabstop>chNoGmo_2</tabstop>
-  <tabstop>chNoLactose_2</tabstop>
-  <tabstop>chNoSugar_2</tabstop>
-  <tabstop>chContainsNuts_2</tabstop>
-  <tabstop>chHalalKosher_2</tabstop>
-  <tabstop>leBjuKcal_2</tabstop>
-  <tabstop>leBjuProtein_2</tabstop>
-  <tabstop>leBjuFat_2</tabstop>
-  <tabstop>leBjuCarbs_2</tabstop>
-  <tabstop>tblDynamicAttributes_2</tabstop>
-  <tabstop>tblModificators_2</tabstop>
-  <tabstop>tblRelatedDrinks_2</tabstop>
-  <tabstop>tblRelatedOther_2</tabstop>
   <tabstop>leSalaryDepartment</tabstop>
  </tabstops>
  <resources>

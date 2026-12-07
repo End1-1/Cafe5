@@ -1,0 +1,5 @@
+frontend/node_modules/
+frontend/.env.local
+site/engine/qrmenu.cnf.php
+site/media/qrmenu/*
+!site/media/qrmenu/.gitkeep

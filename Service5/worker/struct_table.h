@@ -11,6 +11,8 @@ struct TableItem {
     int hall = 0;
     int staff = 0;
     int specialConfigId = 0;
+    int hourlyGoodsId = 0; /* h_tables.f_hourly → c_goods.f_id (Flint count-time) */
+    bool hourlyStartOnOpen = false; /* h_tables.f_hourly_start_on_open */
     double amount = 0;
     QString orderNumber;
     QString staffName;
@@ -39,6 +41,9 @@ struct JsonParser<TableItem> {
         ti.guestSignal = jo["f_guest_signal"].toInt();
         ti.hall = jo["f_hall"].toInt();
         ti.specialConfigId = jo["f_special_config"].toInt();
+        ti.hourlyGoodsId = jo["f_hourly"].toInt();
+        ti.hourlyStartOnOpen = jo["f_hourly_start_on_open"].toInt() > 0
+            || jo["f_hourly_start_on_open"].toBool();
         ti.staff = jo["f_current_staff"].toInt();
         ti.amount = jo["f_amount"].toDouble();
         ti.orderNumber = jo.value("f_prefix").toString();

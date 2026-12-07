@@ -138,6 +138,10 @@ private:
 
     void enableMenu(bool v);
 
+    void applyLegacyMenuVisibility();
+
+    bool canUseLegacyMenu() const;
+
     QListWidgetItem* addTreeL3Item(QListWidget *l, int permission, const QString &text, const QString &icon);
 
     void animateMenu(QListWidget *l, bool hide);

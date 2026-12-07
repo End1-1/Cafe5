@@ -2,12 +2,15 @@
 #include "ce5goodsgroup.h"
 #include "c5cache.h"
 #include "c5codenameselectorfunctions.h"
+#include "c5mainwindow.h"
 #include "c5message.h"
 #include "c5officewidget.h"
 #include "c5tablemodel.h"
 #include "c5user.h"
 #include "ninterface.h"
+#include "rgoodsreport.h"
 #include "struct_goods_group.h"
+#include <QMenu>
 
 namespace {
 
@@ -54,6 +57,31 @@ QToolBar* CR5GoodsGroup::toolBar()
     }
 
     return fToolBar;
+}
+
+QMenu *CR5GoodsGroup::buildTableViewContextMenu(const QPoint &point)
+{
+    const QModelIndex index = fTableView->indexAt(point);
+    if(index.isValid() && !fTableView->selectionModel()->isRowSelected(index.row(), index.parent())) {
+        fTableView->selectRow(index.row());
+    }
+
+    QMenu *menu = C5ReportWidget::buildTableViewContextMenu(point);
+    menu->addSeparator();
+    menu->addAction(QIcon(":/goods.png"), tr("Show goods"), this, SLOT(showGoods()));
+    return menu;
+}
+
+void CR5GoodsGroup::showGoods()
+{
+    const int id = rowId(0);
+    if(id <= 0) {
+        return;
+    }
+
+    auto *goods = new RGoodsReport(tr("Goods"), QIcon(":/goods.png"), QStringLiteral("form_goods"));
+    __mainWindow->addWidget(goods);
+    goods->filterByGroup(id);
 }
 
 void CR5GoodsGroup::removeWithId(int id, int row)

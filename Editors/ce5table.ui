@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>473</width>
-    <height>162</height>
+    <width>520</width>
+    <height>220</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -29,7 +29,7 @@
       <enum>Qt::FocusPolicy::NoFocus</enum>
      </property>
      <property name="Field" stdset="0">
-      <string>f_id</string>
+      <string notr="true">f_id</string>
      </property>
      <property name="Primary" stdset="0">
       <bool>true</bool>
@@ -45,7 +45,7 @@
       </size>
      </property>
      <property name="Field" stdset="0">
-      <string>f_special_config</string>
+      <string notr="true">f_special_config</string>
      </property>
      <property name="Type" stdset="0">
       <number>1</number>
@@ -55,7 +55,7 @@
    <item row="3" column="1" colspan="2">
     <widget class="C5LineEditWithSelector" name="lineEdit_3">
      <property name="Field" stdset="0">
-      <string>f_name</string>
+      <string notr="true">f_name</string>
      </property>
      <property name="First" stdset="0">
       <bool>true</bool>
@@ -81,7 +81,7 @@
       <bool>true</bool>
      </property>
      <property name="FieldRef" stdset="0">
-      <string>f_hallname</string>
+      <string notr="true">f_hallname</string>
      </property>
     </widget>
    </item>
@@ -101,7 +101,7 @@
       </size>
      </property>
      <property name="Field" stdset="0">
-      <string>f_hall</string>
+      <string notr="true">f_hall</string>
      </property>
      <property name="Type" stdset="0">
       <number>1</number>
@@ -134,7 +134,7 @@
       <bool>true</bool>
      </property>
      <property name="FieldRef" stdset="0">
-      <string>f_hallname</string>
+      <string notr="true">f_hallname</string>
      </property>
     </widget>
    </item>
@@ -154,10 +154,43 @@
       </size>
      </property>
      <property name="Field" stdset="0">
-      <string>f_hourly</string>
+      <string notr="true">f_hourly</string>
      </property>
      <property name="Type" stdset="0">
       <number>1</number>
+     </property>
+    </widget>
+   </item>
+   <item row="4" column="2">
+    <widget class="QLabel" name="label_6">
+     <property name="text">
+      <string>Hourly payment</string>
+     </property>
+    </widget>
+   </item>
+   <item row="4" column="3">
+    <widget class="C5LineEditWithSelector" name="leHourlyPrice">
+     <property name="maximumSize">
+      <size>
+       <width>120</width>
+       <height>16777215</height>
+      </size>
+     </property>
+     <property name="Field" stdset="0">
+      <string notr="true">f_hourly_price</string>
+     </property>
+     <property name="Type" stdset="0">
+      <number>2</number>
+     </property>
+    </widget>
+   </item>
+   <item row="5" column="0" colspan="4">
+    <widget class="C5CheckBox" name="chHourlyStartOnOpen">
+     <property name="text">
+      <string>Start on open</string>
+     </property>
+     <property name="Field" stdset="0">
+      <string notr="true">f_hourly_start_on_open</string>
      </property>
     </widget>
    </item>
@@ -168,6 +201,11 @@
    <class>C5LineEditWithSelector</class>
    <extends>QLineEdit</extends>
    <header location="global">c5lineeditwithselector.h</header>
+  </customwidget>
+  <customwidget>
+   <class>C5CheckBox</class>
+   <extends>QCheckBox</extends>
+   <header location="global">c5checkbox.h</header>
   </customwidget>
  </customwidgets>
  <tabstops>

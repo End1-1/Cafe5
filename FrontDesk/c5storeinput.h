@@ -98,6 +98,9 @@ private:
 
     QVector<SemireadyBatch> mSemireadyBatches;
 
+    /** pack goods id → qty of base in 1 pack unit */
+    QHash<int, double> mPackagingFactor;
+
     bool fCanChangeFocus;
 
     QAction *mActionSave = nullptr;
@@ -124,7 +127,16 @@ private:
     bool mPriceWarnSuppressed = false;
     bool mSaveBusy = false;
     bool mPriceAskOpen = false;
+    /** Set synchronously on price focus-loss so Save/Draft cannot race the warn dialog. */
+    bool mFocusPriceWarnPending = false;
     int mFocusPriceWarnRow = -1;
+    /** Save/Draft requested while a focus price-warn is pending; resumed after the gate opens. */
+    enum PendingSaveAction {
+        PendingSaveNone = 0,
+        PendingSaveDraft,
+        PendingSavePosted
+    };
+    int mPendingSaveAction = PendingSaveNone;
 
     QVector<StorePaymentPreset> mPaymentPresets;
     StorePaymentPreset mCurrentPayment;
@@ -200,6 +212,8 @@ private:
 
     void setState();
 
+    void fillTechnicalInfo();
+
     void correctDishesRows(int row, int count);
 
     void countTotal();
@@ -209,6 +223,10 @@ private:
     void rowsCheck(QString &err);
 
     int addGoodsRow();
+
+    void loadPackagingMap();
+
+    void updatePackagingHint(int row);
 
     void appendScannedGoods(const GoodsItem &g);
 

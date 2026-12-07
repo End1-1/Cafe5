@@ -8,7 +8,7 @@ namespace Ui
 class DlgStopListOption;
 }
 
-class DlgOrder;
+class DlgOrderBase;
 class C5User;
 
 class DlgStopListOption : public C5Dialog
@@ -16,7 +16,7 @@ class DlgStopListOption : public C5Dialog
     Q_OBJECT
 
 public:
-    explicit DlgStopListOption(DlgOrder *o, C5User *u);
+    explicit DlgStopListOption(DlgOrderBase *o, C5User *u);
 
     ~DlgStopListOption();
 
@@ -38,7 +38,7 @@ private slots:
 private:
     Ui::DlgStopListOption* ui;
 
-    DlgOrder* fDlgOrder;
+    DlgOrderBase* fDlgOrder;
 };
 
 #endif // DLGSTOPLISTOPTION_H

@@ -11,7 +11,7 @@ class Profile extends ArarixAuth
         $this->echoResult();
     }
 
-    public function Update($params)
+    public function Save($params)
     {
         $data = [];
         if (property_exists($params, "name")) {

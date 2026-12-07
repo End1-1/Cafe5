@@ -122,6 +122,8 @@ void C5StoreOutput::setDocument(StoreInputDocument doc)
         auto *d = ui->tblGoods->getWidget<C5DateEdit>(r, col_valid_date);
         d->setDate(QDateTime::fromString(su.expire_date, FORMAT_DATETIME_TO_STR_MYSQL).date());
     }
+    countTotal();
+    fillTechnicalInfo();
     setState();
 }
 
@@ -275,11 +277,19 @@ bool C5StoreOutput::buildDoc(bool requireValidQty)
     mDocData.user_id = ui->leDocNum->text();
     mDocData.date = ui->deDate->toMySQLDate(false);
     mDocData.type = DOC_TYPE_STORE_OUTPUT;
-    mDocData.create_user = mUser->id();
+    if (mDocData.create_user <= 0) {
+        mDocData.create_user = mUser->id();
+    }
     mDocData.store_out = ui->wOutputStore->value();
+    const QString createUserName = mDocData.data.value(QStringLiteral("create_user")).toString().isEmpty()
+                                       ? mUser->fullName()
+                                       : mDocData.data.value(QStringLiteral("create_user")).toString();
+    const QString createDate = mDocData.data.value(QStringLiteral("create_date")).toString().isEmpty()
+                                   ? QDateTime::currentDateTime().toString(FORMAT_DATETIME_TO_STR)
+                                   : mDocData.data.value(QStringLiteral("create_date")).toString();
     mDocData.data = {{"comment", ui->leComment->text()},
-                     {"create_user", mUser->fullName()},
-                     {"create_date", QDateTime::currentDateTime().toString(FORMAT_DATETIME_TO_STR)}};
+                     {"create_user", createUserName},
+                     {"create_date", createDate}};
     mDocData.sum = ui->leTotal->getDouble();
     mDocData.items.clear();
     for (int i = 0; i < ui->tblGoods->rowCount(); i++) {
@@ -301,6 +311,7 @@ bool C5StoreOutput::buildDoc(bool requireValidQty)
         C5Message::error(err);
         return false;
     }
+    fillTechnicalInfo();
     return true;
 }
 
@@ -308,6 +319,14 @@ void C5StoreOutput::setState()
 {
     mActionSave->setEnabled(mDocData.status == STORE_DOC_STATUS_DRAFT);
     ui->wtoolbar->setEnabled(mActionSave->isEnabled());
+}
+
+void C5StoreOutput::fillTechnicalInfo()
+{
+    ui->leCreateUser->setText(mDocData.data.value(QStringLiteral("create_user")).toString());
+    ui->leCreateDate->setText(mDocData.data.value(QStringLiteral("create_date")).toString());
+    ui->leDocUuid->setText(mDocData.uuid);
+    ui->leDocVersion->setText(mDocData.version > 0 ? QString::number(mDocData.version) : QString());
 }
 
 void C5StoreOutput::countTotal()
@@ -545,6 +564,7 @@ void C5StoreOutput::saveDocument()
     QJsonObject jdoc = mDocData.toJson();
     NInterface::query1("/engine/v2/common/store-move/output", mUser->mSessionKey, this, {{"doc", jdoc}}, [this](const QJsonObject) {
         mDocData.version++;
+        fillTechnicalInfo();
         setState();
         C5Message::info(tr("Saved"));
     });
@@ -559,6 +579,7 @@ void C5StoreOutput::draftDocument()
     QJsonObject jdoc = mDocData.toJson();
     NInterface::query1("/engine/v2/common/store-move/output", mUser->mSessionKey, this, {{"doc", jdoc}}, [this](const QJsonObject) {
         mDocData.version++;
+        fillTechnicalInfo();
         mActionSave->setEnabled(true);
         mActionDraft->setEnabled(true);
         C5Message::info(tr("Saved"));

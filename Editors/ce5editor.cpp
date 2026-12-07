@@ -110,7 +110,7 @@ void CE5Editor::setId(int id)
 
             if(!found) {
                 foreach(C5CheckBox *ch, fChecks) {
-                    if(ch->property("Field").toString() == colName) {
+                    if(ch->property("Field").toString().compare(colName, Qt::CaseInsensitive) == 0) {
                         ch->setChecked(db.getInt(i) == 1);
                         found = true;
                         break;
@@ -248,12 +248,13 @@ bool CE5Editor::save(QString &err, QList<QMap<QString, QVariant> >& data)
     }
 
     foreach(C5CheckBox *chField, fChecks) {
-        if(!chField->property("Field").isValid()) {
+        const QString fieldName = chField->property("Field").toString();
+        if(fieldName.isEmpty()) {
             continue;
         }
 
-        db[":" + chField->property("Field").toString()] = (chField->isChecked() ? 1 : 0);
-        row[chField->property("Field").toString()] = (chField->isChecked() ? 1 : 0);
+        db[":" + fieldName] = (chField->isChecked() ? 1 : 0);
+        row[fieldName] = (chField->isChecked() ? 1 : 0);
     }
 
     foreach(C5DateEdit *deField, fDates) {
@@ -619,13 +620,16 @@ QJsonObject CE5Editor::toJson() const
 
     for (QWidget *w : widgets) {
         QString key;
-        // Проверяем все динамические свойства виджета
+        // Dynamic properties first, then Q_PROPERTY Field (C5CheckBox / C5DateEdit).
         const auto props = w->dynamicPropertyNames();
         for (const QByteArray &p : props) {
             if (p.toLower() == "field") {
                 key = w->property(p).toString();
                 break;
             }
+        }
+        if (key.isEmpty()) {
+            key = w->property("Field").toString();
         }
 
         if (key.isEmpty()) {

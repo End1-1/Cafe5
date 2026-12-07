@@ -41,7 +41,9 @@ private:
         colPosition,
         colName,
         colDebt,
-        colAmount
+        colAmount,
+        colCancelPayment,
+        colCount
     };
 
     Ui::C5SalaryPaymentEditor *ui;
@@ -58,6 +60,10 @@ private:
     void rebuildPaymentCombo();
     QVector<QPair<int, QString>> loadCashboxList() const;
     void sendSave(QJsonObject params);
+    bool isPaymentPosted(int row) const;
+    void setPaymentPosted(int row, bool posted);
+    void updateCancelPaymentCell(int row);
+    void cancelPaymentForRow(int row);
 
 protected slots:
     void print() override;

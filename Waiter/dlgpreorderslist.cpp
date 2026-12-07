@@ -190,7 +190,7 @@ void DlgPreordersList::on_btnCreate_clicked()
         return;
     }
 
-    auto *d = new DlgOrder(mUser, h, t, mGroups, mDishes);
+    auto *d = createDlgOrder(mUser, h, t, mGroups, mDishes);
     d->setCreateAsPreorder(true);
     d->exec();
     d->deleteLater();

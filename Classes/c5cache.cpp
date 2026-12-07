@@ -380,7 +380,13 @@ void C5Cache::loadFromDatabase(const QString &query)
     fCacheIdRow.clear();
     C5Database db;
     QString q = query;
-    q.replace("%idcond%", "");
+    /* Full list: hide disabled goods from warehouse/doc selectors.
+     * ensureId/refreshId still load a single row by id (including disabled). */
+    if(fId == cache_goods) {
+        q.replace("%idcond%", " and coalesce(g.f_enabled, 1)=1 ");
+    } else {
+        q.replace("%idcond%", "");
+    }
     db.exec(q, fCacheData, fCacheColumns[fId]);
 
     for(int i = 0; i < fCacheData.size(); i++) {

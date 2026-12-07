@@ -952,7 +952,7 @@ update s_app set f_version = '254' where lower(f_app)='db';
 -- Re-running this UPDATE turns the flag back on for users you later switched off.
 -- store_job_progress is MyISAM (progress rows for long store jobs).
 update s_app set f_version = '255' where lower(f_app)='db';
-ALTER TABLE s_user ADD COLUMN IF NOT EXISTS f_login_window TINYINT NOT NULL DEFAULT 0;
+ALTER TABLE s_user ADD COLUMN IF NOT EXISTS f_login_window INT NOT NULL DEFAULT 0;
 UPDATE s_user u
 INNER JOIN s_db_access a ON a.f_user = u.f_id AND a.f_permit = 1
 SET u.f_login_window = 1

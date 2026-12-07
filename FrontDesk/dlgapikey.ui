@@ -7,7 +7,7 @@
   </property>
   <property name="minimumSize">
    <size>
-    <width>520</width>
+    <width>560</width>
     <height>0</height>
    </size>
   </property>
@@ -19,8 +19,9 @@
      </property>
      <property name="text">
       <string>API partner is a service code, not a display name.
-• guest — booklet menu and guest orders. Bind a table. The API key value is what you put in ?key= for /ararix/menu/get.
-• qrneto — order tracking only; booklet menu ignores it.</string>
+• guest — booklet menu and guest orders. Bind a table.
+• qrneto — order tracking only.
+• websale — online shop sales: table, store, cashboxes for cash/card/Idram/Telcell.</string>
      </property>
     </widget>
    </item>
@@ -39,7 +40,7 @@
         <number>64</number>
        </property>
        <property name="placeholderText">
-        <string>guest, qrneto, ...</string>
+        <string>guest, qrneto, websale, ...</string>
        </property>
       </widget>
      </item>
@@ -72,13 +73,83 @@
       </widget>
      </item>
      <item row="3" column="0">
+      <widget class="QLabel" name="labelStore">
+       <property name="text">
+        <string>Store</string>
+       </property>
+      </widget>
+     </item>
+     <item row="3" column="1">
+      <widget class="QComboBox" name="cbStore">
+       <property name="editable">
+        <bool>false</bool>
+       </property>
+      </widget>
+     </item>
+     <item row="4" column="0">
+      <widget class="QLabel" name="labelCashboxCash">
+       <property name="text">
+        <string>Cashbox cash</string>
+       </property>
+      </widget>
+     </item>
+     <item row="4" column="1">
+      <widget class="QComboBox" name="cbCashboxCash">
+       <property name="editable">
+        <bool>false</bool>
+       </property>
+      </widget>
+     </item>
+     <item row="5" column="0">
+      <widget class="QLabel" name="labelCashboxCard">
+       <property name="text">
+        <string>Cashbox card</string>
+       </property>
+      </widget>
+     </item>
+     <item row="5" column="1">
+      <widget class="QComboBox" name="cbCashboxCard">
+       <property name="editable">
+        <bool>false</bool>
+       </property>
+      </widget>
+     </item>
+     <item row="6" column="0">
+      <widget class="QLabel" name="labelCashboxIdram">
+       <property name="text">
+        <string>Cashbox Idram</string>
+       </property>
+      </widget>
+     </item>
+     <item row="6" column="1">
+      <widget class="QComboBox" name="cbCashboxIdram">
+       <property name="editable">
+        <bool>false</bool>
+       </property>
+      </widget>
+     </item>
+     <item row="7" column="0">
+      <widget class="QLabel" name="labelCashboxTelcell">
+       <property name="text">
+        <string>Cashbox Telcell</string>
+       </property>
+      </widget>
+     </item>
+     <item row="7" column="1">
+      <widget class="QComboBox" name="cbCashboxTelcell">
+       <property name="editable">
+        <bool>false</bool>
+       </property>
+      </widget>
+     </item>
+     <item row="8" column="0">
       <widget class="QLabel" name="labelToken">
        <property name="text">
         <string>API key</string>
        </property>
       </widget>
      </item>
-     <item row="3" column="1">
+     <item row="8" column="1">
       <widget class="QLineEdit" name="leToken">
        <property name="maxLength">
         <number>64</number>
@@ -88,7 +159,7 @@
        </property>
       </widget>
      </item>
-     <item row="4" column="1">
+     <item row="9" column="1">
       <widget class="QCheckBox" name="cbEnabled">
        <property name="text">
         <string>Enabled</string>

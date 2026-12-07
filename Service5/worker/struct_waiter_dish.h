@@ -2,7 +2,9 @@
 
 #include "c5jsonparser.h"
 #include <QStringList>
+#include <QJsonArray>
 #include <QJsonDocument>
+#include <QJsonObject>
 
 struct WaiterDish {
     QString id;
@@ -33,6 +35,26 @@ struct WaiterDish {
     QString comment()const
     {
         return data["f_comment"].toString();
+    }
+    /** Selected modifiers only (catalog leftovers with f_required are ignored). */
+    QStringList selectedModificatorNames() const
+    {
+        QStringList names;
+        const QJsonArray arr = data.value(QStringLiteral("f_modificators")).toArray();
+        for (const QJsonValue &v : arr) {
+            if (!v.isObject()) {
+                continue;
+            }
+            const QJsonObject o = v.toObject();
+            if (o.contains(QStringLiteral("f_required"))) {
+                continue;
+            }
+            const QString n = o.value(QStringLiteral("f_name")).toString().trimmed();
+            if (!n.isEmpty()) {
+                names.append(n);
+            }
+        }
+        return names;
     }
     QString removeReason() const
     {
@@ -157,6 +179,22 @@ struct WaiterDish {
     bool isHourlyPayment() const { return data.value("f_hourly_payment").toBool(); }
     bool isPlaying() const { return !data.value("f_stopped").toBool(); }
     QString hourlyRule() const { return data.value("f_hourly_rule").toString(); }
+    /** Flint: duration for precheck/receipt qty column, e.g. "1:05". */
+    QString hourlyTimeText() const
+    {
+        if(!isHourlyPayment()) {
+            return {};
+        }
+        const QString stored = data.value(QStringLiteral("f_hourly_time")).toString().trimmed();
+        if(!stored.isEmpty()) {
+            return stored;
+        }
+        const QString c = data.value(QStringLiteral("f_comment")).toString().trimmed();
+        if(!c.isEmpty()) {
+            return c;
+        }
+        return {};
+    }
     QJsonValue dataValue(const QString &key) const
     {
         return data.value(key);

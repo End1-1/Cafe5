@@ -34,8 +34,9 @@ class PClass
         $this->tr = new DBTranslator();
 
         $rows = $this->stmtall("select f_key, f_value from s_user_access where f_group=? and f_value=1", "i", [$user["f_group"]])->fetch_all(MYSQLI_NUM);
-        $prm = array_column($rows, 0); 
-        $this->permissions = new Permissions($prm);
+        $prm = array_column($rows, 0);
+        $isAdmin = (int)($user["f_group"] ?? 0) === 1;
+        $this->permissions = new Permissions($prm, $isAdmin);
     }
 
     public function uuidv4()

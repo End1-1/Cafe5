@@ -30,7 +30,12 @@ private slots:
 private:
     void applyRow(const QJsonObject &row);
     void applyPartnerMeta(const QString &partner);
+    void updateWebsaleFieldsVisible();
     void fillTables(const QJsonArray &tables, int selectedId);
+    void fillCashboxes(const QJsonArray &cashboxes, const QJsonObject &row);
+    void fillStores(const QJsonArray &stores, int selectedId);
+    void fillNamedCombo(class QComboBox *combo, const QJsonArray &rows, int selectedId,
+                        const QString &emptyLabel);
 
     Ui::DlgApiKey *ui = nullptr;
     C5User *mUser = nullptr;

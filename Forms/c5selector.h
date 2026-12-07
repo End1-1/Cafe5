@@ -2,6 +2,7 @@
 #define C5SELECTOR_H
 
 #include "c5dialog.h"
+#include <QShowEvent>
 #include <QTableView>
 
 namespace Ui
@@ -36,6 +37,11 @@ public:
 
     static void resetCache(int cacheId);
 
+protected:
+    void showEvent(QShowEvent *e) override;
+
+    void done(int r) override;
+
 private slots:
     void selectionChanged(const QItemSelection &selected, const QItemSelection &deselected);
 
@@ -57,6 +63,12 @@ private:
     QString fQuery;
 
     void refresh();
+
+    QString sizeSettingsKey() const;
+
+    void restoreSize();
+
+    void rememberSize();
 
     C5Grid *fGrid;
 

@@ -16,6 +16,7 @@ inline void bindOrderUi(OrderUi *o, Ui::DlgOrder *s) {
     o->btnCloseOrder = s->btnCloseOrder;
     o->btnComment = s->btnComment;
     o->btnCopyUUID = s->btnCopyUUID;
+    o->btnCountTime = s->btnCountTime;
     o->btnDatamatrix = s->btnDatamatrix;
     o->btnDebtHolderClear = s->btnDebtHolderClear;
     o->btnDeliveryAmount = s->btnDeliveryAmount;
@@ -187,6 +188,7 @@ inline void bindOrderUi(OrderUi *o, Ui::DlgOrderNew *s) {
     o->btnCloseOrder = s->btnCloseOrder;
     o->btnComment = s->btnComment;
     o->btnCopyUUID = s->btnCopyUUID;
+    o->btnCountTime = nullptr; /* classic dlgorder.ui only (Flint) */
     o->btnDatamatrix = s->btnDatamatrix;
     o->btnDebtHolderClear = s->btnDebtHolderClear;
     o->btnDeliveryAmount = s->btnDeliveryAmount;

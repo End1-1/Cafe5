@@ -20,13 +20,22 @@ CR5Tables::CR5Tables(QWidget *parent) :
     fColumnsFields << "t.f_id"
                    << "h.f_name as f_hallname"
                    << "t.f_name"
+                   << "t.f_hourly"
+                   << "t.f_hourly_price"
+                   << "t.f_hourly_start_on_open"
                    << "sn.f_name as f_config_name";
     fTranslation["f_id"] = tr("Code");
     fTranslation["f_hallname"] = tr("Hall");
     fTranslation["f_name"] = tr("Name");
+    fTranslation["f_hourly"] = tr("Hourly fee id");
+    fTranslation["f_hourly_price"] = tr("Hourly payment");
+    fTranslation["f_hourly_start_on_open"] = tr("Start on open");
     fColumnsVisible["t.f_id"] = true;
     fColumnsVisible["h.f_name as f_hallname"] = true;
     fColumnsVisible["t.f_name"] = true;
+    fColumnsVisible["t.f_hourly"] = true;
+    fColumnsVisible["t.f_hourly_price"] = true;
+    fColumnsVisible["t.f_hourly_start_on_open"] = true;
     fColumnsVisible["sn.f_name as f_config_name"] = true;
     restoreColumnsVisibility();
     fEditor = new CE5Table();

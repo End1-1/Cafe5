@@ -68,9 +68,15 @@ private:
 
     static constexpr int calcQueueColTotal = 5;
 
-    static constexpr int dishColAppendTime = 9;
+    static constexpr int dishColService = 7;
 
-    static constexpr int dishColPrintTime = 10;
+    static constexpr int dishColDiscount = 8;
 
-    static constexpr int dishColKitchen = 11;
+    static constexpr int dishColComplimentary = 9;
+
+    static constexpr int dishColAppendTime = 12;
+
+    static constexpr int dishColPrintTime = 13;
+
+    static constexpr int dishColKitchen = 14;
 };

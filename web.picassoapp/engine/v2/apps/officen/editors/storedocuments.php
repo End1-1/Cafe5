@@ -75,7 +75,7 @@ class StoreDocuments
         $sql = <<<EOD
     SELECT sd.f_id, 
     ld1.f_value, ld2.f_value, 
-    date_fmt(sd.f_doc_date), sd.f_user_id, si.f_name, so.f_name, sd.f_sum, p.f_taxname,
+    date_fmt(sd.f_doc_date), sd.f_user_id, si.f_name, so.f_name, money_fmt(sd.f_sum), p.f_taxname,
     json_value(f_data, '$.comment'), JSON_VALUE(f_data, '$.create_user'), JSON_VALUE(f_data, '$.create_date')
     FROM store_document sd 
     LEFT JOIN c_storages si ON si.f_id=sd.f_store_in

@@ -80,6 +80,12 @@ function translate_cash_operation_comment(string $comment): string
     if (preg_match('/^Salary payment return\s+(\d{2}\.\d{2}\.\d{4})$/u', $comment, $m)) {
         return translate_template('Salary payment return %date', ['%date' => $m[1]]);
     }
+    if (preg_match('/^Salary payment cancel\s+(\d{2}\.\d{2}\.\d{4})\s*:?\s*(.+)$/u', $comment, $m)) {
+        return translate_template('Salary payment cancel %date: %staff', [
+            '%date' => $m[1],
+            '%staff' => $m[2],
+        ]);
+    }
     if (preg_match('/^Salary payment\s+(\d{2}\.\d{2}\.\d{4})$/u', $comment, $m)) {
         return translate_template('Salary payment %date', ['%date' => $m[1]]);
     }

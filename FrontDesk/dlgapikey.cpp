@@ -3,6 +3,7 @@
 #include "c5message.h"
 #include "c5user.h"
 #include "ninterface.h"
+#include <QComboBox>
 #include <QJsonObject>
 #include <QRegularExpression>
 #include <QSignalBlocker>
@@ -29,6 +30,41 @@ DlgApiKey::DlgApiKey(C5User *user, int id, QWidget *parent)
 DlgApiKey::~DlgApiKey()
 {
     delete ui;
+}
+
+void DlgApiKey::fillNamedCombo(QComboBox *combo, const QJsonArray &rows, int selectedId,
+                               const QString &emptyLabel)
+{
+    const QSignalBlocker blocker(combo);
+    combo->clear();
+    combo->addItem(emptyLabel, 0);
+
+    bool found = selectedId <= 0;
+    for (const QJsonValue &v : rows) {
+        const QJsonObject obj = v.toObject();
+        const int id = obj.value(QStringLiteral("f_id")).toInt();
+        if (id <= 0) {
+            continue;
+        }
+        QString label = obj.value(QStringLiteral("f_label")).toString().trimmed();
+        if (label.isEmpty()) {
+            label = obj.value(QStringLiteral("f_name")).toString().trimmed();
+        }
+        if (label.isEmpty()) {
+            label = QString::number(id);
+        }
+        combo->addItem(label, id);
+        if (id == selectedId) {
+            found = true;
+        }
+    }
+
+    if (!found && selectedId > 0) {
+        combo->addItem(tr("Unknown #%1").arg(selectedId), selectedId);
+    }
+
+    const int idx = combo->findData(selectedId);
+    combo->setCurrentIndex(idx >= 0 ? idx : 0);
 }
 
 void DlgApiKey::fillTables(const QJsonArray &tables, int selectedId)
@@ -70,6 +106,42 @@ void DlgApiKey::fillTables(const QJsonArray &tables, int selectedId)
     ui->cbTable->setCurrentIndex(idx >= 0 ? idx : 0);
 }
 
+void DlgApiKey::fillCashboxes(const QJsonArray &cashboxes, const QJsonObject &row)
+{
+    fillNamedCombo(ui->cbCashboxCash, cashboxes,
+                   row.value(QStringLiteral("f_cashbox_cash_id")).toVariant().toInt(),
+                   tr("Not set"));
+    fillNamedCombo(ui->cbCashboxCard, cashboxes,
+                   row.value(QStringLiteral("f_cashbox_card_id")).toVariant().toInt(),
+                   tr("Not set"));
+    fillNamedCombo(ui->cbCashboxIdram, cashboxes,
+                   row.value(QStringLiteral("f_cashbox_idram_id")).toVariant().toInt(),
+                   tr("Not set"));
+    fillNamedCombo(ui->cbCashboxTelcell, cashboxes,
+                   row.value(QStringLiteral("f_cashbox_telcell_id")).toVariant().toInt(),
+                   tr("Not set"));
+}
+
+void DlgApiKey::fillStores(const QJsonArray &stores, int selectedId)
+{
+    fillNamedCombo(ui->cbStore, stores, selectedId, tr("Not set"));
+}
+
+void DlgApiKey::updateWebsaleFieldsVisible()
+{
+    const bool websale = ui->leCode->text().trimmed().compare(QStringLiteral("websale"), Qt::CaseInsensitive) == 0;
+    ui->labelStore->setVisible(websale);
+    ui->cbStore->setVisible(websale);
+    ui->labelCashboxCash->setVisible(websale);
+    ui->cbCashboxCash->setVisible(websale);
+    ui->labelCashboxCard->setVisible(websale);
+    ui->cbCashboxCard->setVisible(websale);
+    ui->labelCashboxIdram->setVisible(websale);
+    ui->cbCashboxIdram->setVisible(websale);
+    ui->labelCashboxTelcell->setVisible(websale);
+    ui->cbCashboxTelcell->setVisible(websale);
+}
+
 void DlgApiKey::applyPartnerMeta(const QString &partner)
 {
     const QString key = partner.trimmed().toLower();
@@ -78,11 +150,13 @@ void DlgApiKey::applyPartnerMeta(const QString &partner)
         if (obj.value(QStringLiteral("f_partner")).toString().compare(key, Qt::CaseInsensitive) == 0) {
             ui->leName->setText(obj.value(QStringLiteral("f_title")).toString());
             ui->lblHint->setText(obj.value(QStringLiteral("f_hint")).toString());
+            updateWebsaleFieldsVisible();
             return;
         }
     }
     ui->leName->setText(key);
     ui->lblHint->clear();
+    updateWebsaleFieldsVisible();
 }
 
 void DlgApiKey::applyRow(const QJsonObject &row)
@@ -102,6 +176,8 @@ void DlgApiKey::applyRow(const QJsonObject &row)
     ui->leToken->setPlaceholderText(hasKey ? tr("Leave empty to keep the current key") : QString());
     if (ui->leName->text().trimmed().isEmpty()) {
         applyPartnerMeta(partner);
+    } else {
+        updateWebsaleFieldsVisible();
     }
 }
 
@@ -122,6 +198,10 @@ void DlgApiKey::loadData()
                            applyRow(row);
                            fillTables(jdoc.value(QStringLiteral("tables")).toArray(),
                                       row.value(QStringLiteral("f_table_id")).toVariant().toInt());
+                           fillStores(jdoc.value(QStringLiteral("stores")).toArray(),
+                                      row.value(QStringLiteral("f_store_id")).toVariant().toInt());
+                           fillCashboxes(jdoc.value(QStringLiteral("cashboxes")).toArray(), row);
+                           updateWebsaleFieldsVisible();
                        });
 }
 
@@ -140,6 +220,34 @@ void DlgApiKey::trySave()
         return;
     }
 
+    const bool websale = partner == QLatin1String("websale");
+    if (websale) {
+        if (ui->cbTable->currentData().toInt() <= 0) {
+            C5Message::error(tr("Table is required for online sales"));
+            return;
+        }
+        if (ui->cbStore->currentData().toInt() <= 0) {
+            C5Message::error(tr("Store is required for online sales"));
+            return;
+        }
+        if (ui->cbCashboxCash->currentData().toInt() <= 0) {
+            C5Message::error(tr("Cash cashbox is required for online sales"));
+            return;
+        }
+        if (ui->cbCashboxCard->currentData().toInt() <= 0) {
+            C5Message::error(tr("Card cashbox is required for online sales"));
+            return;
+        }
+        if (ui->cbCashboxIdram->currentData().toInt() <= 0) {
+            C5Message::error(tr("Idram cashbox is required for online sales"));
+            return;
+        }
+        if (ui->cbCashboxTelcell->currentData().toInt() <= 0) {
+            C5Message::error(tr("Telcell cashbox is required for online sales"));
+            return;
+        }
+    }
+
     const QString token = ui->leToken->text().trimmed();
     if (token.isEmpty() && mId <= 0) {
         C5Message::error(tr("Key is required"));
@@ -154,6 +262,11 @@ void DlgApiKey::trySave()
                           {QStringLiteral("f_id"), mId},
                           {QStringLiteral("f_partner"), partner},
                           {QStringLiteral("f_table_id"), ui->cbTable->currentData().toInt()},
+                          {QStringLiteral("f_store_id"), websale ? ui->cbStore->currentData().toInt() : 0},
+                          {QStringLiteral("f_cashbox_cash_id"), websale ? ui->cbCashboxCash->currentData().toInt() : 0},
+                          {QStringLiteral("f_cashbox_card_id"), websale ? ui->cbCashboxCard->currentData().toInt() : 0},
+                          {QStringLiteral("f_cashbox_idram_id"), websale ? ui->cbCashboxIdram->currentData().toInt() : 0},
+                          {QStringLiteral("f_cashbox_telcell_id"), websale ? ui->cbCashboxTelcell->currentData().toInt() : 0},
                           {QStringLiteral("f_token"), token},
                           {QStringLiteral("f_enabled"), ui->cbEnabled->isChecked()},
                       },

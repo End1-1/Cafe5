@@ -85,6 +85,88 @@ class Goods extends PClass
         require_once __DIR__ . "/../v2/worker/locale.php";
         $this->result["translations"] = load_entity_translations(null, "c_goods_tr", "f_goods_id", (int)$this->id);
 
+        $packAsBase = $this->stmtall(
+            "SELECT p.f_id, p.f_goods, p.f_base, p.f_qty, g.f_name AS f_goods_name, u.f_name AS f_unit_name
+             FROM c_goods_packaging p
+             LEFT JOIN c_goods g ON g.f_id = p.f_goods
+             LEFT JOIN c_units u ON u.f_id = g.f_unit
+             WHERE p.f_base=?
+             ORDER BY g.f_name",
+            "i",
+            [$this->id]
+        )->fetch_all(MYSQLI_ASSOC);
+        $this->result["packaging_variants"] = $packAsBase;
+
+        // Places that block deleteGoods() (except legacy d_recipes — those are deleted on remove).
+        $usedInRecipes = [];
+
+        $asComponent = $this->stmtall(
+            "SELECT c.f_base AS f_id,
+                    COALESCE(gr.f_name, '') AS f_group_name,
+                    COALESCE(gb.f_name, '') AS f_name,
+                    c.f_qty,
+                    COALESCE(u.f_name, '') AS f_unit_name
+             FROM c_goods_complectation c
+             LEFT JOIN c_goods gb ON gb.f_id = c.f_base
+             LEFT JOIN c_groups gr ON gr.f_id = gb.f_group
+             LEFT JOIN c_goods gc ON gc.f_id = c.f_goods
+             LEFT JOIN c_units u ON u.f_id = gc.f_unit
+             WHERE c.f_goods = ?
+             ORDER BY gr.f_name, gb.f_name",
+            "i",
+            [$this->id]
+        )->fetch_all(MYSQLI_ASSOC);
+        foreach ($asComponent as $row) {
+            $row["f_source"] = "Complectation";
+            $usedInRecipes[] = $row;
+        }
+
+        $ownComplect = $this->stmtall(
+            "SELECT COUNT(*) AS cnt,
+                    COALESCE(MAX(g.f_name), '') AS f_name,
+                    COALESCE(MAX(gr.f_name), '') AS f_group_name
+             FROM c_goods_complectation c
+             LEFT JOIN c_goods g ON g.f_id = c.f_base
+             LEFT JOIN c_groups gr ON gr.f_id = g.f_group
+             WHERE c.f_base = ?",
+            "i",
+            [$this->id]
+        )->fetch_assoc();
+        $ownCnt = (int)($ownComplect["cnt"] ?? 0);
+        if ($ownCnt > 0) {
+            $usedInRecipes[] = [
+                "f_id" => (int)$this->id,
+                "f_group_name" => $ownComplect["f_group_name"] ?? "",
+                "f_name" => $ownComplect["f_name"] ?? "",
+                "f_qty" => $ownCnt,
+                "f_unit_name" => "",
+                "f_source" => "Own complectation",
+            ];
+        }
+
+        $asPackaging = $this->stmtall(
+            "SELECT p.f_base AS f_id,
+                    COALESCE(gr.f_name, '') AS f_group_name,
+                    COALESCE(gb.f_name, '') AS f_name,
+                    p.f_qty,
+                    COALESCE(u.f_name, '') AS f_unit_name
+             FROM c_goods_packaging p
+             LEFT JOIN c_goods gb ON gb.f_id = p.f_base
+             LEFT JOIN c_groups gr ON gr.f_id = gb.f_group
+             LEFT JOIN c_goods gc ON gc.f_id = p.f_goods
+             LEFT JOIN c_units u ON u.f_id = gc.f_unit
+             WHERE p.f_goods = ?
+             ORDER BY gr.f_name, gb.f_name",
+            "i",
+            [$this->id]
+        )->fetch_all(MYSQLI_ASSOC);
+        foreach ($asPackaging as $row) {
+            $row["f_source"] = "Packaging";
+            $usedInRecipes[] = $row;
+        }
+
+        $this->result["used_in_recipes"] = $usedInRecipes;
+
         $this->echoResult();
     }
 
@@ -235,6 +317,33 @@ class Goods extends PClass
         // Also accept list form: [{f_lang,f_name,f_description}, ...]
         save_entity_translations(null, "c_goods_tr", "f_goods_id", (int)$this->params->goods->f_id, $translations, true);
         sync_ararix_menu_tr_from_goods(null, (int)$this->params->goods->f_id, $translations);
+
+        $goodsId = (int)$this->params->goods->f_id;
+        $this->stmtall("DELETE FROM c_goods_packaging WHERE f_base=?", "i", [$goodsId]);
+        $variants = [];
+        if (!empty($this->params->packaging_variants)) {
+            if (is_array($this->params->packaging_variants)) {
+                $variants = $this->params->packaging_variants;
+            } elseif (is_object($this->params->packaging_variants)) {
+                $variants = (array)$this->params->packaging_variants;
+            }
+        }
+        foreach ($variants as $c) {
+            $row = is_object($c) ? get_object_vars($c) : (array)$c;
+            $packGoods = (int)($row["f_goods"] ?? 0);
+            $packQty = (float)($row["f_qty"] ?? 0);
+            if ($packGoods <= 0 || $packGoods === $goodsId || $packQty <= 0) {
+                continue;
+            }
+            // One packaging card maps to a single base.
+            $this->stmtall("DELETE FROM c_goods_packaging WHERE f_goods=?", "i", [$packGoods]);
+            $packRow = [
+                "f_goods" => $packGoods,
+                "f_base" => $goodsId,
+                "f_qty" => $packQty,
+            ];
+            $this->sinsert("c_goods_packaging", $packRow);
+        }
 
         $this->result["f_id"] = $this->params->goods->f_id;
         $this->result["isnew"] = $isnew;

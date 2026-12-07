@@ -18,9 +18,19 @@ class Workstation extends Auth
 
         $fiscal = $this->select("select * from fiscal_machine")->fetch_all(MYSQLI_ASSOC);
         foreach ($fiscal as &$fiscalRow) {
-            foreach (['f_id', 'f_port', 'f_default_dept', 'f_external_pos', 'f_idram_ext_pos', 'f_simple_fiscal', 'f_auto_fiscal'] as $key) {
+            foreach (['f_id', 'f_port', 'f_default_dept', 'f_external_pos', 'f_idram_ext_pos', 'f_simple_fiscal', 'f_auto_fiscal', 'f_work_hours'] as $key) {
                 if (array_key_exists($key, $fiscalRow)) {
                     $fiscalRow[$key] = (int)$fiscalRow[$key];
+                }
+            }
+            foreach (['f_work_from', 'f_work_to'] as $timeKey) {
+                if (!array_key_exists($timeKey, $fiscalRow) || $fiscalRow[$timeKey] === null || $fiscalRow[$timeKey] === '') {
+                    $fiscalRow[$timeKey] = null;
+                    continue;
+                }
+                $t = trim((string)$fiscalRow[$timeKey]);
+                if (preg_match('/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/', $t, $m) === 1) {
+                    $fiscalRow[$timeKey] = sprintf('%02d:%02d:%02d', (int)$m[1], (int)$m[2], isset($m[3]) ? (int)$m[3] : 0);
                 }
             }
         }

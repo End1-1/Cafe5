@@ -6,8 +6,8 @@
 $version_check = true;
 
 $apps = [
-    "waiter" => "2.11.35",
-    "officen" => "2.27.89",
+    "waiter" => "2.15.39",
+    "officen" => "2.35.101",
     "shop" => "1.11.53",
     "webapi" => "1.1.2",
     "picasso.store" => "1.1.5",

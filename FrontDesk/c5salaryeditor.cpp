@@ -3,12 +3,17 @@
 
 #include "dlgsalarydishsales.h"
 #include <QBrush>
+#include <QColor>
 #include <QDate>
+#include <QHash>
 #include <QHeaderView>
+#include <QInputDialog>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QMap>
 #include <QPrintDialog>
 #include <QPrinter>
+#include <QSet>
 #include <QSignalBlocker>
 #include <QTextDocument>
 #include <QVector>
@@ -17,6 +22,7 @@
 #include "c5codenameselectorfunctions.h"
 #include "c5config.h"
 #include "c5message.h"
+#include "c5permissions.h"
 #include "c5user.h"
 #include "c5utils.h"
 #include "dict_payment_type.h"
@@ -27,7 +33,7 @@ namespace {
 
 constexpr int kSalaryTypeAccrual = 1;
 constexpr int kPriorDebtRole = Qt::UserRole;
-
+constexpr int kPaymentPostedRole = Qt::UserRole + 1;
 const QString kRegCashbox = QStringLiteral("salary_payment_cashbox");
 const QString kRegCashboxName = QStringLiteral("salary_payment_cashbox_name");
 const QString kRegPaymentType = QStringLiteral("salary_payment_type");
@@ -81,10 +87,30 @@ C5SalaryEditor::C5SalaryEditor(QWidget *parent)
         }
     });
 
+    connect(ui->tblSalary, &QTableWidget::cellClicked, this, [this](int row, int column) {
+        if (column == colCancelPayment) {
+            cancelPaymentForRow(row);
+        }
+    });
+
     connect(ui->tblSalary, &QTableWidget::cellDoubleClicked, this, [this](int row, int column) {
+        if (column == colCancelPayment) {
+            return;
+        }
+        if (isPaymentPosted(row)) {
+            C5Message::info(tr("Cancel the salary payment first."));
+            return;
+        }
+
         if (column == colPosition) {
             ui->tblSalary->setCurrentCell(row, column);
             on_btnChangePosition_clicked();
+            return;
+        }
+
+        if (column == colCashbox) {
+            ui->tblSalary->setCurrentCell(row, column);
+            pickCashboxForRow(row);
             return;
         }
 
@@ -182,6 +208,7 @@ void C5SalaryEditor::showEvent(QShowEvent *e)
                            QSignalBlocker sb2(ui->tblSalary);
 
                            applyPaymentSource(jo.value(QStringLiteral("payment")).toObject());
+
                            const QJsonArray items = jo.value(QStringLiteral("items")).toArray();
                            ui->tblSalary->setRowCount(0);
 
@@ -192,6 +219,16 @@ void C5SalaryEditor::showEvent(QShowEvent *e)
                                const double credit = it.value(QStringLiteral("f_amount_credit")).toVariant().toDouble();
                                const double debt = it.value(QStringLiteral("f_debt")).toVariant().toDouble();
                                const double priorDebt = debt - credit;
+                               const double paid = it.value(QStringLiteral("f_paid")).toVariant().toDouble();
+                               const bool paymentPosted = it.value(QStringLiteral("f_payment_posted")).toVariant().toInt() != 0
+                                                          || paid > 0.001;
+                               int cashboxId = it.value(QStringLiteral("f_cashbox_id")).toVariant().toInt();
+                               QString cashboxName = it.value(QStringLiteral("f_cashbox_name")).toString();
+                               // No payout yet — take document default cashbox.
+                               if (!paymentPosted && cashboxId <= 0) {
+                                   cashboxId = defaultCashboxId();
+                                   cashboxName = defaultCashboxName();
+                               }
                                fillRow(row,
                                        it.value(QStringLiteral("f_id")).toVariant().toInt(),
                                        it.value(QStringLiteral("f_staff")).toVariant().toInt(),
@@ -201,11 +238,15 @@ void C5SalaryEditor::showEvent(QShowEvent *e)
                                        it.value(QStringLiteral("f_time_in")).toString(),
                                        it.value(QStringLiteral("f_time_out")).toString(),
                                        it.value(QStringLiteral("f_fixed")).toVariant().toDouble(),
+                                       it.value(QStringLiteral("f_dish_taxable_base")).toVariant().toDouble(),
                                        it.value(QStringLiteral("f_calculated")).toVariant().toDouble(),
                                        it.value(QStringLiteral("f_bonus")).toVariant().toDouble(),
                                        it.value(QStringLiteral("f_fine")).toVariant().toDouble(),
                                        priorDebt,
-                                       it.value(QStringLiteral("f_paid")).toVariant().toDouble());
+                                       paid,
+                                       cashboxId,
+                                       cashboxName,
+                                       paymentPosted);
                            }
 
                            recalcTotal();
@@ -214,7 +255,8 @@ void C5SalaryEditor::showEvent(QShowEvent *e)
 
 void C5SalaryEditor::fillRow(int row, int dbId, int staffId, const QString &staffName, int positionId,
                              const QString &positionName, const QString &timeIn, const QString &timeOut, double fixed,
-                             double calculated, double bonus, double fine, double priorDebt, double payment)
+                             double dishBase, double calculated, double bonus, double fine, double priorDebt,
+                             double payment, int cashboxId, const QString &cashboxName, bool paymentPosted)
 {
     auto readOnly = [this, row](int col, const QString &text) {
         auto *it = new QTableWidgetItem(text);
@@ -222,6 +264,13 @@ void C5SalaryEditor::fillRow(int row, int dbId, int staffId, const QString &staf
         ui->tblSalary->setItem(row, col, it);
         return it;
     };
+
+    int resolvedCashboxId = cashboxId;
+    QString resolvedCashboxName = cashboxName;
+    if (resolvedCashboxId < 0) {
+        resolvedCashboxId = defaultCashboxId();
+        resolvedCashboxName = defaultCashboxName();
+    }
 
     readOnly(colDbId, QString::number(dbId));
     readOnly(colPositionId, QString::number(positionId));
@@ -231,15 +280,18 @@ void C5SalaryEditor::fillRow(int row, int dbId, int staffId, const QString &staf
     readOnly(colName, staffName);
     setTimeCell(row, colTimeIn, timeIn);
     setTimeCell(row, colTimeOut, timeOut);
-    setMoneyCell(ui->tblSalary, row, colFixed, fixed);
-    setMoneyCell(ui->tblSalary, row, colDishBase, 0, false);
-    setMoneyCell(ui->tblSalary, row, colCalculated, calculated);
-    setMoneyCell(ui->tblSalary, row, colBonus, bonus);
-    setMoneyCell(ui->tblSalary, row, colFine, fine);
+    const bool canBonusFine = !paymentPosted && mUser->check(cp_t9_salary_bonus_fine);
+    setMoneyCell(ui->tblSalary, row, colFixed, fixed, !paymentPosted);
+    setMoneyCell(ui->tblSalary, row, colDishBase, dishBase, false);
+    setMoneyCell(ui->tblSalary, row, colCalculated, calculated, !paymentPosted);
+    setMoneyCell(ui->tblSalary, row, colBonus, bonus, canBonusFine);
+    setMoneyCell(ui->tblSalary, row, colFine, fine, canBonusFine);
     setMoneyCell(ui->tblSalary, row, colTotal, rowTotal(row), false);
     setPriorDebt(row, priorDebt);
     updateRowToPay(row);
-    setMoneyCell(ui->tblSalary, row, colPayment, payment, true);
+    setMoneyCell(ui->tblSalary, row, colPayment, payment, !paymentPosted);
+    setCashboxCell(row, resolvedCashboxId, resolvedCashboxName);
+    setPaymentPosted(row, paymentPosted);
 }
 
 void C5SalaryEditor::setPriorDebt(int row, double priorDebt)
@@ -285,6 +337,161 @@ void C5SalaryEditor::setTimeCell(int row, int col, const QString &value)
     it->setText(value);
 }
 
+void C5SalaryEditor::setCashboxCell(int row, int cashboxId, const QString &cashboxName)
+{
+    auto *itId = ui->tblSalary->item(row, colCashboxId);
+    if (!itId) {
+        itId = new QTableWidgetItem();
+        itId->setFlags(itId->flags() & ~Qt::ItemIsEditable);
+        ui->tblSalary->setItem(row, colCashboxId, itId);
+    }
+    itId->setText(QString::number(qMax(0, cashboxId)));
+
+    QString name = cashboxName.trimmed();
+    if (cashboxId <= 0) {
+        name = tr("Not from cashbox");
+    } else if (name.isEmpty()) {
+        for (const auto &cb : loadCashboxList()) {
+            if (cb.first == cashboxId) {
+                name = cb.second;
+                break;
+            }
+        }
+        if (name.isEmpty()) {
+            name = QString::number(cashboxId);
+        }
+    }
+
+    auto *itName = ui->tblSalary->item(row, colCashbox);
+    if (!itName) {
+        itName = new QTableWidgetItem();
+        itName->setFlags(itName->flags() & ~Qt::ItemIsEditable);
+        ui->tblSalary->setItem(row, colCashbox, itName);
+    }
+    itName->setText(name);
+}
+
+int C5SalaryEditor::cashboxIdOf(int row) const
+{
+    const auto *it = ui->tblSalary->item(row, colCashboxId);
+    return it ? it->text().toInt() : 0;
+}
+
+QString C5SalaryEditor::cashboxNameOf(int row) const
+{
+    const auto *it = ui->tblSalary->item(row, colCashbox);
+    return it ? it->text() : QString();
+}
+
+QVector<StorePaymentPreset> C5SalaryEditor::paymentChoices() const
+{
+    QVector<StorePaymentPreset> out;
+    const QVector<QPair<int, QString>> cashboxes = loadCashboxList();
+    QHash<int, QString> cashboxNames;
+    for (const auto &cb : cashboxes) {
+        cashboxNames.insert(cb.first, cb.second);
+    }
+
+    if (mPaymentOptions.unpaidEnabled) {
+        out.append(StorePaymentPreset());
+    }
+
+    QVector<int> cashIds = mPaymentOptions.enabledCashboxIds;
+    if (!mPaymentOptions.cashboxesConfigured) {
+        cashIds.clear();
+        for (const auto &cb : cashboxes) {
+            if (cb.first > 0) {
+                cashIds.append(cb.first);
+            }
+        }
+    }
+    for (int id : cashIds) {
+        if (id <= 0) {
+            continue;
+        }
+        StorePaymentPreset p;
+        p.cashboxId = id;
+        p.cashboxName = cashboxNames.value(id, QString::number(id));
+        p.paymentTypeId = PAYMENT_TYPE_CASH;
+        p.paymentTypeName = PaymentTypeNames::title(PAYMENT_TYPE_CASH);
+        p.currencyId = 1;
+        out.append(p);
+    }
+
+    for (const StorePaymentPreset &p : mPaymentOptions.buildPresets(cashboxes)) {
+        if (p.paymentTypeId == PAYMENT_TYPE_CASH || p.cashboxId <= 0) {
+            continue;
+        }
+        bool exists = false;
+        for (const StorePaymentPreset &x : out) {
+            if (x.cashboxId == p.cashboxId && x.paymentTypeId == p.paymentTypeId) {
+                exists = true;
+                break;
+            }
+        }
+        if (!exists) {
+            out.append(p);
+        }
+    }
+    return out;
+}
+
+void C5SalaryEditor::pickCashboxForRow(int row)
+{
+    if (row < 0 || row >= ui->tblSalary->rowCount()) {
+        return;
+    }
+    if (isPaymentPosted(row)) {
+        C5Message::info(tr("Cancel the salary payment first."));
+        return;
+    }
+
+    const QVector<StorePaymentPreset> choices = paymentChoices();
+    if (choices.isEmpty()) {
+        C5Message::info(tr("No payment methods configured. Open payment settings."));
+        return;
+    }
+
+    QStringList labels;
+    for (const StorePaymentPreset &p : choices) {
+        if (p.cashboxId <= 0) {
+            labels << tr("Not from cashbox");
+        } else if (p.paymentTypeId == PAYMENT_TYPE_CASH) {
+            labels << p.cashboxName;
+        } else {
+            labels << p.label() + QStringLiteral(" — ") + p.cashboxName;
+        }
+    }
+
+    int currentIndex = 0;
+    const int currentId = cashboxIdOf(row);
+    for (int i = 0; i < choices.size(); ++i) {
+        if (choices.at(i).cashboxId == currentId) {
+            currentIndex = i;
+            break;
+        }
+    }
+
+    bool ok = false;
+    const QString chosen = QInputDialog::getItem(this,
+                                                 tr("Cashbox"),
+                                                 tr("Payment cashbox"),
+                                                 labels,
+                                                 currentIndex,
+                                                 false,
+                                                 &ok);
+    if (!ok) {
+        return;
+    }
+
+    const int idx = labels.indexOf(chosen);
+    if (idx < 0 || idx >= choices.size()) {
+        return;
+    }
+    const StorePaymentPreset &p = choices.at(idx);
+    setCashboxCell(row, p.cashboxId, p.cashboxId <= 0 ? tr("Not from cashbox") : p.cashboxName);
+}
+
 double C5SalaryEditor::rowTotal(int row) const
 {
     const double gross = qAbs(cellAmount(ui->tblSalary, row, colFixed))
@@ -298,7 +505,8 @@ void C5SalaryEditor::appendStaffRow(int staffId, const QString &staffName, int p
 {
     const int row = ui->tblSalary->rowCount();
     ui->tblSalary->insertRow(row);
-    fillRow(row, 0, staffId, staffName, positionId, positionName, timeIn, timeOut, 0, 0, 0, 0, priorDebt, 0);
+    fillRow(row, 0, staffId, staffName, positionId, positionName, timeIn, timeOut, 0, 0, 0, 0, 0, priorDebt, 0, -1,
+            QString());
     ui->tblSalary->setCurrentCell(row, colFixed);
 }
 
@@ -354,6 +562,11 @@ void C5SalaryEditor::on_btnRemoveStaff_clicked()
         return;
     }
 
+    if (isPaymentPosted(row)) {
+        C5Message::error(tr("Cancel the salary payment first, then remove the row."));
+        return;
+    }
+
     ui->tblSalary->removeRow(row);
     for (int i = 0; i < ui->tblSalary->rowCount(); ++i) {
         auto *it = ui->tblSalary->item(i, colNum);
@@ -372,6 +585,10 @@ void C5SalaryEditor::on_btnChangePosition_clicked()
 {
     const int row = ui->tblSalary->currentRow();
     if (row < 0) {
+        return;
+    }
+    if (isPaymentPosted(row)) {
+        C5Message::info(tr("Cancel the salary payment first."));
         return;
     }
 
@@ -405,12 +622,6 @@ void C5SalaryEditor::on_btnChangePosition_clicked()
 
 void C5SalaryEditor::autofillDocument()
 {
-    if (ui->tblSalary->rowCount() > 0
-        && C5Message::question(tr("Replace current rows with employees from attendance?"))
-               != QDialog::Accepted) {
-        return;
-    }
-
     const QString dateStr = ui->deDate->date().toString(QStringLiteral("yyyy-MM-dd"));
 
     NInterface::query1(QStringLiteral("/engine/v2/officen/salary/autofill-accrual"),
@@ -419,9 +630,26 @@ void C5SalaryEditor::autofillDocument()
                        {{QStringLiteral("date"), dateStr}},
                        [this](const QJsonObject &jo) {
                            const QJsonArray items = jo.value(QStringLiteral("items")).toArray();
+                           if (items.isEmpty()) {
+                               C5Message::info(tr("No registered employees with attendance on this date."));
+                               return;
+                           }
+
+                           QMap<int, int> staffRow;
+                           for (int row = 0; row < ui->tblSalary->rowCount(); ++row) {
+                               const auto *itStaff = ui->tblSalary->item(row, colStaffId);
+                               if (!itStaff) {
+                                   continue;
+                               }
+                               const int staffId = itStaff->text().toInt();
+                               if (staffId > 0) {
+                                   staffRow.insert(staffId, row);
+                               }
+                           }
 
                            QSignalBlocker sb(ui->tblSalary);
-                           ui->tblSalary->setRowCount(0);
+                           int added = 0;
+                           int updated = 0;
 
                            for (const QJsonValue &v : items) {
                                const QJsonObject it = v.toObject();
@@ -430,21 +658,58 @@ void C5SalaryEditor::autofillDocument()
                                    continue;
                                }
 
-                               QString staffName = it.value(QStringLiteral("f_staff_name")).toString().trimmed();
-                               int positionId = it.value(QStringLiteral("f_position")).toVariant().toInt();
-                               QString positionName = it.value(QStringLiteral("f_position_name")).toString().trimmed();
+                               const QString timeIn = it.value(QStringLiteral("f_time_in")).toString();
+                               const QString timeOut = it.value(QStringLiteral("f_time_out")).toString();
+                               const int positionId = it.value(QStringLiteral("f_position")).toVariant().toInt();
+                               const QString positionName = it.value(QStringLiteral("f_position_name")).toString().trimmed();
 
+                               if (staffRow.contains(staffId)) {
+                                   const int row = staffRow.value(staffId);
+                                   if (isPaymentPosted(row)) {
+                                       continue;
+                                   }
+                                   const QString oldIn = ui->tblSalary->item(row, colTimeIn)
+                                                             ? ui->tblSalary->item(row, colTimeIn)->text()
+                                                             : QString();
+                                   const QString oldOut = ui->tblSalary->item(row, colTimeOut)
+                                                              ? ui->tblSalary->item(row, colTimeOut)->text()
+                                                              : QString();
+                                   setTimeCell(row, colTimeIn, timeIn);
+                                   setTimeCell(row, colTimeOut, timeOut);
+                                   if (positionId > 0) {
+                                       if (auto *itPos = ui->tblSalary->item(row, colPositionId)) {
+                                           itPos->setText(QString::number(positionId));
+                                       }
+                                       if (!positionName.isEmpty()) {
+                                           if (auto *itPosName = ui->tblSalary->item(row, colPosition)) {
+                                               itPosName->setText(positionName);
+                                           }
+                                       }
+                                   }
+                                   if (oldIn != timeIn || oldOut != timeOut) {
+                                       ++updated;
+                                   }
+                                   continue;
+                               }
+
+                               staffRow.insert(staffId, ui->tblSalary->rowCount());
                                appendStaffRow(staffId,
-                                              staffName,
+                                              it.value(QStringLiteral("f_staff_name")).toString().trimmed(),
                                               positionId,
                                               positionName,
-                                              it.value(QStringLiteral("f_time_in")).toString(),
-                                              it.value(QStringLiteral("f_time_out")).toString(),
+                                              timeIn,
+                                              timeOut,
                                               it.value(QStringLiteral("f_debt")).toVariant().toDouble());
+                               ++added;
                            }
 
-                           if (items.isEmpty()) {
-                               C5Message::info(tr("No registered employees with attendance on this date."));
+                           if (added == 0 && updated == 0) {
+                               C5Message::info(tr("All employees from attendance are already in the document."));
+                               return;
+                           }
+
+                           if (added == 0 && updated > 0) {
+                               C5Message::info(tr("%n employee time(s) updated.", nullptr, updated));
                            }
 
                            recalcTotal();
@@ -453,10 +718,14 @@ void C5SalaryEditor::autofillDocument()
 
 void C5SalaryEditor::applyCalculatedRow(int row, double fixed, double dishBase, double calculated, double fine, double total)
 {
+    if (isPaymentPosted(row)) {
+        return;
+    }
+    const bool canBonusFine = mUser->check(cp_t9_salary_bonus_fine);
     setMoneyCell(ui->tblSalary, row, colFixed, fixed, true);
     setMoneyCell(ui->tblSalary, row, colDishBase, dishBase, false);
     setMoneyCell(ui->tblSalary, row, colCalculated, calculated, true);
-    setMoneyCell(ui->tblSalary, row, colFine, fine, true);
+    setMoneyCell(ui->tblSalary, row, colFine, fine, canBonusFine);
     setMoneyCell(ui->tblSalary, row, colTotal, total, false);
     updateRowToPay(row);
 }
@@ -470,7 +739,9 @@ int C5SalaryEditor::countSamePositionRows(int positionId) const
     int count = 0;
     for (int row = 0; row < ui->tblSalary->rowCount(); ++row) {
         const auto *itPos = ui->tblSalary->item(row, colPositionId);
-        if (itPos && itPos->text().toInt() == positionId) {
+        const auto *itOut = ui->tblSalary->item(row, colTimeOut);
+        if (itPos && itPos->text().toInt() == positionId
+            && itOut && !itOut->text().trimmed().isEmpty()) {
             ++count;
         }
     }
@@ -556,24 +827,49 @@ void C5SalaryEditor::calculateDocument()
                            const int n = qMin(items.size(), rows.size());
 
                            QSignalBlocker sb(ui->tblSalary);
+                           int skippedPaid = 0;
                            for (int i = 0; i < n; ++i) {
+                               if (isPaymentPosted(i)) {
+                                   ++skippedPaid;
+                                   continue;
+                               }
                                const QJsonObject it = items.at(i).toObject();
+                               const bool shiftClosed = it.value(QStringLiteral("f_shift_closed")).toBool(
+                                   !it.value(QStringLiteral("f_time_out")).toString().isEmpty());
+                               setTimeCell(i, colTimeIn, it.value(QStringLiteral("f_time_in")).toString());
+                               setTimeCell(i, colTimeOut, it.value(QStringLiteral("f_time_out")).toString());
+
+                               // Open shifts: clear accrual fields only; keep bonus/payment as entered.
                                applyCalculatedRow(i,
                                                   it.value(QStringLiteral("f_fixed")).toVariant().toDouble(),
                                                   it.value(QStringLiteral("f_dish_taxable_base")).toVariant().toDouble(),
                                                   it.value(QStringLiteral("f_calculated")).toVariant().toDouble(),
                                                   it.value(QStringLiteral("f_fine")).toVariant().toDouble(),
-                                                  it.value(QStringLiteral("f_total")).toVariant().toDouble());
-                               setTimeCell(i, colTimeIn, it.value(QStringLiteral("f_time_in")).toString());
-                               setTimeCell(i, colTimeOut, it.value(QStringLiteral("f_time_out")).toString());
+                                                  shiftClosed
+                                                      ? it.value(QStringLiteral("f_total")).toVariant().toDouble()
+                                                      : 0.0);
 
                                const int lateMinutes = it.value(QStringLiteral("f_late_minutes")).toVariant().toInt();
+                               const int earlyMinutes = it.value(QStringLiteral("f_early_minutes")).toVariant().toInt();
                                if (auto *itFine = ui->tblSalary->item(i, colFine)) {
-                                   itFine->setToolTip(lateMinutes > 0 ? tr("Late %1 min").arg(lateMinutes) : QString());
-                                   itFine->setForeground(lateMinutes > 0 ? QBrush(Qt::red) : QBrush());
+                                   QStringList fineParts;
+                                   if (lateMinutes > 0) {
+                                       fineParts << tr("Late %1 min").arg(lateMinutes);
+                                   }
+                                   if (earlyMinutes > 0) {
+                                       fineParts << tr("Early leave %1 min").arg(earlyMinutes);
+                                   }
+                                   itFine->setToolTip(fineParts.join(QStringLiteral("\n")));
+                                   itFine->setForeground((lateMinutes > 0 || earlyMinutes > 0) ? QBrush(Qt::red) : QBrush());
                                }
                            }
                            recalcTotal();
+                           if (skippedPaid > 0 && skippedPaid == n) {
+                               C5Message::info(tr("Cancel the salary payment first."));
+                           } else if (skippedPaid > 0) {
+                               C5Message::info(tr("%n paid row(s) were skipped. Cancel payment to recalculate them.",
+                                                  nullptr, skippedPaid));
+                           }
                        });
 }
 
@@ -583,7 +879,6 @@ void C5SalaryEditor::saveDocument()
 
     QJsonArray items;
     int rowsNoStaff = 0;
-    double paymentSum = 0;
 
     for (int row = 0; row < ui->tblSalary->rowCount(); ++row) {
         const auto *itStaff = ui->tblSalary->item(row, colStaffId);
@@ -593,29 +888,33 @@ void C5SalaryEditor::saveDocument()
         const int posId = itPos ? itPos->text().toInt() : 0;
 
         const double fixed = qAbs(cellAmount(ui->tblSalary, row, colFixed));
+        const double dishBase = qAbs(cellAmount(ui->tblSalary, row, colDishBase));
         const double calculated = qAbs(cellAmount(ui->tblSalary, row, colCalculated));
         const double bonus = qAbs(cellAmount(ui->tblSalary, row, colBonus));
         const double fine = qAbs(cellAmount(ui->tblSalary, row, colFine));
         const double credit = qMax(0.0, fixed + calculated + bonus - fine);
         const double payment = qAbs(cellAmount(ui->tblSalary, row, colPayment));
+        const int cashboxId = cashboxIdOf(row);
+        const bool posted = isPaymentPosted(row);
 
         if (staffId <= 0) {
             ++rowsNoStaff;
             continue;
         }
-        // Accrual of 0 is valid (payment is a separate column; earned amount for the day may be 0).
 
         QJsonObject jitem;
         jitem[QStringLiteral("f_staff")] = staffId;
-        jitem[QStringLiteral("f_position")] = posId; // 0 = server uses s_user.f_group
+        jitem[QStringLiteral("f_position")] = posId;
         jitem[QStringLiteral("f_fixed")] = fixed;
+        jitem[QStringLiteral("f_dish_taxable_base")] = dishBase;
         jitem[QStringLiteral("f_calculated")] = calculated;
         jitem[QStringLiteral("f_bonus")] = bonus;
         jitem[QStringLiteral("f_fine")] = fine;
         jitem[QStringLiteral("f_amount_credit")] = credit;
-        if (payment > 0.001) {
+        // Posted payouts are never rewritten; send debit only for new payments.
+        if (!posted && payment > 0.001) {
             jitem[QStringLiteral("f_amount_debit")] = payment;
-            paymentSum += payment;
+            jitem[QStringLiteral("f_cashbox_id")] = cashboxId;
         }
         items.push_back(jitem);
     }
@@ -631,20 +930,19 @@ void C5SalaryEditor::saveDocument()
         return;
     }
 
-    const int cashboxId = mCurrentPayment.isUnpaid() ? 0 : mCurrentPayment.cashboxId;
+    const int cashboxId = defaultCashboxId();
     const int paymentTypeId = mCurrentPayment.isUnpaid() ? PAYMENT_TYPE_CASH : mCurrentPayment.paymentTypeId;
 
     QJsonObject params;
     params[QStringLiteral("date")] = ui->deDate->date().toString(QStringLiteral("yyyy-MM-dd"));
     params[QStringLiteral("f_type")] = kSalaryTypeAccrual;
     params[QStringLiteral("items")] = items;
-    if (paymentSum > 0.001) {
-        params[QStringLiteral("cashbox_id")] = cashboxId;
-        params[QStringLiteral("payment_type_id")] = paymentTypeId;
-        __c5config.setRegValue(kRegCashbox, cashboxId);
-        __c5config.setRegValue(kRegCashboxName, mCurrentPayment.cashboxName);
-        __c5config.setRegValue(kRegPaymentType, paymentTypeId);
-    }
+    params[QStringLiteral("cashbox_id")] = cashboxId;
+    params[QStringLiteral("payment_type_id")] = paymentTypeId;
+
+    __c5config.setRegValue(kRegCashbox, cashboxId);
+    __c5config.setRegValue(kRegCashboxName, mCurrentPayment.cashboxName);
+    __c5config.setRegValue(kRegPaymentType, paymentTypeId);
 
     sendSave(params);
 }
@@ -655,28 +953,10 @@ void C5SalaryEditor::sendSave(QJsonObject params)
                        mUser->mSessionKey,
                        this,
                        params,
-                       [this, params](const QJsonObject &jo) mutable {
-                           if (jo.value(QStringLiteral("need_remove_cash_payment")).toBool()) {
-                               QString msg = jo.value(QStringLiteral("message")).toString();
-                               if (msg.isEmpty()) {
-                                   msg = tr("Salary is already paid from the cashbox. Remove the cashbox payment and continue?");
-                               }
-                               if (C5Message::question(msg, tr("Remove"), tr("Cancel"))
-                                       != QDialog::Accepted) {
-                                   return;
-                               }
-                               NInterface::query1(QStringLiteral("/engine/v2/officen/salary/remove-document"),
-                                                  mUser->mSessionKey,
-                                                  this,
-                                                  {{QStringLiteral("date"), params.value(QStringLiteral("date")).toString()},
-                                                   {QStringLiteral("f_type"), 2}},
-                                                  [this, params](const QJsonObject &) {
-                                                      sendSave(params);
-                                                  });
-                               return;
-                           }
+                       [this](const QJsonObject &) {
                            C5Message::info(tr("Saved"));
-                           recalcTotal();
+                           // Reload so newly posted payouts lock Payment / Cancel columns.
+                           open(ui->deDate->date());
                        });
 }
 
@@ -706,6 +986,7 @@ void C5SalaryEditor::initTable()
         QStringLiteral("DbId"),
         QStringLiteral("PositionId"),
         QStringLiteral("StaffId"),
+        QStringLiteral("CashboxId"),
         QStringLiteral("#"),
         tr("Position"),
         tr("Name"),
@@ -719,10 +1000,13 @@ void C5SalaryEditor::initTable()
         tr("Total"),
         tr("To pay"),
         tr("Payment"),
+        tr("Cashbox"),
+        tr("Cancel payment"),
     });
     ui->tblSalary->setColumnHidden(colDbId, true);
     ui->tblSalary->setColumnHidden(colPositionId, true);
     ui->tblSalary->setColumnHidden(colStaffId, true);
+    ui->tblSalary->setColumnHidden(colCashboxId, true);
     ui->tblSalary->horizontalHeader()->setSectionResizeMode(colNum, QHeaderView::ResizeToContents);
     ui->tblSalary->horizontalHeader()->setSectionResizeMode(colPosition, QHeaderView::Stretch);
     ui->tblSalary->horizontalHeader()->setSectionResizeMode(colName, QHeaderView::Stretch);
@@ -736,6 +1020,8 @@ void C5SalaryEditor::initTable()
     ui->tblSalary->horizontalHeader()->setSectionResizeMode(colTotal, QHeaderView::ResizeToContents);
     ui->tblSalary->horizontalHeader()->setSectionResizeMode(colToPay, QHeaderView::ResizeToContents);
     ui->tblSalary->horizontalHeader()->setSectionResizeMode(colPayment, QHeaderView::ResizeToContents);
+    ui->tblSalary->horizontalHeader()->setSectionResizeMode(colCashbox, QHeaderView::ResizeToContents);
+    ui->tblSalary->horizontalHeader()->setSectionResizeMode(colCancelPayment, QHeaderView::ResizeToContents);
     ui->tblSalary->verticalHeader()->setVisible(false);
     ui->tblSalary->setSelectionBehavior(QAbstractItemView::SelectRows);
 }
@@ -781,24 +1067,132 @@ void C5SalaryEditor::initPaymentSource()
 {
     mPaymentOptions.settingsGroup = QStringLiteral("SalaryPayment");
     mPaymentOptions.load();
-    mPaymentPresets = mPaymentOptions.buildPresets(loadCashboxList());
+    mPaymentPresets = paymentChoices();
     applyPaymentSource(QJsonObject());
 }
 
-QVector<QPair<int, QString>> C5SalaryEditor::loadCashboxList() const
+int C5SalaryEditor::defaultCashboxId() const
 {
-    QVector<QPair<int, QString>> out;
-    C5Cache *cache = C5Cache::cache(cache_cash_names);
-    if (!cache) {
-        return out;
+    return mCurrentPayment.isUnpaid() ? 0 : mCurrentPayment.cashboxId;
+}
+
+QString C5SalaryEditor::defaultCashboxName() const
+{
+    if (mCurrentPayment.isUnpaid()) {
+        return tr("Not from cashbox");
     }
-    for (int r = 0; r < cache->rowCount(); ++r) {
-        const int id = cache->getInt(r, 0);
-        if (id > 0) {
-            out.append({id, cache->getString(r, 1)});
+    return mCurrentPayment.cashboxName;
+}
+
+void C5SalaryEditor::applyDefaultCashboxToRows(int oldCashboxId)
+{
+    const int newId = defaultCashboxId();
+    const QString newName = defaultCashboxName();
+    QSignalBlocker sb(ui->tblSalary);
+    for (int row = 0; row < ui->tblSalary->rowCount(); ++row) {
+        if (isPaymentPosted(row)) {
+            continue;
+        }
+        if (cashboxIdOf(row) == oldCashboxId) {
+            setCashboxCell(row, newId, newName);
         }
     }
-    return out;
+}
+
+bool C5SalaryEditor::isPaymentPosted(int row) const
+{
+    const auto *it = ui->tblSalary->item(row, colPayment);
+    return it && it->data(kPaymentPostedRole).toBool();
+}
+
+void C5SalaryEditor::setPaymentPosted(int row, bool posted)
+{
+    auto *itPay = ui->tblSalary->item(row, colPayment);
+    if (!itPay) {
+        setMoneyCell(ui->tblSalary, row, colPayment, 0, !posted);
+        itPay = ui->tblSalary->item(row, colPayment);
+    }
+    if (itPay) {
+        itPay->setData(kPaymentPostedRole, posted);
+    }
+
+    // Accrual + payment fields stay locked while payout is posted.
+    // Bonus/fine need a separate right for manual entry.
+    const bool canBonusFine = !posted && mUser->check(cp_t9_salary_bonus_fine);
+    const QList<int> editableCols = {colFixed, colCalculated, colPayment};
+    for (int col : editableCols) {
+        auto *it = ui->tblSalary->item(row, col);
+        if (!it) {
+            continue;
+        }
+        if (posted) {
+            it->setFlags(it->flags() & ~Qt::ItemIsEditable);
+        } else {
+            it->setFlags(it->flags() | Qt::ItemIsEditable);
+        }
+    }
+    for (int col : {colBonus, colFine}) {
+        auto *it = ui->tblSalary->item(row, col);
+        if (!it) {
+            continue;
+        }
+        if (canBonusFine) {
+            it->setFlags(it->flags() | Qt::ItemIsEditable);
+        } else {
+            it->setFlags(it->flags() & ~Qt::ItemIsEditable);
+        }
+    }
+    updateCancelPaymentCell(row);
+}
+
+void C5SalaryEditor::updateCancelPaymentCell(int row)
+{
+    auto *it = ui->tblSalary->item(row, colCancelPayment);
+    if (!it) {
+        it = new QTableWidgetItem();
+        it->setFlags(it->flags() & ~Qt::ItemIsEditable);
+        it->setTextAlignment(Qt::AlignCenter);
+        ui->tblSalary->setItem(row, colCancelPayment, it);
+    }
+    if (isPaymentPosted(row)) {
+        it->setText(tr("Cancel"));
+        it->setForeground(QBrush(QColor(QStringLiteral("#b00020"))));
+    } else {
+        it->setText(QString());
+        it->setForeground(QBrush());
+    }
+}
+
+void C5SalaryEditor::cancelPaymentForRow(int row)
+{
+    if (row < 0 || row >= ui->tblSalary->rowCount() || !isPaymentPosted(row)) {
+        return;
+    }
+    if (!mUser->check(cp_t9_salary_cancel_payment)) {
+        C5Message::error(tr("Access denied"));
+        return;
+    }
+
+    const auto *itStaff = ui->tblSalary->item(row, colStaffId);
+    const int staffId = itStaff ? itStaff->text().toInt() : 0;
+    if (staffId <= 0) {
+        return;
+    }
+
+    const QString name = ui->tblSalary->item(row, colName) ? ui->tblSalary->item(row, colName)->text() : QString();
+    if (C5Message::question(tr("Cancel salary payment for %1?").arg(name.isEmpty() ? QString::number(staffId) : name))
+            != QDialog::Accepted) {
+        return;
+    }
+
+    const QString dateStr = ui->deDate->date().toString(QStringLiteral("yyyy-MM-dd"));
+    NInterface::query1(QStringLiteral("/engine/v2/officen/salary/cancel-payment"),
+                       mUser->mSessionKey,
+                       this,
+                       {{QStringLiteral("date"), dateStr}, {QStringLiteral("staff"), staffId}},
+                       [this](const QJsonObject &) {
+                           open(ui->deDate->date());
+                       });
 }
 
 void C5SalaryEditor::applyPaymentSource(const QJsonObject &payment)
@@ -818,18 +1212,22 @@ void C5SalaryEditor::applyPaymentSource(const QJsonObject &payment)
 
 void C5SalaryEditor::selectPayment(const StorePaymentPreset &preset)
 {
-    mPaymentPresets = mPaymentOptions.buildPresets(loadCashboxList());
+    mPaymentPresets = paymentChoices();
     mCurrentPayment = StorePaymentPreset();
     if (!preset.isUnpaid()) {
         for (const StorePaymentPreset &p : mPaymentPresets) {
-            if (preset.paymentTypeId > 0 && p.paymentTypeId == preset.paymentTypeId) {
+            if (p.cashboxId == preset.cashboxId && p.cashboxId > 0) {
                 mCurrentPayment = p;
                 break;
             }
         }
         if (mCurrentPayment.isUnpaid()) {
+            // Saved document keeps its source visible even if it is no longer in the settings.
             mCurrentPayment = preset;
-            mCurrentPayment.paymentTypeName = PaymentTypeNames::title(preset.paymentTypeId);
+            if (mCurrentPayment.paymentTypeId <= 0) {
+                mCurrentPayment.paymentTypeId = PAYMENT_TYPE_CASH;
+            }
+            mCurrentPayment.paymentTypeName = PaymentTypeNames::title(mCurrentPayment.paymentTypeId);
             mCurrentPayment.currencyId = 1;
             mPaymentPresets.append(mCurrentPayment);
         }
@@ -839,28 +1237,36 @@ void C5SalaryEditor::selectPayment(const StorePaymentPreset &preset)
 
 void C5SalaryEditor::rebuildPaymentCombo()
 {
+    mUpdatingPaymentCombo = true;
     const QSignalBlocker blocker(ui->cbPayment);
     ui->cbPayment->clear();
-    const bool showUnpaid = mPaymentOptions.unpaidEnabled;
-    if (showUnpaid) {
-        ui->cbPayment->addItem(tr("Not from cashbox"));
-    }
     for (const StorePaymentPreset &p : mPaymentPresets) {
-        ui->cbPayment->addItem(p.label());
+        if (p.cashboxId <= 0) {
+            ui->cbPayment->addItem(tr("Not from cashbox"));
+        } else if (p.paymentTypeId == PAYMENT_TYPE_CASH) {
+            ui->cbPayment->addItem(p.cashboxName);
+        } else {
+            ui->cbPayment->addItem(p.label() + QStringLiteral(" — ") + p.cashboxName);
+        }
     }
 
     int idx = -1;
     if (mCurrentPayment.isUnpaid()) {
-        if (showUnpaid) {
-            idx = 0;
-        } else if (!mPaymentPresets.isEmpty()) {
+        for (int i = 0; i < mPaymentPresets.size(); ++i) {
+            if (mPaymentPresets.at(i).cashboxId <= 0) {
+                idx = i;
+                break;
+            }
+        }
+        if (idx < 0 && !mPaymentPresets.isEmpty()) {
             mCurrentPayment = mPaymentPresets.first();
             idx = 0;
         }
     } else {
         for (int i = 0; i < mPaymentPresets.size(); ++i) {
-            if (mPaymentPresets.at(i).matches(mCurrentPayment)) {
-                idx = i + (showUnpaid ? 1 : 0);
+            if (mPaymentPresets.at(i).cashboxId == mCurrentPayment.cashboxId
+                && mPaymentPresets.at(i).cashboxId > 0) {
+                idx = i;
                 break;
             }
         }
@@ -868,22 +1274,17 @@ void C5SalaryEditor::rebuildPaymentCombo()
     if (idx >= 0) {
         ui->cbPayment->setCurrentIndex(idx);
     }
+    mUpdatingPaymentCombo = false;
 }
 
 void C5SalaryEditor::on_cbPayment_currentIndexChanged(int index)
 {
-    if (index < 0) {
+    if (mUpdatingPaymentCombo || index < 0 || index >= mPaymentPresets.size()) {
         return;
     }
-    const bool showUnpaid = mPaymentOptions.unpaidEnabled;
-    if (showUnpaid && index == 0) {
-        mCurrentPayment = StorePaymentPreset();
-        return;
-    }
-    const int presetIndex = index - (showUnpaid ? 1 : 0);
-    if (presetIndex >= 0 && presetIndex < mPaymentPresets.size()) {
-        mCurrentPayment = mPaymentPresets.at(presetIndex);
-    }
+    const int oldId = defaultCashboxId();
+    mCurrentPayment = mPaymentPresets.at(index);
+    applyDefaultCashboxToRows(oldId);
 }
 
 void C5SalaryEditor::on_btnPaymentConfig_clicked()
@@ -895,7 +1296,25 @@ void C5SalaryEditor::on_btnPaymentConfig_clicked()
                                          tr("Enable payment methods available for salary payment"))) {
         return;
     }
+    const int oldId = defaultCashboxId();
     selectPayment(mCurrentPayment);
+    applyDefaultCashboxToRows(oldId);
+}
+
+QVector<QPair<int, QString>> C5SalaryEditor::loadCashboxList() const
+{
+    QVector<QPair<int, QString>> out;
+    C5Cache *cache = C5Cache::cache(cache_cash_names);
+    if (!cache) {
+        return out;
+    }
+    for (int r = 0; r < cache->rowCount(); ++r) {
+        const int id = cache->getInt(r, 0);
+        if (id > 0) {
+            out.append({id, cache->getString(r, 1)});
+        }
+    }
+    return out;
 }
 
 QString C5SalaryEditor::buildPrintHtml() const
@@ -923,6 +1342,7 @@ QString C5SalaryEditor::buildPrintHtml() const
             + QStringLiteral("</th><th>") + tr("Total").toHtmlEscaped()
             + QStringLiteral("</th><th>") + tr("To pay").toHtmlEscaped()
             + QStringLiteral("</th><th>") + tr("Payment").toHtmlEscaped()
+            + QStringLiteral("</th><th>") + tr("Cashbox").toHtmlEscaped()
             + QStringLiteral("</th></tr></thead><tbody>");
 
     for (int i = 0; i < ui->tblSalary->rowCount(); ++i) {
@@ -940,6 +1360,7 @@ QString C5SalaryEditor::buildPrintHtml() const
         html += QStringLiteral("<td class='money'>") + (ui->tblSalary->item(i, colTotal) ? ui->tblSalary->item(i, colTotal)->text().toHtmlEscaped() : QStringLiteral("0.00")) + QStringLiteral("</td>");
         html += QStringLiteral("<td class='money'>") + (ui->tblSalary->item(i, colToPay) ? ui->tblSalary->item(i, colToPay)->text().toHtmlEscaped() : QStringLiteral("0.00")) + QStringLiteral("</td>");
         html += QStringLiteral("<td class='money'>") + (ui->tblSalary->item(i, colPayment) ? ui->tblSalary->item(i, colPayment)->text().toHtmlEscaped() : QStringLiteral("0.00")) + QStringLiteral("</td>");
+        html += QStringLiteral("<td>") + cashboxNameOf(i).toHtmlEscaped() + QStringLiteral("</td>");
         html += QStringLiteral("</tr>");
     }
 

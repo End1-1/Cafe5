@@ -125,6 +125,16 @@ private slots:
 
     void on_btnRemoveRelatedOther_clicked();
 
+    void on_btnAddPackaging_clicked();
+
+    void on_btnRemovePackaging_clicked();
+
+    void on_btnNewPackaging_clicked();
+
+    void on_btnShowComplectCodes_clicked(bool checked);
+
+    void on_tblGoods_cellDoubleClicked(int row, int column);
+
     void on_leComplectOutputQty_textEdited(const QString &arg1);
 
     void setColor();
@@ -136,6 +146,8 @@ private:
 
     int addGoodsRow();
 
+    int addPackagingRow();
+
     int addModificatorRow();
 
     int addRelatedRow(C5TableWidget *tbl);
@@ -145,6 +157,8 @@ private:
     void loadRelatedFromJson(C5TableWidget *tbl, const QJsonArray &items);
 
     bool addRelatedFromSelector(C5TableWidget *tbl);
+
+    void applyComplectCodesVisibility(bool show);
 
     void countTotal();
 

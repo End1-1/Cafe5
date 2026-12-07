@@ -26,6 +26,8 @@ public:
 
     void postProcess() override;
 
+    void filterByGroup(int groupId);
+
 protected:
     void showEvent(QShowEvent *e) override;
 

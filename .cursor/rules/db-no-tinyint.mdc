@@ -1,0 +1,20 @@
+---
+description: Never use TINYINT in MariaDB schema — use INT only
+alwaysApply: true
+---
+
+# No TINYINT in the database
+
+In all SQL schema (migrations under `web.picassoapp/engine/v2/worker/db/`, `engine/db/`, CREATE/ALTER elsewhere):
+
+- **Never** use `TINYINT`, `TINYINT(1)`, or `BOOL`/`BOOLEAN` column types.
+- For flags, enums-as-numbers, small counters, and columns like `f_enabled` / `f_show_*`: use **`INT NOT NULL DEFAULT …`** (usually `0` or `1`).
+- Do not “fix” existing live columns to INT unless the user asks; new statements must already use `INT`.
+
+```sql
+-- ❌ BAD
+f_enabled TINYINT(1) NOT NULL DEFAULT 1
+
+-- ✅ GOOD
+f_enabled INT NOT NULL DEFAULT 1
+```

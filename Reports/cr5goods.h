@@ -18,6 +18,8 @@ public:
 
     QMenu *buildTableViewContextMenu(const QPoint &point) override;
 
+    void setGroupFilter(int groupId);
+
 public slots:
     virtual bool on_tblView_doubleClicked(const QModelIndex &index);
 

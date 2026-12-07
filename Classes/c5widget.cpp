@@ -1,7 +1,9 @@
 #include "c5widget.h"
 #include "c5message.h"
+#include <QCoreApplication>
 #include <QEvent>
 #include <QKeyEvent>
+#include <QTimer>
 #include <QUuid>
 
 C5Widget::C5Widget(QWidget *parent) :
@@ -185,11 +187,14 @@ void C5Widget::updateRequired(const QString &msg, const QString &appName, const 
                              + QStringLiteral("<br><br>")
                              + tr("To continue you must update. Update now?");
     if (C5Message::question(question) != QDialog::Accepted) {
-        qApp->exit(0);
+        QTimer::singleShot(0, qApp, [] { QCoreApplication::exit(0); });
         return;
     }
     if (!C5Message::tryStartUpdater(appName, newVersion)) {
         C5Message::info(tr("Could not start the updater. Reinstall the application or run the setup from picasso.am."));
+        QTimer::singleShot(0, qApp, [] { QCoreApplication::exit(0); });
+        return;
     }
-    qApp->exit(0);
+    // Give the detached host time to leave the process job before we tear down.
+    QTimer::singleShot(800, qApp, [] { QCoreApplication::exit(0); });
 }

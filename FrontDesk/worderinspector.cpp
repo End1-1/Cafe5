@@ -357,10 +357,27 @@ void WOrderInspector::fillDishes()
         setText(4, float_str(d.qty, 3));
         setText(5, float_str(d.price, 2));
         setText(6, float_str(d.total(false), 2));
-        setText(7, d.state == DISH_STATE_OK ? QString() : tr("Yes"));
-        setText(8, d.removeReason());
-        setText(9, d.data.value("f_append_time").toString());
-        setText(10, d.data.value("f_print_time").toString());
+
+        QString serviceText;
+        if(d.countService() && qAbs(d.serviceFactor()) > 0.000001) {
+            serviceText = float_str(d.serviceFactor() * 100.0, 2);
+        }
+        setText(dishColService, serviceText);
+
+        QString discountText;
+        if(d.countDiscount() && qAbs(d.discountFactor()) > 0.000001) {
+            discountText = float_str(qAbs(d.discountFactor()) * 100.0, 2);
+        }
+        setText(dishColDiscount, discountText);
+
+        const bool isComplimentary = d.data.value(QStringLiteral("f_complimentary")).toBool()
+                                     || d.data.value(QStringLiteral("f_complimentary")).toVariant().toInt() == 1;
+        setText(dishColComplimentary, isComplimentary ? tr("Yes") : QString());
+
+        setText(10, d.state == DISH_STATE_OK ? QString() : tr("Yes"));
+        setText(11, d.removeReason());
+        setText(dishColAppendTime, d.data.value("f_append_time").toString());
+        setText(dishColPrintTime, d.data.value("f_print_time").toString());
         setText(dishColKitchen, kitchenCellText(d));
 
         if(auto *it = ui->mDishes->item(i, 0)) {

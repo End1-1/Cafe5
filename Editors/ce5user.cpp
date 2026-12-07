@@ -17,6 +17,10 @@ CE5User::CE5User(QWidget *parent) :
     ui->leConfig->setSelector(ui->leConfigName, cache_settings_names);
     ui->leTeamLead->setSelector(ui->leTeamLeadname, cache_users);
     ui->deBirthday->setDate(QDate());
+    // Field column names must stay literal; QM used to translate them (hy/ru).
+    ui->deBirthday->setField(QStringLiteral("f_birthday"));
+    ui->leEmail->setProperty("Field", QStringLiteral("f_email"));
+    ui->chShowOnLoginWindow->setField(QStringLiteral("f_login_window"));
 }
 
 CE5User::~CE5User()
@@ -38,6 +42,41 @@ bool CE5User::checkData(QString &err)
     }
 
     return result;
+}
+
+bool CE5User::save(QString &err, QList<QMap<QString, QVariant> > &data)
+{
+    ui->deBirthday->setField(QStringLiteral("f_birthday"));
+    ui->leEmail->setProperty("Field", QStringLiteral("f_email"));
+    ui->chShowOnLoginWindow->setField(QStringLiteral("f_login_window"));
+    if(!CE5Editor::save(err, data)) {
+        return false;
+    }
+
+    const int userId = ui->leCode->getInteger();
+    if(userId < 1) {
+        return true;
+    }
+
+    const int loginWindow = ui->chShowOnLoginWindow->isChecked() ? 1 : 0;
+    C5Database db;
+    db[":f_login_window"] = loginWindow;
+    db[":f_id"] = userId;
+    if(!db.exec("update s_user set f_login_window=:f_login_window where f_id=:f_id")) {
+        err = db.fLastError;
+        return false;
+    }
+
+    if(!data.isEmpty()) {
+        data[0][QStringLiteral("f_login_window")] = loginWindow;
+    }
+    return true;
+}
+
+void CE5User::clear()
+{
+    CE5Editor::clear();
+    ui->chShowOnLoginWindow->setChecked(false);
 }
 
 void CE5User::on_btnNewGroup_clicked()
@@ -92,6 +131,14 @@ void CE5User::setId(int id)
 {
     CE5Editor::setId(id);
     C5Database db;
+    db[":f_id"] = ui->leCode->getInteger();
+    db.exec("select f_login_window from s_user where f_id=:f_id");
+    if(db.nextRow()) {
+        ui->chShowOnLoginWindow->setChecked(db.getInt(QStringLiteral("f_login_window")) == 1);
+    } else {
+        ui->chShowOnLoginWindow->setChecked(false);
+    }
+
     db[":f_id"] = ui->leCode->getInteger();
     db.exec("select * from s_user_photo where f_id=:f_id");
     QPixmap p;

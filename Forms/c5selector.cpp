@@ -1,6 +1,7 @@
 #include "c5selector.h"
 #include "ui_c5selector.h"
 #include "c5cache.h"
+#include "c5config.h"
 #include "c5grid.h"
 #include "c5tablemodel.h"
 #include <QKeyEvent>
@@ -201,6 +202,60 @@ void C5Selector::resetCache(int cacheId)
             fSelectorList[cacheName][cacheId]->fReset = true;
         }
     }
+}
+
+void C5Selector::showEvent(QShowEvent *e)
+{
+    if(!e->spontaneous()) {
+        restoreSize();
+    }
+
+    C5Dialog::showEvent(e);
+}
+
+void C5Selector::done(int r)
+{
+    rememberSize();
+    C5Dialog::done(r);
+}
+
+QString C5Selector::sizeSettingsKey() const
+{
+    if(fCache > 0) {
+        return QStringLiteral("c5selector_size_%1").arg(fCache);
+    }
+
+    if(!fQuery.isEmpty()) {
+        return QStringLiteral("c5selector_size_q_%1").arg(qHash(fQuery));
+    }
+
+    return QString();
+}
+
+void C5Selector::restoreSize()
+{
+    const QString key = sizeSettingsKey();
+
+    if(key.isEmpty()) {
+        return;
+    }
+
+    const QSize s = C5Config::getRegValue(key).toSize();
+
+    if(s.width() >= 400 && s.height() >= 300) {
+        resize(s);
+    }
+}
+
+void C5Selector::rememberSize()
+{
+    const QString key = sizeSettingsKey();
+
+    if(key.isEmpty()) {
+        return;
+    }
+
+    C5Config::setRegValue(key, size());
 }
 
 void C5Selector::selectionChanged(const QItemSelection &selected, const QItemSelection &deselected)

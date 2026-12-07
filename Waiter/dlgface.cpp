@@ -89,7 +89,7 @@ void DlgFace::tableClicked(int id)
         }
     }
 
-    auto *d = new DlgOrder(mUser, h,  t, &mGoodsGroups, &mDishes);
+    auto *d = createDlgOrder(mUser, h,  t, &mGoodsGroups, &mDishes);
     d->exec();
     d->deleteLater();
     updateHall();
@@ -363,7 +363,7 @@ void DlgFace::on_btnPreorders_clicked()
             }
         }
 
-        auto *order = new DlgOrder(mUser, h, t, &mGoodsGroups, &mDishes);
+        auto *order = createDlgOrder(mUser, h, t, &mGoodsGroups, &mDishes);
         order->setOrderId(d.mOrderId);
         order->exec();
         order->deleteLater();

@@ -18,6 +18,10 @@ public:
 
     virtual void setId(int id) override;
 
+    virtual bool save(QString &err, QList<QMap<QString, QVariant> > &data) override;
+
+    virtual void clear() override;
+
     virtual QString title() {return tr("User");}
 
     virtual QString table() {return "s_user";}

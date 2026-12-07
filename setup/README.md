@@ -135,10 +135,12 @@ When the server returns HTTP 426 (version mismatch in `check-app.php`):
 
 1. The app shows **one** question: update is required to continue (Yes / No).
 2. **No** — application exits.
-3. **Yes** — starts shared `{autopf}\Picasso\updater\Updater.exe` with `--module-dir=<app folder>`, then exits.
-4. **Updater self-update / unlock:** `Updater.exe` copies itself **and Qt DLLs** to `%TEMP%` as `PicassoUpdateHost.exe` (DLLs beside the host — Windows needs them before `main()`), then relaunches from TEMP.
-5. Host kills **only the updating module** (e.g. Shop → `Shop_net.exe` only), downloads `{component}_setup_X.Y.Z.exe`, runs Inno `/SILENT` with `/DIR=<module folder>`.
-6. Every module installer (FrontDesk / Shop / Waiter / CookingProgress / SelfBoard / Service5) ships a **fresh** `Updater.exe` + Qt into `Picasso\updater\` (`ignoreversion`, closes `Updater.exe` so the file can be replaced).
+3. **Yes** — the **updating app** copies the **entire** `{autopf}\Picasso\updater\` folder to its own `%TEMP%\PicassoUpdater_<app>_<pid>\` (e.g. FrontDesk and Waiter can stage in parallel), starts that copy’s `Updater.exe` with `--app` / `--version` and `PICASSO_MODULE_DIR=<app folder>` (no `--module-dir` on CLI — older Updater builds reject unknown options), verifies the child is still alive (~1 s; loader crash → error UI), then exits.
+4. Qt/runtime comes **only** from the updater install tree — never from the module folder (avoids silent DLL mismatch crashes before `main()`).
+5. If `Updater.exe` is started from Program Files instead, it stages to `%TEMP%\PicassoUpdater_host_<pid>\` and relaunches (apps normally do the copy themselves).
+6. Host kills **only the updating module** (e.g. Shop → `Shop_net.exe` only), downloads `{component}_setup_X.Y.Z.exe`, runs Inno `/SILENT` with `/DIR=<module folder>`.
+7. Concurrent FrontDesk + Waiter both refresh shared `Picasso\updater\` via Inno — if files are locked, install **retries up to 5 times** (~4 s apart). Staging copy from `updater\` also retries the same way.
+8. Every module installer (FrontDesk / Shop / Waiter / CookingProgress / SelfBoard / Service5) ships a **fresh** `Updater.exe` + Qt into `Picasso\updater\` (`ignoreversion`, closes `Updater.exe` / `PicassoUpdateHost.exe` so the file can be replaced).
 
 **Layout (desktop modules):**
 
@@ -157,7 +159,7 @@ C:\Program Files\Picasso\
 
 **Process check:** component installer closes only its own exe(s). Service5 installer still stops Breeze (legacy behaviour).
 
-**Compatibility rule:** keep Updater CLI (`--app`, `--version`, `--module-dir`) and URL pattern stable.
+**Compatibility rule:** keep Updater CLI (`--app`, `--version`) and URL pattern stable. Module path: prefer `PICASSO_MODULE_DIR` (apps); optional `--module-dir` still accepted by current Updater. New Updater ignores unknown CLI flags.
 
 **Breeze service:** only the **Service5** package stops/starts Breeze. Updating Shop/Waiter/FrontDesk does not touch the service.
 

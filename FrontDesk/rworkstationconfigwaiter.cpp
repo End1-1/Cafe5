@@ -151,6 +151,8 @@ void RWorkstationConfigWaiter::applyConfig(const QJsonObject &config)
     ui->chPrintFinalReceipt->setChecked(config.value(QStringLiteral("print_final_receipt")).toBool(true));
     ui->leRecentDishesMinutes->setText(QString::number(config.value(QStringLiteral("recent_dishes_minutes")).toInt(40)));
     ui->chNewLook->setChecked(config.value(QStringLiteral("newlook")).toBool(false));
+    ui->chCreateGuestPartner->setChecked(config.value(QStringLiteral("create_guest_partner")).toBool(true));
+    ui->chAskRemoveWithStoreOutput->setChecked(config.value(QStringLiteral("ask_remove_with_store_output")).toBool(true));
 
     const QJsonObject buttons = config.value(QStringLiteral("setup_buttons")).toObject();
     for(auto it = mSetupButtons.begin(); it != mSetupButtons.end(); ++it) {
@@ -194,6 +196,8 @@ QJsonObject RWorkstationConfigWaiter::collectConfig() const
     }
     jo.insert(QStringLiteral("recent_dishes_minutes"), recentMinutes);
     jo.insert(QStringLiteral("newlook"), ui->chNewLook->isChecked());
+    jo.insert(QStringLiteral("create_guest_partner"), ui->chCreateGuestPartner->isChecked());
+    jo.insert(QStringLiteral("ask_remove_with_store_output"), ui->chAskRemoveWithStoreOutput->isChecked());
 
     QJsonObject buttons;
     for(auto it = mSetupButtons.begin(); it != mSetupButtons.end(); ++it) {

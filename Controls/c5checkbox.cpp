@@ -21,6 +21,16 @@ void C5CheckBox::setTag(int tag)
     fTag = tag;
 }
 
+QString C5CheckBox::getField() const
+{
+    return fField;
+}
+
+void C5CheckBox::setField(const QString &field)
+{
+    fField = field;
+}
+
 C5CheckBox *isCheckBox(QObject *o)
 {
     C5CheckBox *ce = dynamic_cast<C5CheckBox*>(o);

@@ -51,7 +51,7 @@
       <enum>Qt::FocusPolicy::NoFocus</enum>
      </property>
      <property name="FieldRef" stdset="0">
-      <string>f_teamleadname</string>
+      <string notr="true">f_teamleadname</string>
      </property>
     </widget>
    </item>
@@ -72,7 +72,7 @@
    <item row="9" column="2" colspan="2">
     <widget class="C5LineEditWithSelector" name="lePhone">
      <property name="Field" stdset="0">
-      <string>f_phone</string>
+      <string notr="true">f_phone</string>
      </property>
     </widget>
    </item>
@@ -85,10 +85,10 @@
       </size>
      </property>
      <property name="Field" stdset="0">
-      <string>f_teamlead</string>
+      <string notr="true">f_teamlead</string>
      </property>
      <property name="Type" stdset="0">
-      <string>1</string>
+      <string notr="true">1</string>
      </property>
     </widget>
    </item>
@@ -101,10 +101,10 @@
       </size>
      </property>
      <property name="Field" stdset="0">
-      <string>f_config</string>
+      <string notr="true">f_config</string>
      </property>
      <property name="Type" stdset="0">
-      <string>1</string>
+      <string notr="true">1</string>
      </property>
     </widget>
    </item>
@@ -117,10 +117,10 @@
       </size>
      </property>
      <property name="Field" stdset="0">
-      <string>f_group</string>
+      <string notr="true">f_group</string>
      </property>
      <property name="Type" stdset="0">
-      <string>1</string>
+      <string notr="true">1</string>
      </property>
      <property name="Check" stdset="0">
       <string>empty=&quot;Group&quot;</string>
@@ -150,7 +150,7 @@
       <enum>Qt::FocusPolicy::NoFocus</enum>
      </property>
      <property name="FieldRef" stdset="0">
-      <string>f_groupname</string>
+      <string notr="true">f_groupname</string>
      </property>
     </widget>
    </item>
@@ -186,7 +186,7 @@
    <item row="8" column="2" colspan="2">
     <widget class="C5LineEditWithSelector" name="leLogin">
      <property name="Field" stdset="0">
-      <string>f_login</string>
+      <string notr="true">f_login</string>
      </property>
     </widget>
    </item>
@@ -222,7 +222,7 @@
    <item row="7" column="2" colspan="2">
     <widget class="C5LineEditWithSelector" name="lineEdit_5">
      <property name="Field" stdset="0">
-      <string>f_first</string>
+      <string notr="true">f_first</string>
      </property>
      <property name="Check" stdset="0">
       <string>empty=&quot;First name&quot;</string>
@@ -252,7 +252,7 @@
       </size>
      </property>
      <property name="Field" stdset="0">
-      <string>f_id</string>
+      <string notr="true">f_id</string>
      </property>
      <property name="Primary" stdset="0">
       <bool>true</bool>
@@ -288,7 +288,7 @@
    <item row="6" column="2" colspan="2">
     <widget class="C5LineEditWithSelector" name="lineEdit_4">
      <property name="Field" stdset="0">
-      <string>f_last</string>
+      <string notr="true">f_last</string>
      </property>
      <property name="Check" stdset="0">
       <string>empty=&quot;Last name&quot;</string>
@@ -311,10 +311,10 @@
       </size>
      </property>
      <property name="Field" stdset="0">
-      <string>f_state</string>
+      <string notr="true">f_state</string>
      </property>
      <property name="Type" stdset="0">
-      <string>1</string>
+      <string notr="true">1</string>
      </property>
      <property name="Check" stdset="0">
       <string>empty=&quot;State&quot;</string>
@@ -340,7 +340,7 @@
       <enum>Qt::FocusPolicy::NoFocus</enum>
      </property>
      <property name="FieldRef" stdset="0">
-      <string>f_configname</string>
+      <string notr="true">f_configname</string>
      </property>
     </widget>
    </item>
@@ -360,7 +360,7 @@
       <enum>Qt::FocusPolicy::NoFocus</enum>
      </property>
      <property name="FieldRef" stdset="0">
-      <string>f_statename</string>
+      <string notr="true">f_statename</string>
      </property>
     </widget>
    </item>
@@ -380,7 +380,7 @@
       </size>
      </property>
      <property name="Field" stdset="0">
-      <string>f_birthday</string>
+      <string notr="true">f_birthday</string>
      </property>
     </widget>
    </item>
@@ -394,7 +394,7 @@
    <item row="11" column="2" colspan="2">
     <widget class="C5LineEditWithSelector" name="leEmail">
      <property name="Field" stdset="0">
-      <string>f_email</string>
+      <string notr="true">f_email</string>
      </property>
     </widget>
    </item>
@@ -404,7 +404,7 @@
       <string/>
      </property>
      <property name="Field" stdset="0">
-      <string>f_login_window</string>
+      <string notr="true">f_login_window</string>
      </property>
     </widget>
    </item>

@@ -31,11 +31,22 @@ class Hall extends Auth
 
         // 2. Получаем список столов с активными заказами
         // Фильтр по номеру заказа — в PHP (регистронезависимо, без LIKE/collation в SQL).
+        $hourlyStartOnOpenSql = "0 AS f_hourly_start_on_open";
+        try {
+            if ($this->select("SHOW COLUMNS FROM h_tables LIKE 'f_hourly_start_on_open'")->num_rows > 0) {
+                $hourlyStartOnOpenSql = "COALESCE(t.f_hourly_start_on_open, 0) AS f_hourly_start_on_open";
+            }
+        } catch (Exception $e) {
+            $hourlyStartOnOpenSql = "0 AS f_hourly_start_on_open";
+        }
+
         $sqlTables = <<<EOD
         SELECT 
             t.f_id, 
             t.f_hall, 
-            t.f_name, 
+            t.f_name,
+            t.f_hourly,
+            {$hourlyStartOnOpenSql},
             oh.f_staff, 
             oh.f_amounttotal AS f_amount,
             json_value(oh.f_data, '$.f_time_open') AS f_time_open,

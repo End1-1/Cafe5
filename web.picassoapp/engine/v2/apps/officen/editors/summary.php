@@ -268,10 +268,11 @@ class Summary
             $dailyReport[$date]['cost_price'] = (float)$row['cost_price'];
         }
 
-        // 3. ЗАКУП (Накладные от поставщиков)
+        // 3. ЗАКУП (Накладные от поставщиков). CAST: f_doc_date — DATETIME.
         $sqlProcurement = "SELECT CAST(f_doc_date AS DATE) as f_date, SUM(f_sum) as procurement 
                             FROM store_document 
-                            WHERE f_doc_date BETWEEN ? AND ? AND f_doc_type=1 
+                            WHERE CAST(f_doc_date AS DATE) BETWEEN ? AND ? 
+                              AND f_doc_type=1 AND f_status=1
                             GROUP BY f_date";
         $procData = $this->db->select($sqlProcurement, 'ss', [$date1, $date2])->fetch_all(MYSQLI_ASSOC);
         foreach ($procData as $row) {

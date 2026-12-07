@@ -18,9 +18,15 @@ private:
     void setupContextMenu();
     void showContextMenu(const QPoint &pos);
     void openSelectedItemByOrders();
+    void openSelectedItemByCogs();
+    void openSelectedItemRecipe();
 
     int selectedGoodsId(QString *itemName = nullptr) const;
-    void currentPeriod(QString *date1, QString *date2, int *groupId, int *fiscalReceipt) const;
+    void currentPeriod(QString *date1, QString *date2, int *groupId, int *fiscalReceipt,
+                       int *viewMode = nullptr) const;
+    bool isCogsColumn(int sourceColumn) const;
 
     bool mContextMenuReady = false;
+
+    static constexpr int kCogsColumn = 9;
 };

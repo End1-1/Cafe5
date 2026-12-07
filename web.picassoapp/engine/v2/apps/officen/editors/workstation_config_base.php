@@ -213,6 +213,8 @@ abstract class WorkstationConfigBase
             'bistro',
             'dont_allow_negative_remains',
             'newlook',
+            'create_guest_partner',
+            'ask_remove_with_store_output',
             'assign_sale_to_associate',
         ], true)) {
             return (bool)$value;

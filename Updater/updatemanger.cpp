@@ -334,10 +334,15 @@ void UpdateManager::launchSetup(const QString &setupPath)
                     CloseHandle(k.hProcess);
                 }
             };
-            for (const QString &procName : processesToKill()) {
-                killIm(reinterpret_cast<const wchar_t *>(procName.utf16()));
-            }
-            Sleep(800);
+
+            auto isRetryableInstallFailure = [](DWORD exitCode) -> bool {
+                // 4 = fatal copy error, 5 = abort (often locked file while another
+                // component installer refreshes shared Picasso\updater).
+                return exitCode == 4 || exitCode == 5;
+            };
+
+            constexpr int kMaxAttempts = 5;
+            constexpr DWORD kRetryDelayMs = 4000;
 
             BOOL elevated = FALSE;
             HANDLE token = nullptr;
@@ -350,34 +355,68 @@ void UpdateManager::launchSetup(const QString &setupPath)
                 CloseHandle(token);
             }
 
-            SHELLEXECUTEINFOW sei{};
-            sei.cbSize = sizeof(sei);
-            sei.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC;
-            sei.lpVerb = elevated ? L"open" : L"runas";
-            sei.lpFile = reinterpret_cast<LPCWSTR>(setupPath.utf16());
-            sei.lpParameters = reinterpret_cast<LPCWSTR>(argsWithLog.utf16());
-            sei.lpDirectory = reinterpret_cast<LPCWSTR>(workDir.utf16());
-            sei.nShow = SW_SHOWNORMAL;
-
-            if (!ShellExecuteExW(&sei)) {
-                const DWORD err = GetLastError();
-                QMetaObject::invokeMethod(this, [this, err]() {
-                    if (err == ERROR_CANCELLED) {
-                        emit error(QStringLiteral(
-                            "Installation cancelled.\n"
-                            "You must allow administrator permission in the Windows prompt."));
-                    } else {
-                        emit error(QStringLiteral("Cannot start installer (error %1).").arg(err));
-                    }
-                }, Qt::QueuedConnection);
-                return;
-            }
-
             DWORD exitCode = 1;
-            if (sei.hProcess) {
-                WaitForSingleObject(sei.hProcess, INFINITE);
-                GetExitCodeProcess(sei.hProcess, &exitCode);
-                CloseHandle(sei.hProcess);
+            for (int attempt = 1; attempt <= kMaxAttempts; ++attempt) {
+                if (attempt == 1) {
+                    for (const QString &procName : processesToKill()) {
+                        killIm(reinterpret_cast<const wchar_t *>(procName.utf16()));
+                    }
+                    Sleep(800);
+                } else {
+                    QMetaObject::invokeMethod(this, [this, attempt]() {
+                        emit statusChanged(
+                            QStringLiteral(
+                                "Shared updater files are busy (another update in progress).\n"
+                                "Retrying install %1/%2…")
+                                .arg(attempt)
+                                .arg(kMaxAttempts));
+                    }, Qt::QueuedConnection);
+                    Sleep(kRetryDelayMs);
+                }
+
+                SHELLEXECUTEINFOW sei{};
+                sei.cbSize = sizeof(sei);
+                sei.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC;
+                // Parent is not elevated by runas — each install attempt needs its own verb.
+                sei.lpVerb = elevated ? L"open" : L"runas";
+                sei.lpFile = reinterpret_cast<LPCWSTR>(setupPath.utf16());
+                sei.lpParameters = reinterpret_cast<LPCWSTR>(argsWithLog.utf16());
+                sei.lpDirectory = reinterpret_cast<LPCWSTR>(workDir.utf16());
+                sei.nShow = SW_SHOWNORMAL;
+
+                if (!ShellExecuteExW(&sei)) {
+                    const DWORD err = GetLastError();
+                    if (err == ERROR_CANCELLED) {
+                        QMetaObject::invokeMethod(this, [this]() {
+                            emit error(QStringLiteral(
+                                "Installation cancelled.\n"
+                                "You must allow administrator permission in the Windows prompt."));
+                        }, Qt::QueuedConnection);
+                        return;
+                    }
+                    // Elevation already granted but start failed — retry if attempts remain.
+                    if (attempt < kMaxAttempts) {
+                        continue;
+                    }
+                    QMetaObject::invokeMethod(this, [this, err]() {
+                        emit error(QStringLiteral("Cannot start installer (error %1).").arg(err));
+                    }, Qt::QueuedConnection);
+                    return;
+                }
+
+                exitCode = 1;
+                if (sei.hProcess) {
+                    WaitForSingleObject(sei.hProcess, INFINITE);
+                    GetExitCodeProcess(sei.hProcess, &exitCode);
+                    CloseHandle(sei.hProcess);
+                }
+
+                if (exitCode == 0) {
+                    break;
+                }
+                if (!isRetryableInstallFailure(exitCode) || attempt >= kMaxAttempts) {
+                    break;
+                }
             }
 
             QMetaObject::invokeMethod(this, [this, exitCode, setupPath, logPath]() {

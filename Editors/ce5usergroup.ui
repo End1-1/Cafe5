@@ -34,7 +34,7 @@
        <item row="0" column="1">
         <widget class="C5LineEditWithSelector" name="leCode">
          <property name="Field" stdset="0">
-          <string>f_id</string>
+          <string notr="true">f_id</string>
          </property>
          <property name="Primary" stdset="0">
           <bool>true</bool>
@@ -51,10 +51,10 @@
        <item row="1" column="1">
         <widget class="C5LineEditWithSelector" name="lineEdit_2">
          <property name="Field" stdset="0">
-          <string>f_name</string>
+          <string notr="true">f_name</string>
          </property>
          <property name="Type" stdset="0">
-          <string>0</string>
+          <string notr="true">0</string>
          </property>
          <property name="Check" stdset="0">
           <string>empty=&quot;Name&quot;</string>
@@ -137,7 +137,7 @@
        <item row="10" column="1">
         <widget class="QPlainTextEdit" name="teData">
          <property name="Field" stdset="0">
-          <string>f_data</string>
+          <string notr="true">f_data</string>
          </property>
         </widget>
        </item>

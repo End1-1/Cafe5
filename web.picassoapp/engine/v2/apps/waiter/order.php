@@ -642,6 +642,8 @@ class Order extends Auth
         $v = [];
         $v["f_qty"] = $params->new_qty;
         $v["f_state"] = $params->new_state;
+        // Keep f_total aligned with qty immediately; CountAmounts will apply service/discount when billed.
+        $v["f_total"] = (float)$params->new_qty * (float)$row["f_price"];
         if (!empty($params->remove_emarks) || (int)$params->new_state !== 1) {
             unset($data["f_emarks"]);
             $v["f_emarks"] = null;
@@ -1093,10 +1095,151 @@ EOD;
             dieWithCode("Are your hacker of row?");
         }
         $data = json_decode($row["f_data"] ?? "{}", true);
+        if (!is_array($data)) {
+            $data = [];
+        }
+        if ($this->isOgPrintedFlag($data["f_printed"] ?? false)) {
+            dieWithCode(Translator::t("Cannot add modifiers or comments to printed dishes"));
+        }
         $data["f_comment"] = $params->comment;
         $this->update("o_goods", ["f_data" => json_encode($data, JSON_UNESCAPED_UNICODE)], $params->id);
         $this->result["order"] = $this->GetOrder($row["f_header"]);
         $this->echoResult();
+    }
+
+    /**
+     * Replace selected modifiers on an order line and bake their sum into f_price.
+     * Catalog comes from c_goods.f_data.f_modificators (same as SelfBoard/Ararix).
+     */
+    public function SetDishModifiers($params)
+    {
+        $this->takeBillRound($params);
+        $row = $this->select("select * from o_goods where f_id=?", "s", [$params->id])->fetch_assoc();
+        if (empty($row)) {
+            dieWithCode("Are your hacker of row?");
+        }
+        if ((int)($row["f_state"] ?? 0) !== 1) {
+            dieWithCode(Translator::t("Order is not editable"));
+        }
+        $data = json_decode($row["f_data"] ?? "{}", true);
+        if (!is_array($data)) {
+            $data = [];
+        }
+        if ($this->isOgPrintedFlag($data["f_printed"] ?? false)) {
+            dieWithCode(Translator::t("Cannot add modifiers or comments to printed dishes"));
+        }
+
+        $goods = $this->select("select f_data from c_goods where f_id=?", "i", [(int)$row["f_goods"]])->fetch_assoc();
+        $goodsData = json_decode($goods["f_data"] ?? "{}", true);
+        if (!is_array($goodsData)) {
+            $goodsData = [];
+        }
+        $catalog = $goodsData["f_modificators"] ?? [];
+        if (!is_array($catalog)) {
+            $catalog = [];
+        }
+
+        $wantedRaw = $params->modifiers ?? $params->f_modificators ?? [];
+        if (is_object($wantedRaw)) {
+            $wantedRaw = (array)$wantedRaw;
+        }
+        if (!is_array($wantedRaw)) {
+            $wantedRaw = [];
+        }
+        $wantedIds = [];
+        foreach ($wantedRaw as $item) {
+            if (is_object($item)) {
+                $item = (array)$item;
+            }
+            if (is_array($item)) {
+                $id = (int)($item["f_id"] ?? $item["id"] ?? 0);
+            } else {
+                $id = (int)$item;
+            }
+            if ($id > 0) {
+                $wantedIds[$id] = $id;
+            }
+        }
+        $wantedIds = array_values($wantedIds);
+
+        [$selected, $newSum] = $this->waiterSelectedModifiers($catalog, $wantedIds);
+
+        $oldSum = 0.0;
+        $oldMods = $data["f_modificators"] ?? [];
+        if (is_array($oldMods)) {
+            foreach ($oldMods as $m) {
+                if (!is_array($m)) {
+                    continue;
+                }
+                /* Skip catalog leftovers still sitting on the line after AddDish. */
+                if (array_key_exists("f_required", $m)) {
+                    continue;
+                }
+                $oldSum += (float)($m["f_price"] ?? 0);
+            }
+        }
+
+        $basePrice = (float)$row["f_price"] - $oldSum;
+        if ($basePrice < 0) {
+            $basePrice = 0;
+        }
+        $newPrice = $basePrice + $newSum;
+        $qty = (float)$row["f_qty"];
+
+        $data["f_modificators"] = $selected;
+        $this->update("o_goods", [
+            "f_price" => $newPrice,
+            "f_total" => $newPrice * $qty,
+            "f_data" => json_encode($data, JSON_UNESCAPED_UNICODE),
+        ], $params->id);
+
+        $this->CountAmounts($row["f_header"], [$this->LogRecord("set dish modifiers", [
+            "comment" => ($row["f_goods"] ?? "") . " mods=" . count($selected),
+        ])]);
+        $this->result["focused_dish"] = $params->id;
+        $this->result["order"] = $this->GetOrder($row["f_header"]);
+        $this->echoResult();
+    }
+
+    /** @return array{0: array, 1: float} */
+    private function waiterSelectedModifiers(array $catalog, array $wantedIds): array
+    {
+        $byId = [];
+        foreach ($catalog as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            $id = (int)($item["f_id"] ?? 0);
+            $name = trim((string)($item["f_name"] ?? ""));
+            if ($id <= 0 || $name === "") {
+                continue;
+            }
+            $byId[$id] = $item;
+        }
+
+        foreach ($byId as $id => $item) {
+            $required = $item["f_required"] ?? false;
+            $isRequired = $required === true || $required === 1 || $required === "1";
+            if ($isRequired && !in_array($id, $wantedIds, true)) {
+                dieWithCode(Translator::t("Required modifier is missing") . ": " . trim((string)$item["f_name"]));
+            }
+        }
+
+        $selected = [];
+        $sum = 0.0;
+        foreach ($wantedIds as $id) {
+            if (!isset($byId[$id])) {
+                dieWithCode(Translator::t("Unknown modifier") . ": " . $id);
+            }
+            $price = (float)($byId[$id]["f_price"] ?? 0);
+            $selected[] = [
+                "f_id" => $id,
+                "f_name" => trim((string)$byId[$id]["f_name"]),
+                "f_price" => $price,
+            ];
+            $sum += $price;
+        }
+        return [$selected, $sum];
     }
 
     public function StopPlay($params)
@@ -1111,6 +1254,141 @@ EOD;
         $this->update("o_goods", ["f_data" => json_encode($ddata, JSON_UNESCAPED_UNICODE)], $params->id);
         $this->CountAmounts($dish["f_header"]);
         $this->result["order"] = $this->GetOrder($dish["f_header"]);
+        $this->echoResult();
+    }
+
+    /** Flint: add table hourly goods (h_tables.f_hourly = c_goods.f_id) and start billing. */
+    public function StartCountTime($params)
+    {
+        $this->takeBillRound($params);
+        $tableId = (int)($params->table ?? 0);
+        if ($tableId <= 0) {
+            dieWithCode(Translator::t("Wrong table id"));
+        }
+
+        $table = $this->select(
+            "SELECT t.f_id, t.f_hourly, t.f_hourly_price, t.f_hall FROM h_tables t WHERE t.f_id=?",
+            "i",
+            [$tableId]
+        )->fetch_assoc();
+        if (!$table) {
+            dieWithCode(Translator::t("Wrong table id"));
+        }
+
+        $goodsId = (int)($table["f_hourly"] ?? 0);
+        if ($goodsId <= 0) {
+            dieWithCode(Translator::t("Hourly fee id is not set for this table"));
+        }
+        // Flint: price per hour is set on the table (each table can differ)
+        $tableHourlyPrice = (float)($table["f_hourly_price"] ?? 0);
+        if ($tableHourlyPrice <= 0) {
+            dieWithCode(Translator::t("Hourly payment is not set for this table"));
+        }
+
+        $orderId = (string)($params->order_id ?? "");
+        $oheader = null;
+        if ($orderId !== "") {
+            $oheader = $this->GetHeader($orderId);
+            if (!$oheader) {
+                dieWithCode(Translator::t("Wrong order id"));
+            }
+        } else {
+            $oheader = $this->GetOpenHeader($tableId);
+            if (empty($oheader) || empty($oheader["f_id"])) {
+                $oheader = $this->CreateOrder($params);
+            }
+        }
+
+        $existing = $this->select(
+            "SELECT f_id, f_data FROM o_goods WHERE f_header=? AND f_state=1 AND f_goods=?",
+            "si",
+            [$oheader["f_id"], $goodsId]
+        )->fetch_all(MYSQLI_ASSOC);
+        foreach ($existing as $ex) {
+            $exData = json_decode($ex["f_data"] ?? "{}", true) ?: [];
+            if ($exData["f_hourly_payment"] ?? false) {
+                dieWithCode(Translator::t("Hourly payment already started"));
+            }
+        }
+
+        $menuId = (int)($params->menu ?? 0);
+        $goods = $this->select(
+            "SELECT f_id, f_name, f_type, f_data FROM c_goods WHERE f_id=?",
+            "i",
+            [$goodsId]
+        )->fetch_assoc();
+        if (!$goods) {
+            dieWithCode(Translator::t("Goods not found") . ": " . $goodsId);
+        }
+
+        $menuRow = null;
+        if ($menuId > 0) {
+            $menuRow = $this->select(
+                "SELECT f_price, f_store, f_print1, f_print2 FROM c_menu WHERE f_dish=? AND f_menu=? AND f_state=1 LIMIT 1",
+                "ii",
+                [$goodsId, $menuId]
+            )->fetch_assoc();
+        }
+        if (!$menuRow) {
+            $menuRow = $this->select(
+                "SELECT f_price, f_store, f_print1, f_print2 FROM c_menu WHERE f_dish=? AND f_state=1 LIMIT 1",
+                "i",
+                [$goodsId]
+            )->fetch_assoc();
+        }
+        if (!$menuRow) {
+            dieWithCode(Translator::t("Dish is not in menu") . ": " . ($goods["f_name"] ?? $goodsId));
+        }
+
+        $gdata = json_decode($goods["f_data"] ?? "{}", true);
+        if (!is_array($gdata)) {
+            $gdata = [];
+        }
+        // Flint: always treat as hourly even if checkbox was forgotten on the goods card
+        $gdata["f_hourly_payment"] = true;
+        $now = date("Y-m-d H:i:s");
+        $price = $tableHourlyPrice;
+        $gdata["f_initial_price"] = $price;
+        $gdata["f_append_time"] = $now;
+        $gdata["f_play_time"] = $now;
+        $gdata["f_append_user"] = $this->fullName();
+        // Timer line is accepted immediately (no kitchen) so CountAmounts includes the sum
+        $gdata["f_printed"] = true;
+        $gdata["f_print_time"] = $now;
+        if (!isset($gdata["f_count_service"])) {
+            $gdata["f_count_service"] = 0;
+        }
+        if (!isset($gdata["f_count_discount"])) {
+            $gdata["f_count_discount"] = 0;
+        }
+
+        // Keep goods/dish/service in the service-print path (type 3 = service)
+        $goodsType = (int)($goods["f_type"] ?? 1);
+        if ($goodsType !== 1 && $goodsType !== 2 && $goodsType !== 3) {
+            $goodsType = 1;
+        }
+
+        $add = (object)[
+            "dish" => $goodsId,
+            "dish_name" => $goods["f_name"] ?? "",
+            "order_id" => $oheader["f_id"],
+            "table" => $tableId,
+            "qty" => 1,
+            "type" => $goodsType,
+            "price" => $price,
+            "store" => (int)($menuRow["f_store"] ?? 0),
+            "print1" => (string)($menuRow["f_print1"] ?? ""),
+            "print2" => (string)($menuRow["f_print2"] ?? ""),
+            "row" => 0,
+            "count_service" => (int)($gdata["f_count_service"] ?? 0),
+            "count_discount" => (int)($gdata["f_count_discount"] ?? 0),
+            "f_data" => (object)$gdata,
+            "cashbox_id" => $params->cashbox_id ?? null,
+            "silent" => 1,
+            "bill_round_to" => $params->bill_round_to ?? null,
+        ];
+        $this->AddDish($add);
+        $this->result["order"] = $this->GetOrder($oheader["f_id"]);
         $this->echoResult();
     }
 
@@ -1295,18 +1573,34 @@ EOD;
 
         foreach ($dishes as $d) {
             $ddata = json_decode($d["f_data"] ?? "{}", true) ?: [];
+            $lineQty = (float)($d["f_qty"] ?? 0);
+            $linePrice = (float)($d["f_price"] ?? 0);
 
-            if (($ddata["f_complimentary"] ?? 0) == 1) {
+            if ($this->isOgComplimentaryFlag($ddata["f_complimentary"] ?? false)) {
+                // Treat: keep qty/price, zero bill total so reports do not use a stale amount.
+                $this->update("o_goods", [
+                    "f_total" => 0,
+                    "f_data" => json_encode($ddata, JSON_UNESCAPED_UNICODE),
+                ], $d["f_id"]);
                 continue;
             }
-            /* Open order: only kitchen-printed lines; preorder: full draft (ignore f_printed). */
-            if (!$isPreorder && !($ddata["f_printed"] ?? false)) {
+            /* Open order: kitchen lines count only after service print; preorder: all lines.
+             * No kitchen printers (typical drinks) → bill immediately (same rule as assertOrderKitchenPrinted).
+             * Flint hourly: count even if not kitchen-printed (timer starts on add). */
+            $isHourly = (bool)($ddata["f_hourly_payment"] ?? false);
+            $needsKitchenPrint = $this->dishNeedsKitchenPrint($ddata);
+            if (!$isPreorder && !$isHourly && $needsKitchenPrint
+                && !$this->isOgPrintedFlag($ddata["f_printed"] ?? false)) {
+                // Sync base total so qty changes before print cannot leave f_total = unit price.
+                $this->update("o_goods", [
+                    "f_total" => $lineQty * $linePrice,
+                ], $d["f_id"]);
                 continue;
             }
 
             $priceModificator = 0;
 
-            if ($ddata["f_hourly_payment"] ?? false) {
+            if ($isHourly) {
                 $startTime = strtotime($ddata["f_append_time"]);
 
                 // 1. Определяем точку "До какого момента считаем"
@@ -1324,31 +1618,33 @@ EOD;
                 $diffSeconds = $endTime - $startTime;
                 if ($diffSeconds < 0) $diffSeconds = 0;
 
-                // 3. Правило интервала (шага)
-                $ruleIntervalMinutes = (int)($ddata["f_hourly_rule"] ?: 60);
-                $ruleIntervalSeconds = $ruleIntervalMinutes * 60;
-
-                // 4. Считаем количество шагов (ceil — даже 1 секунда нового интервала считается за полный шаг)
-                $steps = ceil($diffSeconds / $ruleIntervalSeconds);
-                if ($steps < 1) $steps = 1;
-
-                // 5. Расчет цены
                 if (!isset($ddata["f_initial_price"])) {
                     $ddata["f_initial_price"] = $d["f_price"];
                 }
-
                 $initialPrice = (float)($ddata["f_initial_price"] ?? 0);
-                // Цена за один интервал (шаг)
-                $pricePerStep = $initialPrice / (60 / $ruleIntervalMinutes);
 
-                $rawPrice = $steps * $pricePerStep;
+                /*
+                 * OLD hourly steps (kept for reference — do not delete):
+                 * $ruleIntervalMinutes = (int)($ddata["f_hourly_rule"] ?: 60);
+                 * $ruleIntervalSeconds = $ruleIntervalMinutes * 60;
+                 * $steps = ceil($diffSeconds / $ruleIntervalSeconds);
+                 * if ($steps < 1) $steps = 1;
+                 * $pricePerStep = $initialPrice / (60 / $ruleIntervalMinutes);
+                 * $rawPrice = $steps * $pricePerStep;
+                 */
+
+                // Flint: charge 1 hour immediately; 0–69 min = 1h, from 70th minute +1h each 60 min
+                $minutes = intdiv($diffSeconds, 60);
+                $hours = max(1, intdiv($minutes + 50, 60));
+                $rawPrice = $hours * $initialPrice;
 
                 // Округление до сотен вниз (например, 150 -> 100, 290 -> 200)
                 $d["f_price"] = floor($rawPrice / 100) * 100;
 
-                // 6. Формируем текст для чека/отчета
+                // 6. Формируем текст для чека/отчета (время вместо qty)
                 $startStr = date("d/m/Y H:i", $startTime);
                 $endStr   = date("d/m/Y H:i", $endTime);
+                $ddata["f_hourly_time"] = sprintf("%d:%02d", intdiv($minutes, 60), $minutes % 60);
                 $ddata["f_comment"] = $startStr . " - " . $endStr;
             }
 
@@ -2160,7 +2456,8 @@ EOD;
             dieWithCode("Are you hacker of close order row?");
         }
         // Block closing when warehouse lines cannot be covered by stock (only if configured).
-        if ($this->shouldBlockNegativeRemains()) {
+        // Site/websale may pass allow_negative_stock on the close params.
+        if (empty($params->allow_negative_stock) && $this->shouldBlockNegativeRemains()) {
             $this->assertStockAvailableForSale($params->id);
         }
         $odata = json_decode($row["f_data"] ?? "{}", true);
@@ -2402,7 +2699,8 @@ EOD;
             $rowIndex += 100;
         }
 
-        if ($this->shouldBlockNegativeRemains()) {
+        $allowNegative = !empty($params->allow_negative_stock);
+        if (!$allowNegative && $this->shouldBlockNegativeRemains()) {
             $shortages = $this->stockShortagesForSale($orderId);
             if (!empty($shortages)) {
                 $this->select("DELETE FROM o_goods WHERE f_header=?", "s", [$orderId], true);
@@ -2440,6 +2738,9 @@ EOD;
         $odata["f_amount_paid"] = $totalDue;
         $odata["f_source"] = "site";
         $odata["f_site_print_pending"] = 1;
+        if (!empty($params->websale_api_key_id)) {
+            $odata["f_websale_api_key_id"] = (int)$params->websale_api_key_id;
+        }
 
         $customer = $params->costumer ?? $params->customer ?? null;
         if ($customer) {
@@ -2469,6 +2770,7 @@ EOD;
             "fiscal" => $params->fiscal ?? (object)[],
             "loyalty" => $params->loyalty ?? null,
             "pending_print" => true,
+            "allow_negative_stock" => !empty($params->allow_negative_stock),
         ];
         $order = $this->closeOrderInternal($closeParams);
 
@@ -2803,7 +3105,7 @@ WITH RECURSIVE recipe_expander AS (
 
     SELECT
         cc.f_goods AS sub_item_id,
-        re.qty * cc.f_qty AS sub_qty,
+        re.qty * cc.f_qty / COALESCE(NULLIF(g_base.f_complectout, 0), 1) AS sub_qty,
         (CASE WHEN g_sub.f_component_exit = 1
               AND EXISTS(SELECT 1 FROM c_goods_complectation WHERE f_base = g_sub.f_id)
               THEN 1 ELSE 0 END) AS sub_has_recipe,
@@ -2812,6 +3114,7 @@ WITH RECURSIVE recipe_expander AS (
         re.depth + 1
     FROM recipe_expander re
     INNER JOIN c_goods_complectation cc ON cc.f_base = re.item_id
+    INNER JOIN c_goods g_base ON g_base.f_id = re.item_id
     INNER JOIN c_goods g_sub ON g_sub.f_id = cc.f_goods
     WHERE re.has_recipe >= 1
       AND re.depth < 10
@@ -2904,12 +3207,12 @@ EOD;
 
     UNION ALL
 
-    -- Уровень 2+: Компоненты техкарт
+    -- Уровень 2+: Компоненты техкарт (qty / выход полуфабриката)
     SELECT 
         re.doc_id,
         re.row_id,
         cc.f_goods AS sub_item_id,
-        re.qty * cc.f_qty AS sub_qty,
+        re.qty * cc.f_qty / COALESCE(NULLIF(g_base.f_complectout, 0), 1) AS sub_qty,
         (CASE WHEN g_sub.f_component_exit = 1 
               AND EXISTS(SELECT 1 FROM c_goods_complectation WHERE f_base = g_sub.f_id) 
               THEN 1 ELSE 0 END) AS sub_has_recipe,
@@ -2918,6 +3221,7 @@ EOD;
         re.depth + 1
     FROM recipe_expander re
     INNER JOIN c_goods_complectation cc ON cc.f_base = re.item_id
+    INNER JOIN c_goods g_base ON g_base.f_id = re.item_id
     INNER JOIN c_goods g_sub ON g_sub.f_id = cc.f_goods
     WHERE re.has_recipe >= 1
       AND re.depth < 10
@@ -3267,6 +3571,7 @@ SQL;
                 "side" => $sideLabel,
             ];
         }
+        $row["f_comment"] = $this->servicePrintCommentWithMods($row);
         $result[$key]["dishes"][] = $row;
         $qtyPart = !empty($row["f_qty_line"]) ? $row["f_qty_line"] : ($row["f_qty"] ?? "");
         $log[] = $this->LogRecord(
@@ -3289,6 +3594,52 @@ SQL;
             return $v === "1" || $v === "true";
         }
         return false;
+    }
+
+    private function isOgComplimentaryFlag(mixed $value): bool
+    {
+        return $this->isOgPrintedFlag($value);
+    }
+
+    /** True if the line is routed to a kitchen/station printer (must be service-printed before bill). */
+    private function dishNeedsKitchenPrint(array $ddata): bool
+    {
+        $print1 = trim((string)($ddata["f_print1"] ?? ""));
+        $print2 = trim((string)($ddata["f_print2"] ?? ""));
+        $servicePrint = trim((string)($ddata["f_service_print"] ?? ""));
+        return $print1 !== "" || $print2 !== "" || $servicePrint !== "";
+    }
+
+    /** Comment line for kitchen ticket: free text + selected modifier names. */
+    private function servicePrintCommentWithMods(array $row): string
+    {
+        $comment = trim((string)($row["f_comment"] ?? ""));
+        $raw = $row["f_data"] ?? null;
+        $data = is_string($raw) ? json_decode($raw, true) : $raw;
+        if (!is_array($data)) {
+            $data = [];
+        }
+        $names = [];
+        $mods = $data["f_modificators"] ?? [];
+        if (is_array($mods)) {
+            foreach ($mods as $m) {
+                if (!is_array($m)) {
+                    continue;
+                }
+                if (array_key_exists("f_required", $m)) {
+                    continue;
+                }
+                $n = trim((string)($m["f_name"] ?? ""));
+                if ($n !== "") {
+                    $names[] = $n;
+                }
+            }
+        }
+        $modLine = implode(", ", $names);
+        if ($comment !== "" && $modLine !== "") {
+            return $comment . "\n" . $modLine;
+        }
+        return $comment !== "" ? $comment : $modLine;
     }
 
     /**
@@ -3322,7 +3673,7 @@ SQL;
     left join o_goods pkg on pkg.f_id = og.f_parent and pkg.f_header = og.f_header and pkg.f_state = 1
     where og.f_header=?
     and og.f_state=1
-    and (og.f_type = 5 or ((og.f_type = 1 or og.f_type = 2) and not (og.f_parent is not null and og.f_parent != '' and pkg.f_type = 5)))
+    and (og.f_type = 5 or ((og.f_type in (1, 2, 3)) and not (og.f_parent is not null and og.f_parent != '' and pkg.f_type = 5)))
     order by og.f_row
     for update
     EOD;
@@ -3554,13 +3905,17 @@ SQL;
                     pkg.f_data AS pkg_data, pkg.f_type AS pkg_type
              FROM o_goods og
              LEFT JOIN o_goods pkg ON pkg.f_id = og.f_parent AND pkg.f_header = og.f_header AND pkg.f_state = 1
-             WHERE og.f_header=? AND og.f_state=1 AND og.f_type IN (1, 2, 5)",
+             WHERE og.f_header=? AND og.f_state=1 AND og.f_type IN (1, 2, 3, 5)",
             "s",
             [$orderId]
         )->fetch_all(MYSQLI_ASSOC);
 
         foreach ($rows as $row) {
             $ddata = json_decode($row["f_data"] ?? "{}", true) ?: [];
+            /* Flint hourly: already accepted on start-count-time */
+            if ($ddata["f_hourly_payment"] ?? false) {
+                continue;
+            }
             $print1 = trim((string)($ddata["f_print1"] ?? ""));
             $print2 = trim((string)($ddata["f_print2"] ?? ""));
             $parent = trim((string)($row["f_parent"] ?? ""));
@@ -3954,13 +4309,16 @@ SQL;
         }
 
         $dishes = $this->select(
-            "SELECT f_type, f_data FROM o_goods WHERE f_header=? AND f_state=1 AND f_type IN (1, 2, 5)",
+            "SELECT f_type, f_data FROM o_goods WHERE f_header=? AND f_state=1 AND f_type IN (1, 2, 3, 5)",
             "s",
             [$orderId]
         )->fetch_all(MYSQLI_ASSOC);
 
         foreach ($dishes as $d) {
             $ddata = json_decode($d["f_data"] ?? "{}", true) ?: [];
+            if ($ddata["f_hourly_payment"] ?? false) {
+                continue;
+            }
             if (empty($ddata["f_printed"])) {
                 return $this->cancelPrecheckDueToOrderChange($orderId, "auto cancel precheck: unprinted dish");
             }

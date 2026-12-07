@@ -7,7 +7,6 @@
 #include "c5config.h"
 #include "c5database.h"
 #include "c5message.h"
-#include "c5permissions.h"
 #include "appwebsocket.h"
 #include "c5officewidget.h"
 #include "c5connectiondialog.h"
@@ -130,11 +129,9 @@ void C5Login::on_cbDatabases_currentIndexChanged(int index)
     C5Database::fDbParams = {"", "", "", ""};
     C5Database::fUrl = QString("%1://%2").arg(js["settings"].toString(), js["database"].toString());
     C5Database db(js);
-    db[":f_key"] = cp_t1_login_to_manager;
     db.exec("select u.f_login from s_user u "
             "where u.f_state=1 and length(trim(u.f_login))>0 "
-            "and (u.f_group=1 or u.f_group in ("
-            "select f_group from s_user_access where f_key=:f_key and f_value='1')) "
+            "and u.f_login_window=1 "
             "order by u.f_login");
     ui->leUsername->clear();
 

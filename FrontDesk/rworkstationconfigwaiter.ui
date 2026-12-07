@@ -291,6 +291,37 @@
         </property>
        </widget>
       </item>
+      <item row="22" column="0">
+       <widget class="QLabel" name="labelCreateGuestPartner">
+        <property name="text">
+         <string>Create / update partner from guest info</string>
+        </property>
+       </widget>
+      </item>
+      <item row="22" column="1">
+       <widget class="QCheckBox" name="chCreateGuestPartner">
+        <property name="checked">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item row="23" column="0">
+       <widget class="QLabel" name="labelAskRemoveWithStoreOutput">
+        <property name="text">
+         <string>Ask write-off when removing printed dish</string>
+        </property>
+       </widget>
+      </item>
+      <item row="23" column="1">
+       <widget class="QCheckBox" name="chAskRemoveWithStoreOutput">
+        <property name="toolTip">
+         <string>When enabled, removing a printed dish asks Mistake or With store output. When disabled, always removes as Mistake without store write-off.</string>
+        </property>
+        <property name="checked">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
      </layout>
     </widget>
    </item>

@@ -103,7 +103,7 @@ class ConsumedGoods
             "rows" => $rows,
             "toolbar" => ["delete" => false, "reload" => true, "filter" => true],
             "headers" => $headers,
-            "hidden_columns" => [0],
+            "hidden_columns" => [],
             "sum" => $sum,
             "filter" => [
                 ["type" => "viewmode", "name" => "summarize", "label" => Translator::t("Summarize"), "default" => 1, "values" => [

@@ -94,6 +94,10 @@ CR5Goods::CR5Goods(QWidget *parent) :
                    << "g.f_class as f_class"
                    << "u.f_name as f_unitname"
                    << "gg.f_name"
+                   << "if(coalesce(gi.f_id,0)>0 "
+                      "or nullif(json_value(gg.f_data,'$.f_big_image_url'),'') is not null "
+                      "or nullif(json_value(gg.f_data,'$.f_small_image_url'),'') is not null,"
+                      "'Yes','No') as f_hasimage"
                    << "gg.f_scancode"
                    << "gpr.f_price1"
                    << "gpr.f_price2"
@@ -116,6 +120,10 @@ CR5Goods::CR5Goods(QWidget *parent) :
     fColumnsVisible["g.f_class as f_class"] = true;
     fColumnsVisible["u.f_name as f_unitname"] = true;
     fColumnsVisible["gg.f_name"] = true;
+    fColumnsVisible["if(coalesce(gi.f_id,0)>0 "
+                    "or nullif(json_value(gg.f_data,'$.f_big_image_url'),'') is not null "
+                    "or nullif(json_value(gg.f_data,'$.f_small_image_url'),'') is not null,"
+                    "'Yes','No') as f_hasimage"] = true;
     fColumnsVisible["gpr.f_price1"] = true;
     fColumnsVisible["gpr.f_price2"] = true;
     fColumnsVisible["gpr.f_price1disc"] = false;
@@ -137,6 +145,7 @@ CR5Goods::CR5Goods(QWidget *parent) :
     fTranslation["f_class"] = tr("Class");
     fTranslation["f_unitname"] = tr("Unit");
     fTranslation["f_name"] = tr("Name");
+    fTranslation["f_hasimage"] = tr("Image");
     fTranslation["f_price1"] = tr("Retail price");
     fTranslation["f_price1disc"] = tr("Retail discounted");
     fTranslation["f_price2"] = tr("Wholesale price");
@@ -199,6 +208,17 @@ QMenu *CR5Goods::buildTableViewContextMenu(const QPoint &point)
     menu->addAction(tr("Assign property"), this, SLOT(assignProperty()));
     menu->addAction(tr("Undo property assignment"), this, SLOT(undoPropertyAssignment()));
     return menu;
+}
+
+void CR5Goods::setGroupFilter(int groupId)
+{
+    if(!fFilterWidget || groupId <= 0) {
+        return;
+    }
+
+    fFilterWidget->setFilterValue(QStringLiteral("group"), groupId);
+    fWhereCondition = fFilterWidget->condition();
+    buildQuery();
 }
 
 bool CR5Goods::on_tblView_doubleClicked(const QModelIndex &index)
@@ -454,13 +474,7 @@ void CR5Goods::deleteGoods()
     }
 
     C5Database db;
-    db[":f_goods"] = id;
-    db.exec("select * from d_recipes where f_goods=:f_goods");
     QString err;
-
-    if(db.nextRow()) {
-        err.append("<br>" + tr("Used in recipes"));
-    }
 
     db[":f_goods"] = id;
     db.exec("select * from c_goods_complectation where f_goods=:f_goods or f_base=:f_goods");
@@ -487,6 +501,9 @@ void CR5Goods::deleteGoods()
         C5Message::error(tr("Cannot remove ") + err);
         return;
     }
+
+    db[":f_goods"] = id;
+    db.exec("delete from d_recipes where f_goods=:f_goods");
 
     db[":f_goods"] = id;
     db.exec("delete from c_goods_prices where f_goods=:f_goods");

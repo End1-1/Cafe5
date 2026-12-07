@@ -151,6 +151,36 @@ class Editors extends Auth
         $this->echoResult();
     }
 
+    public function ByCogs($params)
+    {
+        $this->validate($params);
+
+        $className = $this->allowedEditors[$params->editor];
+        $class = new $className($this);
+
+        if (!method_exists($class, 'byCogs')) {
+            dieWithCode(Translator::t('By COGS is not supported for this editor'));
+        }
+
+        $this->result = array_merge($class->byCogs($params), $this->result);
+        $this->echoResult();
+    }
+
+    public function Recipe($params)
+    {
+        $this->validate($params);
+
+        $className = $this->allowedEditors[$params->editor];
+        $class = new $className($this);
+
+        if (!method_exists($class, 'recipe')) {
+            dieWithCode(Translator::t('Recipe is not supported for this editor'));
+        }
+
+        $this->result = array_merge($class->recipe($params), $this->result);
+        $this->echoResult();
+    }
+
     /**
      * Mark all unfinished kitchen lines as served (order-in-progress report). Superadmin only.
      */

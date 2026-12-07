@@ -48,7 +48,8 @@ template<typename T>
 {
     return C5StructTableView::get<GoodsItem>(SelectorName<GoodsItem>::value, false, multiSelect, position,
                                              [](const QJsonObject &jo) {
-                                                 return jo.value(QStringLiteral("f_store_doc")).toBool(true);
+                                                 return jo.value(QStringLiteral("f_type")).toInt() == GOODS_TYPE_GOODS
+                                                     || jo.value(QStringLiteral("f_store_doc")).toBool(true);
                                              });
 }
 

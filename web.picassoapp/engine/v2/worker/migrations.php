@@ -2,11 +2,11 @@
 # © 2026 , Kudryashov Vasili
 # Created: 2026-11-18 00:40:00
 
-# Миграции схемы лежат в engine/v2/worker/db/256.sql, 257.sql и дальше.
-# dbMigrationApplyUpTo() — до этой версии включительно FrontDesk обновляет базу.
+# Миграции схемы: engine/v2/worker/db/256.sql … дальше.
+# Текущий файл накопления — 268.sql (пока не попросили сменить номер).
+# dbMigrationApplyUpTo() — только руками: когда нужен апгрейд у клиентов. Агент не трогает.
 # Файлы с большим номером можно копировать на сервер: они не выполняются.
-# 255 — автоматическое обновление выключено. Версии ниже 255 подтягиваются вручную.
-# Ошибка возвращается строкой, логин её показывает и не пускает в программу.
+# Версии ниже 255 подтягиваются вручную. Ошибка — строка, логин не пускает.
 
 function dbMigrationManualCeiling(): int
 {
@@ -15,7 +15,7 @@ function dbMigrationManualCeiling(): int
 
 function dbMigrationApplyUpTo(): int
 {
-    return 255;
+    return 268;
 }
 
 function ensureDbMigrations(): ?string
@@ -176,10 +176,14 @@ function applyDbMigrationFile(mysqli $db, string $path): array
         return [basename($path) . ': cannot read file'];
     }
 
+    // Strip -- / /* */ comments, then split on ';' outside quoted strings
+    // (COMMENT '…;…' must stay one statement).
+    $sql = dbMigrationStripComments($sql);
+
     $errors = [];
-    foreach (explode(';', $sql) as $statement) {
+    foreach (dbMigrationSplitStatements($sql) as $statement) {
         $statement = trim($statement);
-        if ($statement === '' || dbMigrationStatementIsBlank($statement)) {
+        if ($statement === '') {
             continue;
         }
         $result = $db->query($statement);
@@ -195,10 +199,60 @@ function applyDbMigrationFile(mysqli $db, string $path): array
     return $errors;
 }
 
-function dbMigrationStatementIsBlank(string $sql): bool
+/** Split SQL on ';' that are not inside single/double-quoted string literals. */
+function dbMigrationSplitStatements(string $sql): array
+{
+    $statements = [];
+    $buf = '';
+    $len = strlen($sql);
+    $quote = null;
+
+    for ($i = 0; $i < $len; $i++) {
+        $ch = $sql[$i];
+        if ($quote !== null) {
+            $buf .= $ch;
+            if ($ch === '\\' && $i + 1 < $len) {
+                $buf .= $sql[++$i];
+                continue;
+            }
+            if ($ch === $quote) {
+                // SQL '' / "" escape inside the same quote style
+                if ($i + 1 < $len && $sql[$i + 1] === $quote) {
+                    $buf .= $sql[++$i];
+                    continue;
+                }
+                $quote = null;
+            }
+            continue;
+        }
+        if ($ch === '\'' || $ch === '"') {
+            $quote = $ch;
+            $buf .= $ch;
+            continue;
+        }
+        if ($ch === ';') {
+            $statements[] = $buf;
+            $buf = '';
+            continue;
+        }
+        $buf .= $ch;
+    }
+    if (trim($buf) !== '') {
+        $statements[] = $buf;
+    }
+
+    return $statements;
+}
+
+function dbMigrationStripComments(string $sql): string
 {
     $sql = preg_replace('/\/\*.*?\*\//s', '', $sql) ?? $sql;
     $sql = preg_replace('/^\s*--.*$/m', '', $sql) ?? $sql;
 
-    return trim($sql) === '';
+    return $sql;
+}
+
+function dbMigrationStatementIsBlank(string $sql): bool
+{
+    return trim(dbMigrationStripComments($sql)) === '';
 }

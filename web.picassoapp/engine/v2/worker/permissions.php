@@ -146,6 +146,8 @@ define('CP_T9_SALARY', 900);
 define('CP_T9_SALARY_DOC', 901);
 define('CP_T9_REPORT', 902);
 define('CP_T9_PAYMENT', 903);
+define('CP_T9_SALARY_CANCEL_PAYMENT', 904);
+define('CP_T9_SALARY_BONUS_FINE', 905);
 
 define('CP_T10_MANUFACTURE', 1000);
 define('CP_T10_ACTION_LIST', 1001);
@@ -171,13 +173,21 @@ define('CP_T12_SHOP_REPORT_GOODS', 1208);
 class Permissions
 {
     private $permissions;
-    public function __construct($source)
+    private $isAdmin;
+
+    public function __construct($source, $isAdmin = false)
     {
-        $this->permissions = $source;
+        // mysqli often returns numeric columns as strings; cast for strict checks
+        $this->permissions = array_map("intval", (array)$source);
+        $this->isAdmin = (bool)$isAdmin;
     }
 
     public function check($permission)
     {
-        return in_array($permission, $this->permissions, true);
+        // Same rule as C5User::check: group 1 (admin) has all rights
+        if ($this->isAdmin) {
+            return true;
+        }
+        return in_array((int)$permission, $this->permissions, true);
     }
 }

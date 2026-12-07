@@ -176,4 +176,23 @@ class Goods extends Auth
         $this->result["f_id"] = $id;
         $this->echoResult();
     }
+
+    /** Map pack goods id → base id + factor (qty of base in 1 pack unit). */
+    public function PackagingMap($params)
+    {
+        $rows = $this->select(
+            "SELECT f_goods, f_base, f_qty FROM c_goods_packaging",
+            "",
+            []
+        )->fetch_all(MYSQLI_ASSOC);
+        $map = [];
+        foreach ($rows as $r) {
+            $map[(string)(int)$r["f_goods"]] = [
+                "f_base" => (int)$r["f_base"],
+                "f_qty" => (float)$r["f_qty"],
+            ];
+        }
+        $this->result["packaging"] = $map;
+        $this->echoResult();
+    }
 }

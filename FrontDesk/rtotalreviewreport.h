@@ -11,6 +11,11 @@ public:
 
 protected slots:
     virtual void on_tbl_doubleClicked(const QModelIndex &index) override;
+
+private:
+    void onTotalCellDoubleClicked(int row, int column);
+
+    void openColumnDrillDown(int column, const QString &date1, const QString &date2);
 };
 
 #endif // RTOTALREVIEWREPORT_H

@@ -23,6 +23,7 @@
 #include <QTemporaryFile>
 #include <QTextStream>
 #include <QTime>
+#include <QEventLoop>
 #include <QTimer>
 #include <QUrl>
 #include <memory>
@@ -81,7 +82,8 @@ C5StoreInput::C5StoreInput(C5User *user, const QString &title, QIcon icon, QWidg
     ui->wPartner->selectorCallback = partnerItemSelector;
     ui->wSearchInDocs->setVisible(false);
     ui->leParialPaymentAmount->installEventFilter(this);
-    ui->leParialPaymentAmount->setText(float_str(0.0, 2));
+    ui->leParialPaymentAmount->fDecimalPlaces = 2;
+    ui->leParialPaymentAmount->setDouble(0.0);
     connect(ui->leParialPaymentAmount, &QLineEdit::editingFinished, this, &C5StoreInput::onPaidAmountEditingFinished);
     QMap<int, int> colwidths = {{col_rec_in_id, 0},
                                 {col_goods_id, 0},
@@ -97,6 +99,9 @@ C5StoreInput::C5StoreInput(C5User *user, const QString &title, QIcon icon, QWidg
 
     for (auto [col, width] : colwidths.asKeyValueRange()) {
         ui->tblGoods->setColumnWidth(col, width);
+    }
+    if (auto *remainHeader = ui->tblGoods->horizontalHeaderItem(col_remain)) {
+        remainHeader->setToolTip(tr("Stock remain / qty to warehouse after packaging"));
     }
 
     ui->btnNewGoods->setEnabled(mUser->check(cp_t6_goods));
@@ -133,6 +138,7 @@ C5StoreInput::C5StoreInput(C5User *user, const QString &title, QIcon icon, QWidg
 
     initPaymentCombo();
     adjustSize();
+    loadPackagingMap();
 
     connect(AppWebSocket::instance, &AppWebSocket::bMessageReceived, this, [this](const QJsonObject &jdoc) {
         if (jdoc.value("requestId").toString() != mWebSocketRequestId) {
@@ -189,19 +195,31 @@ void C5StoreInput::setDocument(StoreInputDocument doc)
             mCurrentPayment.currencyName = doc.currency_name.isEmpty() ? tr("Armenian dram") : doc.currency_name;
         }
     }
-    double totalQty = 0;
     for (int i = 0; i < doc.items.size(); i++) {
         auto const su = doc.items.at(i);
-        int r = addGoods(su.item_id, su.item_name, su.qty, su.unit_name, su.price, su.price * su.qty, su.comment, su.adgt);
-        totalQty += su.qty;
+        int r = 0;
+        if (su.pack_item_id > 0 && su.pack_qty > 0.0001) {
+            const double packPrice = (su.qty * su.price) / su.pack_qty;
+            const QString packAdgt = su.pack_adgt.isEmpty() ? su.adgt : su.pack_adgt;
+            r = addGoods(su.pack_item_id,
+                         su.pack_item_name.isEmpty() ? su.item_name : su.pack_item_name,
+                         su.pack_qty,
+                         su.pack_unit_name.isEmpty() ? su.unit_name : su.pack_unit_name,
+                         packPrice,
+                         su.qty * su.price,
+                         su.comment,
+                         packAdgt);
+        } else {
+            r = addGoods(su.item_id, su.item_name, su.qty, su.unit_name, su.price, su.price * su.qty, su.comment, su.adgt);
+        }
         ui->tblGoods->setString(r, col_rec_in_id, su.uuid);
         auto *d = ui->tblGoods->getWidget<C5DateEdit>(r, col_valid_date);
         d->setDate(QDateTime::fromString(su.expire_date, FORMAT_DATETIME_TO_STR_MYSQL).date());
     }
-    ui->leTotal->setData(doc.sum);
-    ui->leTotalQty->setDouble(totalQty);
+    countTotal();
     mPaidAmountUserEdited = true;
     setPaidAmountUi(doc.paid_amount, true);
+    fillTechnicalInfo();
     setState();
     captureInitialState();
     mRelatedOutputsLoaded = false;
@@ -363,17 +381,32 @@ bool C5StoreInput::acceptPriceDeviation(int row, double price) const
                             .arg(priceWarnPercent())
                             .arg(float_str(price, 2))
                             .arg(float_str(oldPrice, 2));
-    // Nested event loop: block concurrent save/draft while the question is open.
     auto *self = const_cast<C5StoreInput *>(this);
+    if (self->mPriceAskOpen) {
+        return false;
+    }
+    // Block Save/Draft immediately; defer the dialog so the same mouse click
+    // that left the price field (e.g. Save) cannot auto-press Yes.
     self->mPriceAskOpen = true;
-    const int answer = C5Message::question(msg);
+    int answer = QDialog::Rejected;
+    QEventLoop loop;
+    QTimer::singleShot(0, self, [&]() {
+        answer = C5Message::question(msg);
+        loop.quit();
+    });
+    loop.exec();
     self->mPriceAskOpen = false;
     return answer == QDialog::Accepted;
 }
 
 bool C5StoreInput::confirmPricesForSave()
 {
-    if (mPriceWarnSuppressed || priceWarnMode() != StoreInputPriceWarnOnSave) {
+    if (mPriceWarnSuppressed) {
+        return true;
+    }
+    const int mode = priceWarnMode();
+    // OnFocus: still gate Save — focus-loss warn and Save click must not race.
+    if (mode != StoreInputPriceWarnOnSave && mode != StoreInputPriceWarnOnFocus) {
         return true;
     }
     for (int i = 0; i < ui->tblGoods->rowCount(); ++i) {
@@ -415,10 +448,11 @@ bool C5StoreInput::savePostedBlocking()
 
 bool C5StoreInput::saveBlocking(int status)
 {
-    if (mSaveBusy || mPriceAskOpen) {
+    if (mSaveBusy || mPriceAskOpen || mFocusPriceWarnPending) {
         return false;
     }
     mFocusPriceWarnRow = -1;
+    mPendingSaveAction = PendingSaveNone;
     mSaveBusy = true;
     struct BusyGuard {
         bool &flag;
@@ -449,6 +483,7 @@ bool C5StoreInput::saveBlocking(int status)
                              }
                              mDocumentPersisted = true;
                              syncGoodsSearchCachePrices();
+                             fillTechnicalInfo();
                              setState();
                              ok = true;
                              if (mRelatedOutputsLoaded) {
@@ -492,10 +527,11 @@ bool C5StoreInput::confirmTabClose()
         return true;
     }
 
-    if (mSaveBusy || mPriceAskOpen) {
+    if (mSaveBusy || mPriceAskOpen || mFocusPriceWarnPending) {
         return false;
     }
     mFocusPriceWarnRow = -1;
+    mPendingSaveAction = PendingSaveNone;
     mSaveBusy = true;
     struct BusyGuard {
         bool &flag;
@@ -636,7 +672,9 @@ bool C5StoreInput::buildDoc()
                     + QChar(' ')
                     + QTime::currentTime().toString(QStringLiteral("HH:mm:ss"));
     mDocData.type = DOC_TYPE_STORE_INPUT;
-    mDocData.create_user = mUser->id();
+    if (mDocData.create_user <= 0) {
+        mDocData.create_user = mUser->id();
+    }
     mDocData.cashbox_id = mCurrentPayment.cashboxId;
     mDocData.payment_type_id = mCurrentPayment.paymentTypeId;
     mDocData.currency_id = mCurrentPayment.currencyId;
@@ -655,9 +693,15 @@ bool C5StoreInput::buildDoc()
             err += tr("Payment type not specified") + "<br>";
         }
     }
+    const QString createUserName = mDocData.data.value(QStringLiteral("create_user")).toString().isEmpty()
+                                       ? mUser->fullName()
+                                       : mDocData.data.value(QStringLiteral("create_user")).toString();
+    const QString createDate = mDocData.data.value(QStringLiteral("create_date")).toString().isEmpty()
+                                   ? QDateTime::currentDateTime().toString(FORMAT_DATETIME_TO_STR)
+                                   : mDocData.data.value(QStringLiteral("create_date")).toString();
     mDocData.data = {{"comment", ui->leComment->text()},
-                     {"create_user", mUser->fullName()},
-                     {"create_date", QDateTime::currentDateTime().toString(FORMAT_DATETIME_TO_STR)},
+                     {"create_user", createUserName},
+                     {"create_date", createDate},
                      {"paid_amount", mDocData.paid_amount},
                      {"cashbox_id", mCurrentPayment.cashboxId},
                      {"cashbox_name", mCurrentPayment.cashboxName},
@@ -688,6 +732,7 @@ bool C5StoreInput::buildDoc()
         C5Message::error(err);
         return false;
     }
+    fillTechnicalInfo();
     return true;
 }
 
@@ -698,6 +743,14 @@ void C5StoreInput::setState()
     ui->wtoolbar->setEnabled(mActionSave->isEnabled());
     }
     updatePaidAmountEditableState();
+}
+
+void C5StoreInput::fillTechnicalInfo()
+{
+    ui->leCreateUser->setText(mDocData.data.value(QStringLiteral("create_user")).toString());
+    ui->leCreateDate->setText(mDocData.data.value(QStringLiteral("create_date")).toString());
+    ui->leDocUuid->setText(mDocData.uuid);
+    ui->leDocVersion->setText(mDocData.version > 0 ? QString::number(mDocData.version) : QString());
 }
 
 void C5StoreInput::countTotal()
@@ -810,8 +863,65 @@ int C5StoreInput::addGoods(int goods,
 
     ui->tblGoods->lineEdit(row, col_comment)->setText(comment);
     ui->tblGoods->setString(row, col_adgt, adgt);
+    updatePackagingHint(row);
     ui->tblGoods->setCurrentCell(row, 0);
     return row;
+}
+
+void C5StoreInput::loadPackagingMap()
+{
+    if (!mUser) {
+        return;
+    }
+    NInterface::query1("/engine/v2/common/goods/packaging-map",
+                       mUser->mSessionKey,
+                       this,
+                       QJsonObject(),
+                       [this](const QJsonObject &jo) {
+                           mPackagingFactor.clear();
+                           const QJsonObject map = jo.value(QStringLiteral("packaging")).toObject();
+                           for (auto it = map.begin(); it != map.end(); ++it) {
+                               const int packId = it.key().toInt();
+                               const double factor = it.value().toObject().value(QStringLiteral("f_qty")).toDouble();
+                               if (packId > 0 && factor > 0.0001) {
+                                   mPackagingFactor.insert(packId, factor);
+                               }
+                           }
+                           for (int r = 0; r < ui->tblGoods->rowCount(); ++r) {
+                               updatePackagingHint(r);
+                           }
+                       });
+}
+
+void C5StoreInput::updatePackagingHint(int row)
+{
+    if (row < 0 || row >= ui->tblGoods->rowCount()) {
+        return;
+    }
+    const int goodsId = ui->tblGoods->getInteger(row, col_goods_id);
+    const double factor = mPackagingFactor.value(goodsId, 0.0);
+    QTableWidgetItem *nameItem = ui->tblGoods->item(row, col_goods_name);
+    QTableWidgetItem *remainItem = ui->tblGoods->item(row, col_remain);
+    if (!remainItem) {
+        remainItem = new QTableWidgetItem();
+        ui->tblGoods->setItem(row, col_remain, remainItem);
+    }
+    if (factor <= 0.0001) {
+        if (nameItem) {
+            nameItem->setToolTip(QString());
+        }
+        remainItem->setToolTip(QString());
+        return;
+    }
+    const double packQty = ui->tblGoods->lineEdit(row, col_goods_qty)
+                               ? ui->tblGoods->lineEdit(row, col_goods_qty)->getDouble()
+                               : 0.0;
+    const double stockQty = packQty * factor;
+    remainItem->setData(Qt::DisplayRole, stockQty);
+    remainItem->setToolTip(tr("To warehouse: %1").arg(float_str(stockQty, 4)));
+    if (nameItem) {
+        nameItem->setToolTip(tr("To warehouse: %1 (x%2)").arg(float_str(stockQty, 4), float_str(factor, 4)));
+    }
 }
 
 void C5StoreInput::setDocEnabled(bool v)
@@ -934,10 +1044,16 @@ QString C5StoreInput::makeComplectationInputHtml(const C5LineEdit *code,
 
 void C5StoreInput::saveDocument()
 {
+    // Focus-loss price warn owns the gate: queue Save and resume after the ask.
+    if (mFocusPriceWarnPending) {
+        mPendingSaveAction = PendingSavePosted;
+        return;
+    }
     if (mSaveBusy || mPriceAskOpen) {
         return;
     }
     mFocusPriceWarnRow = -1;
+    mPendingSaveAction = PendingSaveNone;
     mSaveBusy = true;
     struct BusyGuard {
         bool &flag;
@@ -960,6 +1076,7 @@ void C5StoreInput::saveDocument()
         }
         mDocumentPersisted = true;
         syncGoodsSearchCachePrices();
+        fillTechnicalInfo();
         setState();
         if (mRelatedOutputsLoaded) {
             loadRelatedOutputs();
@@ -970,10 +1087,15 @@ void C5StoreInput::saveDocument()
 
 void C5StoreInput::draftDocument()
 {
+    if (mFocusPriceWarnPending) {
+        mPendingSaveAction = PendingSaveDraft;
+        return;
+    }
     if (mSaveBusy || mPriceAskOpen) {
         return;
     }
     mFocusPriceWarnRow = -1;
+    mPendingSaveAction = PendingSaveNone;
     mSaveBusy = true;
     struct BusyGuard {
         bool &flag;
@@ -992,6 +1114,7 @@ void C5StoreInput::draftDocument()
         mDocData.version++;
         mDocumentPersisted = true;
         syncGoodsSearchCachePrices();
+        fillTechnicalInfo();
         mActionSave->setEnabled(true);
         mActionDraft->setEnabled(true);
         ui->wtoolbar->setEnabled(true);
@@ -1098,6 +1221,7 @@ void C5StoreInput::tblQtyChanged(const QString &arg1)
     C5LineEdit *lqty = ui->tblGoods->lineEdit(row, col_goods_qty);
     C5LineEdit *ltotal = ui->tblGoods->lineEdit(row, col_total);
     ltotal->setDouble(lqty->getDouble() * goodsRowPrice(row));
+    updatePackagingHint(row);
     countTotal();
 }
 
@@ -2185,7 +2309,7 @@ void C5StoreInput::on_cbPayment_currentIndexChanged(int index)
 
 double C5StoreInput::paidAmountFromUi() const
 {
-    return str_table_amount(ui->leParialPaymentAmount->text());
+    return ui->leParialPaymentAmount->getDouble();
 }
 
 void C5StoreInput::setPaidAmountUi(double amount, bool markUserEdited)
@@ -2194,7 +2318,7 @@ void C5StoreInput::setPaidAmountUi(double amount, bool markUserEdited)
         mPaidAmountUserEdited = true;
     }
     const QSignalBlocker blocker(ui->leParialPaymentAmount);
-    ui->leParialPaymentAmount->setText(float_str(amount, 2));
+    ui->leParialPaymentAmount->setDouble(amount);
 }
 
 void C5StoreInput::syncPaidAmountWithPayment()
@@ -2272,6 +2396,7 @@ void C5StoreInput::editPostedPaidAmount()
                            mDocData.data.insert(QStringLiteral("payment_type_id"), mCurrentPayment.paymentTypeId);
                            mDocData.data.insert(QStringLiteral("currency_id"), mCurrentPayment.currencyId);
                            setPaidAmountUi(mDocData.paid_amount, true);
+                           fillTechnicalInfo();
                            C5Message::info(tr("Saved"));
                        });
 }
@@ -2309,7 +2434,7 @@ void C5StoreInput::onPriceWarnSettings()
 
 void C5StoreInput::onPriceEditingFinished()
 {
-    if (mSaveBusy || mPriceAskOpen || mPriceWarnSuppressed
+    if (mSaveBusy || mPriceAskOpen || mFocusPriceWarnPending || mPriceWarnSuppressed
         || priceWarnMode() != StoreInputPriceWarnOnFocus) {
         return;
     }
@@ -2321,11 +2446,30 @@ void C5StoreInput::onPriceEditingFinished()
     if (col != col_price || row < 0) {
         return;
     }
-    // Defer so Save/Draft from the same mouse click can run first and cancel this warn.
+    if (!priceDeviationExceeded(row, goodsRowPrice(row))) {
+        return;
+    }
+    // Raise the gate synchronously so the same click on Save/Draft cannot race ahead.
+    mFocusPriceWarnPending = true;
     mFocusPriceWarnRow = row;
     QTimer::singleShot(0, this, [this]() {
         const int row = mFocusPriceWarnRow;
         mFocusPriceWarnRow = -1;
+        mFocusPriceWarnPending = false;
+
+        // Save/Draft was pressed while leaving the price cell — hand off to that path
+        // (confirmPricesForSave will ask). Do not show a second focus-only dialog.
+        if (mPendingSaveAction != PendingSaveNone) {
+            const int action = mPendingSaveAction;
+            mPendingSaveAction = PendingSaveNone;
+            if (action == PendingSavePosted) {
+                saveDocument();
+            } else if (action == PendingSaveDraft) {
+                draftDocument();
+            }
+            return;
+        }
+
         if (row < 0 || mSaveBusy || mPriceAskOpen || mPriceWarnSuppressed
             || priceWarnMode() != StoreInputPriceWarnOnFocus) {
             return;
