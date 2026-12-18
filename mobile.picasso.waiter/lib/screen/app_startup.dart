@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:picassowaiter/bloc/app_bloc.dart';
 import 'package:picassowaiter/model/model.dart';
 import 'package:picassowaiter/screen/login.dart';
+import 'package:picassowaiter/ui/waiter_chrome.dart';
 import 'package:picassowaiter/utils/prefs.dart';
 import 'package:picassowaiter/utils/styles.dart';
 import 'package:picassowaiter/utils/waiter_auth.dart';
@@ -87,17 +88,10 @@ class _NeedConnectionSettings extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Text(
-            'PICASSO WAITER',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          ),
+          const WaiterMark(size: 64),
           Styling.columnSpacingWidget(),
           Text(
-            model.tr(
-              'Set server address and service login in Connection settings. '
-              'Then sign in with waiter PIN.',
-            ),
+            model.tr('Set connection hint'),
             textAlign: TextAlign.center,
           ),
           Styling.columnSpacingWidget(),

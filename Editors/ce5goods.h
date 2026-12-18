@@ -81,6 +81,10 @@ private slots:
 
     void on_lbImage_customContextMenuRequested(const QPoint &pos);
 
+    void on_tblUsedInRecipes_customContextMenuRequested(const QPoint &pos);
+
+    void replaceUsedInRecipes();
+
     void on_tabWidget_currentChanged(int index);
 
     void on_leScanCode_textChanged(const QString &arg1);
@@ -159,6 +163,8 @@ private:
     bool addRelatedFromSelector(C5TableWidget *tbl);
 
     void applyComplectCodesVisibility(bool show);
+
+    void fillUsedInRecipes(const QJsonArray &used);
 
     void countTotal();
 

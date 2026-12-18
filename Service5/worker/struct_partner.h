@@ -5,6 +5,7 @@
 
 struct PartnerItem {
     int id;
+    int category = 0; // c_partners.f_category: 1 general, 2 supplier, 3 customer
     QString tin;
     QString taxName;
     QString contactName;
@@ -14,7 +15,12 @@ struct PartnerItem {
 
     QJsonObject toJson() const
     {
-        return {{"f_id", id}, {"f_taxcode", tin}, {"f_taxname", taxName}, {"f_contact", contactName}, {"f_phone", phone}};
+        return {{"f_id", id},
+                {"f_category", category},
+                {"f_taxcode", tin},
+                {"f_taxname", taxName},
+                {"f_contact", contactName},
+                {"f_phone", phone}};
     };
 };
 
@@ -28,6 +34,7 @@ struct JsonParser<PartnerItem> {
     {
         PartnerItem g;
         g.id = jo["f_id"].toInt();
+        g.category = jo["f_category"].toInt();
         g.tin = jo["f_taxcode"].toString();
         g.contactName = jo["f_name"].toString();
         g.taxName = jo["f_taxname"].toString();

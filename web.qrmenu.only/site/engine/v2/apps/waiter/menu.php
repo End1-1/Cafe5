@@ -30,6 +30,50 @@ class Menu extends Auth
         $this->echoResult();
     }
 
+    /**
+     * Type/Size rows of a package (c_goods_complectation), same idea as the guest menu.
+     */
+    public function complectation($params)
+    {
+        $base = (int)($params->dish ?? $params->base ?? 0);
+        if ($base <= 0) {
+            dieWithCode(Translator::t("Dish is not on the menu"));
+        }
+        $locale = resolve_menu_locale($params, "hy");
+        $sql = <<<SQL
+        SELECT
+            c.f_goods,
+            c.f_price,
+            c.f_qty,
+            COALESCE(NULLIF(TRIM(tr.f_name), ''), g.f_name) AS f_goods_name,
+            g.f_data
+        FROM c_goods_complectation c
+        INNER JOIN c_goods g ON g.f_id = c.f_goods
+        LEFT JOIN c_goods_tr tr ON tr.f_goods_id = g.f_id AND tr.f_lang = ?
+        WHERE c.f_base = ?
+        ORDER BY c.f_price, g.f_name
+        SQL;
+        $rows = $this->select($sql, "si", [$locale, $base])->fetch_all(MYSQLI_ASSOC);
+        $out = [];
+        foreach ($rows as $row) {
+            $data = selfboard_decode_goods_data($row["f_data"] ?? null);
+            $dyn = is_array($data["f_dynamic_attributes"] ?? null) ? $data["f_dynamic_attributes"] : [];
+            $out[] = [
+                "goods_id" => (int)$row["f_goods"],
+                "name" => (string)$row["f_goods_name"],
+                "price" => (float)$row["f_price"],
+                "qty" => (float)($row["f_qty"] ?? 1),
+                "attr_type" => selfboard_dyn_label($dyn["Type"] ?? null),
+                "attr_size" => selfboard_dyn_label($dyn["Size"] ?? null),
+                "attr_measurement" => selfboard_dyn_measurement($dyn),
+                "attr_type_price" => selfboard_dyn_price($dyn["Type"] ?? null),
+                "attr_size_price" => selfboard_dyn_price($dyn["Size"] ?? null),
+            ];
+        }
+        $this->result["rows"] = $out;
+        $this->echoResult();
+    }
+
     public function GetMenuNames($params)
     {
         $locale = resolve_menu_locale($params, 'hy');

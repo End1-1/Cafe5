@@ -9,6 +9,7 @@
 #include <QPushButton>
 #include <QShortcut>
 #include <QSpacerItem>
+#include <QTabBar>
 #include <QToolButton>
 #include <QWindow>
 #include "c5aboutdlg.h"
@@ -125,6 +126,8 @@ C5MainWindow::C5MainWindow(QWidget *parent) :
     enableMenu(false);
     connect(ui->tabWidget, SIGNAL(tabCloseRequested(int)), this, SLOT(tabCloseRequested(int)));
     connect(ui->tabWidget, SIGNAL(currentChanged(int)), this, SLOT(currentTabChange(int)));
+    ui->tabWidget->tabBar()->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(ui->tabWidget->tabBar(), &QTabBar::customContextMenuRequested, this, &C5MainWindow::tabBarContextMenuRequested);
     fReportToolbar = nullptr;
     fRightToolbar = new QToolBar();
     addToolBar(fRightToolbar);
@@ -301,6 +304,27 @@ void C5MainWindow::tabCloseRequested(int index)
 
     fTab->removeTab(index);
     delete w;
+}
+
+void C5MainWindow::tabBarContextMenuRequested(const QPoint &pos)
+{
+    QTabBar *bar = ui->tabWidget->tabBar();
+
+    if(bar->tabAt(pos) < 0) {
+        return;
+    }
+
+    QMenu menu(this);
+    QAction *closeAll = menu.addAction(tr("Close all pages"));
+    closeAll->setEnabled(fTab->count() > 1);
+
+    if(menu.exec(bar->mapToGlobal(pos)) != closeAll) {
+        return;
+    }
+
+    for(int i = fTab->count() - 1; i >= 1; --i) {
+        tabCloseRequested(i);
+    }
 }
 
 void C5MainWindow::currentTabChange(int index)

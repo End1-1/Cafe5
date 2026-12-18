@@ -15,10 +15,12 @@
 #include <QTableWidgetItem>
 #include <QToolBar>
 #include <QToolButton>
+#include "c5editor.h"
 #include "c5mainwindow.h"
 #include "c5message.h"
 #include "c5user.h"
 #include "c5utils.h"
+#include "ce5goods.h"
 #include "dict_dish_state.h"
 #include "ninterface.h"
 #include "ui_worderinspector.h"
@@ -234,11 +236,24 @@ void WOrderInspector::dishSelectionChanged(int currentRow, int, int, int)
 
 void WOrderInspector::dishCellDoubleClicked(int row, int column)
 {
-    if(column != dishColAppendTime && column != dishColPrintTime && column != dishColKitchen) {
+    if(row < 0 || row >= mOrder.dishes.size()) {
         return;
     }
 
-    if(row < 0 || row >= mOrder.dishes.size()) {
+    if(column == dishColName) {
+        const int dishId = mOrder.dishes.at(row).dishId;
+        if(dishId <= 0) {
+            return;
+        }
+        CE5Goods *ep = new CE5Goods();
+        C5Editor *e = C5Editor::createEditor(mUser, ep, dishId);
+        QList<QMap<QString, QVariant>> data;
+        e->getResult(data);
+        delete e;
+        return;
+    }
+
+    if(column != dishColAppendTime && column != dishColPrintTime && column != dishColKitchen) {
         return;
     }
 
@@ -353,7 +368,11 @@ void WOrderInspector::fillDishes()
         setText(0, stateText);
         setText(1, QString::number(d.type));
         setText(2, QString::number(d.row));
-        setText(3, d.dishName);
+        setText(dishColName, d.dishName);
+        if(auto *nameItem = ui->mDishes->item(i, dishColName)) {
+            nameItem->setForeground(QBrush(QColor(0, 85, 170)));
+            nameItem->setToolTip(tr("Double-click to open dish card"));
+        }
         setText(4, float_str(d.qty, 3));
         setText(5, float_str(d.price, 2));
         setText(6, float_str(d.total(false), 2));

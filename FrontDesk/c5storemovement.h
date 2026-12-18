@@ -39,6 +39,7 @@ private:
 
     bool buildDoc();
     void setState();
+    void applyGoodsCodesVisibility(bool show);
     void countTotal();
     int addGoodsRow();
     int addGoods(int goods, const QString &name, double qty, const QString &unit, double price);
@@ -60,4 +61,5 @@ private slots:
     void on_btnRemoveGoods_clicked();
     void on_btnAddSemiready_clicked();
     void on_btnSemireadyList_clicked();
+    void on_btnRememberStoreIn_clicked(bool checked);
 };

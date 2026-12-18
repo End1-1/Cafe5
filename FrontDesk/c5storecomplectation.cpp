@@ -2,6 +2,7 @@
 #include "ui_c5storecomplectation.h"
 
 #include "c5codenameselectorfunctions.h"
+#include "c5config.h"
 #include "c5mainwindow.h"
 #include "c5message.h"
 #include "c5permissions.h"
@@ -14,6 +15,8 @@
 
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QMenu>
+#include <QToolButton>
 #include <QUuid>
 
 C5StoreComplectation::C5StoreComplectation(C5User *user, const QString &title, QIcon icon, QWidget *parent)
@@ -27,6 +30,7 @@ C5StoreComplectation::C5StoreComplectation(C5User *user, const QString &title, Q
     ui->wOutputStore->selectorCallback = storeItemSelector;
     ui->wInputStore->selectorCallback = storeItemSelector;
     ui->tblGoods->setColumnWidths(ui->tblGoods->columnCount(), 0, 400, 80, 80, 80, 80, 100);
+    applyGoodsCodesVisibility(__c5config.getRegValue(QStringLiteral("storedoc_show_goods_codes"), false).toBool());
     ui->leComplectationQty->setValidator(new QDoubleValidator(0, 1000000, 4));
     ui->leComplectationQty->fDecimalPlaces = 4;
     ui->leComplectationQty->setDouble(1);
@@ -94,9 +98,27 @@ QToolBar *C5StoreComplectation::toolBar()
             __mainWindow->addWidget(new C5StoreComplectation(mUser, tr("Store complectation"), QIcon(":/storage.png")));
         });
         fToolBar->addAction(QIcon(":/recycle.png"), tr("Remove"), this, SLOT(removeDocument()));
+        QMenu *optionsMenu = new QMenu(fToolBar);
+        QAction *showCodes = optionsMenu->addAction(tr("Show goods codes"));
+        showCodes->setCheckable(true);
+        showCodes->setChecked(__c5config.getRegValue(QStringLiteral("storedoc_show_goods_codes"), false).toBool());
+        connect(showCodes, &QAction::toggled, this, [this](bool checked) {
+            __c5config.setRegValue(QStringLiteral("storedoc_show_goods_codes"), checked);
+            applyGoodsCodesVisibility(checked);
+        });
+        QAction *optionsAction = fToolBar->addAction(QIcon(":/setting.png"), tr("Options"));
+        optionsAction->setMenu(optionsMenu);
+        if (auto *btn = qobject_cast<QToolButton *>(fToolBar->widgetForAction(optionsAction))) {
+            btn->setPopupMode(QToolButton::InstantPopup);
+        }
         setState();
     }
     return fToolBar;
+}
+
+void C5StoreComplectation::applyGoodsCodesVisibility(bool show)
+{
+    ui->tblGoods->setColumnWidth(col_goods_id, show ? 80 : 0);
 }
 
 bool C5StoreComplectation::buildDoc(QJsonObject &outDoc)

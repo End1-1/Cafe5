@@ -1,4 +1,5 @@
 #include "ce5goods.h"
+#include <QAbstractItemView>
 #include <QBuffer>
 #include <QClipboard>
 #include <QCompleter>
@@ -9,6 +10,7 @@
 #include <QInputDialog>
 #include <QIntValidator>
 #include <QMenu>
+#include <QTableWidgetSelectionRange>
 #include <QPaintEngine>
 #include <QPrintPreviewDialog>
 #include <QPrinter>
@@ -391,6 +393,11 @@ CE5Goods::CE5Goods(QWidget *parent) :
     ui->tblUsedInRecipes->setColumnWidths(6, 140, 80, 160, 300, 80, 80);
     ui->tblUsedInRecipes->horizontalHeader()->setStretchLastSection(false);
     ui->tblUsedInRecipes->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
+    ui->tblUsedInRecipes->setSelectionBehavior(QAbstractItemView::SelectRows);
+    ui->tblUsedInRecipes->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    ui->tblUsedInRecipes->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(ui->tblUsedInRecipes, &QWidget::customContextMenuRequested,
+            this, &CE5Goods::on_tblUsedInRecipes_customContextMenuRequested);
 
     {
         constexpr QSize dietaryIconSize(24, 24);
@@ -1284,30 +1291,7 @@ void CE5Goods::openResponse(const QJsonObject &jdoc)
             ui->tblPackaging->lineEdit(row, 3)->setDouble(v.value(QStringLiteral("f_qty")).toVariant().toDouble());
         }
     }
-    {
-        ui->tblUsedInRecipes->setRowCount(0);
-        const QJsonArray used = jdoc.value(QStringLiteral("used_in_recipes")).toArray();
-        for (int i = 0; i < used.size(); ++i) {
-            const QJsonObject v = used.at(i).toObject();
-            const int row = ui->tblUsedInRecipes->rowCount();
-            ui->tblUsedInRecipes->setRowCount(row + 1);
-            const QString sourceKey = v.value(QStringLiteral("f_source")).toString();
-            QString sourceTr = sourceKey;
-            if (sourceKey == QLatin1String("Complectation")) {
-                sourceTr = tr("Complectation");
-            } else if (sourceKey == QLatin1String("Own complectation")) {
-                sourceTr = tr("Own complectation");
-            } else if (sourceKey == QLatin1String("Packaging")) {
-                sourceTr = tr("Packaging");
-            }
-            ui->tblUsedInRecipes->setString(row, 0, sourceTr);
-            ui->tblUsedInRecipes->setInteger(row, 1, v.value(QStringLiteral("f_id")).toInt());
-            ui->tblUsedInRecipes->setString(row, 2, v.value(QStringLiteral("f_group_name")).toString());
-            ui->tblUsedInRecipes->setString(row, 3, v.value(QStringLiteral("f_name")).toString());
-            ui->tblUsedInRecipes->setString(row, 4, float_str(v.value(QStringLiteral("f_qty")).toVariant().toDouble(), 3));
-            ui->tblUsedInRecipes->setString(row, 5, v.value(QStringLiteral("f_unit_name")).toString());
-        }
-    }
+    fillUsedInRecipes(jdoc.value(QStringLiteral("used_in_recipes")).toArray());
     ja = jdoc["goods_prices"].toArray();
 
     for(int i = 0; i < ja.size(); i++) {
@@ -2195,6 +2179,133 @@ void CE5Goods::on_lbImage_customContextMenuRequested(const QPoint &pos)
     m->addAction(QIcon(":/new.png"), tr("Upload image"), this, SLOT(uploadImage()));
     m->addAction(QIcon(":/delete.png"), tr("Remove image"), this, SLOT(removeImage()));
     m->popup(ui->lbImage->mapToGlobal(pos));
+}
+
+void CE5Goods::fillUsedInRecipes(const QJsonArray &used)
+{
+    ui->tblUsedInRecipes->setRowCount(0);
+    for (int i = 0; i < used.size(); ++i) {
+        const QJsonObject v = used.at(i).toObject();
+        const int row = ui->tblUsedInRecipes->rowCount();
+        ui->tblUsedInRecipes->setRowCount(row + 1);
+        const QString sourceKey = v.value(QStringLiteral("f_source")).toString();
+        QString sourceTr = sourceKey;
+        if (sourceKey == QLatin1String("Complectation")) {
+            sourceTr = tr("Complectation");
+        } else if (sourceKey == QLatin1String("Own complectation")) {
+            sourceTr = tr("Own complectation");
+        } else if (sourceKey == QLatin1String("Packaging")) {
+            sourceTr = tr("Packaging");
+        }
+        ui->tblUsedInRecipes->setString(row, 0, sourceTr);
+        if (QTableWidgetItem *srcItem = ui->tblUsedInRecipes->item(row, 0)) {
+            srcItem->setData(Qt::UserRole, sourceKey);
+        }
+        ui->tblUsedInRecipes->setInteger(row, 1, v.value(QStringLiteral("f_id")).toInt());
+        ui->tblUsedInRecipes->setString(row, 2, v.value(QStringLiteral("f_group_name")).toString());
+        ui->tblUsedInRecipes->setString(row, 3, v.value(QStringLiteral("f_name")).toString());
+        ui->tblUsedInRecipes->setString(row, 4, float_str(v.value(QStringLiteral("f_qty")).toVariant().toDouble(), 3));
+        ui->tblUsedInRecipes->setString(row, 5, v.value(QStringLiteral("f_unit_name")).toString());
+    }
+}
+
+void CE5Goods::on_tblUsedInRecipes_customContextMenuRequested(const QPoint &pos)
+{
+    if (ui->tblUsedInRecipes->selectedRanges().isEmpty()
+            && ui->tblUsedInRecipes->currentRow() < 0) {
+        return;
+    }
+    QMenu *m = new QMenu(this);
+    m->addAction(tr("Replace"), this, SLOT(replaceUsedInRecipes()));
+    m->popup(ui->tblUsedInRecipes->mapToGlobal(pos));
+}
+
+void CE5Goods::replaceUsedInRecipes()
+{
+    const int currentGoodsId = ui->leCode->getInteger();
+    if (currentGoodsId <= 0) {
+        C5Message::error(tr("Goods is not saved"));
+        return;
+    }
+
+    QSet<int> selectedRows;
+    const QList<QTableWidgetSelectionRange> ranges = ui->tblUsedInRecipes->selectedRanges();
+    for (const QTableWidgetSelectionRange &r : ranges) {
+        for (int row = r.topRow(); row <= r.bottomRow(); ++row) {
+            selectedRows.insert(row);
+        }
+    }
+    if (selectedRows.isEmpty() && ui->tblUsedInRecipes->currentRow() >= 0) {
+        selectedRows.insert(ui->tblUsedInRecipes->currentRow());
+    }
+    if (selectedRows.isEmpty()) {
+        C5Message::error(tr("Nothing selected"));
+        return;
+    }
+
+    QJsonArray items;
+    for (int row : selectedRows) {
+        QTableWidgetItem *srcItem = ui->tblUsedInRecipes->item(row, 0);
+        const QString sourceKey = srcItem
+                ? srcItem->data(Qt::UserRole).toString()
+                : QString();
+        if (sourceKey == QLatin1String("Own complectation")) {
+            C5Message::error(tr("Own complectation cannot be replaced this way"));
+            return;
+        }
+        if (sourceKey != QLatin1String("Complectation")
+                && sourceKey != QLatin1String("Packaging")) {
+            C5Message::error(tr("Unknown source"));
+            return;
+        }
+        const int baseId = ui->tblUsedInRecipes->getInteger(row, 1);
+        if (baseId <= 0) {
+            continue;
+        }
+        items.append(QJsonObject{
+            {QStringLiteral("f_id"), baseId},
+            {QStringLiteral("f_source"), sourceKey},
+        });
+    }
+    if (items.isEmpty()) {
+        C5Message::error(tr("Nothing selected"));
+        return;
+    }
+
+    QJsonArray vals;
+    if (!C5Selector::getValue(mUser, cache_goods, vals)) {
+        return;
+    }
+    const int newGoodsId = vals.at(1).toInt();
+    if (newGoodsId <= 0) {
+        return;
+    }
+    if (newGoodsId == currentGoodsId) {
+        C5Message::error(tr("Cannot replace with the same goods"));
+        return;
+    }
+
+    const QString newName = vals.at(3).toString();
+    if (C5Message::question(
+            tr("Replace current goods with \"%1\" in %2 recipe(s)?")
+                .arg(newName)
+                .arg(items.size())) != QDialog::Accepted) {
+        return;
+    }
+
+    fHttp->createHttpQueryLambda(
+        QStringLiteral("/engine/goods/goods-replace-in-recipes.php"),
+        QJsonObject{
+            {QStringLiteral("id"), currentGoodsId},
+            {QStringLiteral("new_goods"), newGoodsId},
+            {QStringLiteral("items"), items},
+        },
+        [this](const QJsonObject &jdoc) {
+            fillUsedInRecipes(jdoc.value(QStringLiteral("used_in_recipes")).toArray());
+            C5Message::info(tr("Replaced") + QStringLiteral(": ")
+                            + QString::number(jdoc.value(QStringLiteral("replaced")).toInt()));
+        },
+        [](const QJsonObject &) { return false; });
 }
 
 void CE5Goods::on_tabWidget_currentChanged(int index)

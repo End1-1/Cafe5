@@ -2,8 +2,15 @@
 
 #include "c5widget.h"
 #include <QJsonArray>
+#include <QJsonObject>
+#include <QPixmap>
+#include <QVector>
+#include <functional>
 
 class C5User;
+class QListWidgetItem;
+class QNetworkAccessManager;
+class QNetworkReply;
 
 namespace Ui
 {
@@ -85,6 +92,19 @@ private slots:
     void onPublishedSearchChanged(const QString &text);
     void onPublishedCellDoubleClicked(int row, int column);
     void onBlockItemCellDoubleClicked(int row, int column);
+    void reloadWebsalePreview();
+    void onWebsaleLangChanged(int index);
+    void onWebsaleGroupChanged(int index);
+    void onWebsaleSearchChanged(const QString &text);
+    void onWebsaleScroll(int value);
+    void onWebsaleItemClicked(QListWidgetItem *item);
+    void onMainTabChanged(int index);
+    void onWebsaleImageFinished();
+    void onWebsaleCartClear();
+    void onWebsaleCartRemove();
+    void onWebsalePlaceOrder();
+    void onWebsaleCartCellChanged(int row, int column);
+    void onWebsaleLoadClicked();
 
 private:
     void buildUi();
@@ -122,6 +142,40 @@ private:
     int selectedBlockItemId() const;
     void moveBlockItem(int delta);
     void selectBlockItemId(int itemId);
+    void fillWebsaleGroupFilter();
+    void fillWebsaleGrid();
+    void appendWebsalePage();
+    void updateWebsaleMeta();
+    void loadVisibleWebsaleImages();
+    void requestWebsaleImage(QListWidgetItem *item, bool fullSize);
+    QString websaleGoodsName(const QJsonObject &g) const;
+    QString websaleGroupName(int groupId) const;
+    QString websaleLangCode() const;
+    int websaleGroupFilter() const;
+    QString websaleSearchText() const;
+    QString websaleHostInput() const;
+    QString websaleBearerInput() const;
+    QString websaleOrigin() const;
+    QString mediaAbsoluteUrl(const QString &path) const;
+    void addWebsaleToCart(const QJsonObject &goods, double qty = 1.0);
+    void refreshWebsaleCartUi();
+    double websaleCartTotal() const;
+    double websaleUnitPrice(const QJsonObject &g) const;
+    void ensureWebsaleHostDefault();
+    void ensureWebsaleBearerDefault();
+    void requestWebsaleTokenForCurrentDb();
+    bool websaleHostIsCurrentConnection() const;
+    void websaleApiPost(const QString &path, const QJsonObject &body,
+                        const std::function<void(const QJsonObject &)> &ok,
+                        const std::function<void(const QString &)> &fail);
+
+    struct WebsaleCartLine {
+        int id = 0;
+        QString sku;
+        QString name;
+        double price = 0;
+        double qty = 0;
+    };
 
     Ui::RQrMenuEditor *ui = nullptr;
     C5User *mUser = nullptr;
@@ -137,4 +191,18 @@ private:
     bool mPublishedBusy = false;
     int mPreviewRequestId = 0;
     int mSelectedBlockId = 0;
+    QJsonArray mWebsaleGroups;
+    QJsonArray mWebsaleGoods;
+    QVector<QJsonObject> mWebsaleFiltered;
+    int mWebsaleShown = 0;
+    int mWebsalePhotoLinks = 0;
+    int mWebsalePhotoOk = 0;
+    int mWebsaleStore = 0;
+    int mWebsaleGen = 0;
+    int mWebsaleInflight = 0;
+    bool mWebsaleLoaded = false;
+    QNetworkAccessManager *mWebsaleNam = nullptr;
+    QPixmap mWebsalePlaceholder;
+    QVector<WebsaleCartLine> mWebsaleCart;
+    bool mWebsaleCartBusy = false;
 };

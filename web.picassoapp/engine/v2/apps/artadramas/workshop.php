@@ -107,7 +107,7 @@ class Workshop extends Auth
         left join c_goods g on g.f_id = cast(json_unquote(json_extract(sd.f_data, '$.complect_goods')) as unsigned)
         left join c_goods_tr tr on tr.f_goods_id = g.f_id and tr.f_lang = ?
         where sd.f_doc_type = 4
-          and sd.f_status = 0
+          and sd.f_status = 2
           and json_unquote(json_extract(sd.f_data, '$.source')) = 'artadramas'
           and cast(json_unquote(json_extract(sd.f_data, '$.worker_id')) as unsigned) = ?
           and cast(json_unquote(json_extract(g.f_data, '$.f_artnumber')) as unsigned) = ?
@@ -171,7 +171,7 @@ class Workshop extends Auth
                 "doc_uuid" => $docUuid,
                 "doc_user_id" => $docNum,
                 "doc_date" => $now,
-                "doc_status" => 0,
+                "doc_status" => 2,
                 "doc_type" => 4,
                 "doc_store_out" => $storeOut,
                 "doc_store_in" => $storeIn,
@@ -217,7 +217,7 @@ class Workshop extends Auth
         if (empty($doc) || (int)$doc["f_doc_type"] !== 4) {
             dieWithCode($this->msg("missing"));
         }
-        if ((int)$doc["f_status"] !== 0) {
+        if ((int)$doc["f_status"] !== 2) {
             dieWithCode($this->msg("posted"));
         }
         $data = $this->decodeData($doc["f_data"] ?? null);
@@ -248,7 +248,7 @@ class Workshop extends Auth
                 "doc_uuid" => $id,
                 "doc_user_id" => (string)($doc["f_user_id"] ?? ""),
                 "doc_date" => (string)$doc["f_doc_date"],
-                "doc_status" => 0,
+                "doc_status" => 2,
                 "doc_type" => 4,
                 "doc_store_out" => $storeOut,
                 "doc_store_in" => $storeIn,
@@ -303,7 +303,7 @@ class Workshop extends Auth
         if (empty($doc) || (int)$doc["f_doc_type"] !== 4) {
             dieWithCode($this->msg("missing"));
         }
-        if ((int)$doc["f_status"] !== 0) {
+        if ((int)$doc["f_status"] !== 2) {
             dieWithCode($this->msg("posted"));
         }
         $data = $this->decodeData($doc["f_data"] ?? null);

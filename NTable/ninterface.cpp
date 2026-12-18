@@ -6,18 +6,31 @@
 #else
 #include "c5message.h"
 #endif
+#include <QCoreApplication>
 #include <QPointer>
 #include <QTimer>
 #include <QWidget>
 
 namespace {
 
+/** Server may return the English key; the dialog must follow the app language. */
+QString localizeKnownServerError(const QString &msg)
+{
+    if (msg == QLatin1String("Duplicate barcode")
+        || msg == QLatin1String("Duplicate scancode")
+        || msg.contains(QLatin1String("f_scancode_UNIQUE"))) {
+        return QCoreApplication::translate("CE5Goods", "Duplicate scancode");
+    }
+    return msg;
+}
+
 void ninterfaceShowError(const QString &msg)
 {
+    const QString text = localizeKnownServerError(msg);
 #ifdef SELFBOARD
-    QMessageBox::critical(nullptr, QString(), msg);
+    QMessageBox::critical(nullptr, QString(), text);
 #else
-    C5Message::error(msg);
+    C5Message::error(text);
 #endif
 }
 
@@ -81,6 +94,8 @@ private:
         QString text;
         if (stage == QLatin1String("price")) {
             text = NInterface::tr("Prices %1 of %2").arg(done).arg(total);
+        } else if (stage == QLatin1String("docs")) {
+            text = NInterface::tr("Document %1 of %2").arg(done).arg(total);
         } else if (stage == QLatin1String("neg") && subTotal > 0) {
             text = NInterface::tr("Item %1 of %2\nShortage %3 of %4").arg(done).arg(total).arg(subDone).arg(subTotal);
         } else if (stage == QLatin1String("start")) {

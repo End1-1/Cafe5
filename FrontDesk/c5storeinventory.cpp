@@ -28,7 +28,7 @@ C5StoreInventory::C5StoreInventory(C5User *user, const QString &title, QIcon ico
     fIcon = icon;
     fLabel = tr("Store inventory");
     ui->wStore->selectorCallback = storeItemSelector;
-    ui->tblGoods->setColumnWidths(ui->tblGoods->columnCount(), 300, 0, 300, 80, 80, 80, 80, 80);
+    ui->tblGoods->setColumnWidths(ui->tblGoods->columnCount(), 300, 90, 300, 80, 80, 80, 80, 80);
     ui->tblGoods->setColumnDecimals(col_qty_historical, 3);
     ui->tblGoods->setColumnDecimals(col_qty_diff, 3);
     ui->wSearch->setVisible(false);
@@ -50,6 +50,7 @@ QToolBar* C5StoreInventory::toolBar()
         fToolBar->addAction(QIcon(":/recycle.png"), tr("Remove"), this, SLOT(removeDocument()));
         fToolBar->addAction(QIcon(":/print.png"), tr("Print"), this, SLOT(printDoc()));
         fToolBar->addAction(QIcon(":/checklists.png"), tr("Autofill"), this, SLOT(autofillDoc()));
+        fToolBar->addAction(QIcon(":/goods.png"), tr("Fill group"), this, SLOT(autofillGroupDoc()));
         fToolBar->addAction(QIcon(":/diffs.png"), tr("Export diffs"), this, SLOT(exportDiffs()));
     }
 
@@ -222,36 +223,68 @@ void C5StoreInventory::autofillDoc()
         C5Message::error(tr("Select storage"));
         return;
     }
-    if (C5Message::question(tr("This action will clear current result")))
-        NInterface::query1("/engine/v2/common/stock/historical-store",
-                           mUser->mSessionKey,
-                           this,
-                           {{"store", ui->wStore->value()}, {"date", ui->deDate->date().toString(FORMAT_DATE_TO_STR_MYSQL) + " 23:59:59"}},
-                           [this](const QJsonObject &jo) {
-                               mSemireadyBatches.clear();
-                               ui->tblGoods->setUpdatesEnabled(false);
-                               ui->tblGoods->setRowCount(0);
-                               auto ja = jo.value("data").toArray();
-                               ui->tblGoods->setRowCount(ja.size());
-                               for (int i = 0; i < ja.size(); i++) {
-                                   const QJsonObject &ji = ja.at(i).toObject();
-                                   ui->tblGoods->setString(i, col_group_name, ji.value("group_name").toString());
-                                   ui->tblGoods->setInteger(i, col_goods_id, ji.value("item_id").toInteger());
-                                   ui->tblGoods->setString(i, col_goods_name, ji.value("item_name").toString());
-                                   ui->tblGoods->setDouble(i, col_qty_historical,
-                                                           ji.value("qty_sys").toDouble(
-                                                               str_table_amount(ji.value("qty_sys").toString())));
-                                   ui->tblGoods->setDouble(i, col_price,
-                                                           ji.value("price").toDouble(
-                                                               str_table_amount(ji.value("price").toString())));
-                                   ui->tblGoods->setString(i, col_unit, ji.value("unit_name").toString());
-                                   auto *l = ui->tblGoods->createLineEdit(i, col_qty_user);
-                                   l->fDecimalPlaces = 3;
-                                   connect(l, &C5LineEdit::textChanged, this, &C5StoreInventory::userQtyTextChanged);
-                                   setLockedQty(i, 0);
-                               }
-                               ui->tblGoods->setUpdatesEnabled(true);
-                           });
+    if (C5Message::question(tr("This action will clear current result")) != QDialog::Accepted) {
+        return;
+    }
+    requestHistoricalFill(0);
+}
+
+void C5StoreInventory::autofillGroupDoc()
+{
+    if (ui->wStore->value() == 0) {
+        C5Message::error(tr("Select storage"));
+        return;
+    }
+    const auto groups = selectItem<GoodsGroupItem>(false, false);
+    if (groups.isEmpty()) {
+        return;
+    }
+    const int groupId = groups.first().id;
+    if (groupId <= 0) {
+        return;
+    }
+    if (C5Message::question(tr("This action will clear current result")) != QDialog::Accepted) {
+        return;
+    }
+    requestHistoricalFill(groupId);
+}
+
+void C5StoreInventory::requestHistoricalFill(int groupId)
+{
+    QJsonObject jo{{"store", ui->wStore->value()},
+                   {"date", ui->deDate->date().toString(FORMAT_DATE_TO_STR_MYSQL) + " 23:59:59"}};
+    if (groupId > 0) {
+        jo["group"] = groupId;
+    }
+    NInterface::query1("/engine/v2/common/stock/historical-store",
+                       mUser->mSessionKey,
+                       this,
+                       jo,
+                       [this](const QJsonObject &resp) {
+                           mSemireadyBatches.clear();
+                           ui->tblGoods->setUpdatesEnabled(false);
+                           ui->tblGoods->setRowCount(0);
+                           auto ja = resp.value("data").toArray();
+                           ui->tblGoods->setRowCount(ja.size());
+                           for (int i = 0; i < ja.size(); i++) {
+                               const QJsonObject &ji = ja.at(i).toObject();
+                               ui->tblGoods->setString(i, col_group_name, ji.value("group_name").toString());
+                               ui->tblGoods->setInteger(i, col_goods_id, ji.value("item_id").toInteger());
+                               ui->tblGoods->setString(i, col_goods_name, ji.value("item_name").toString());
+                               ui->tblGoods->setDouble(i, col_qty_historical,
+                                                       ji.value("qty_sys").toDouble(
+                                                           str_table_amount(ji.value("qty_sys").toString())));
+                               ui->tblGoods->setDouble(i, col_price,
+                                                       ji.value("price").toDouble(
+                                                           str_table_amount(ji.value("price").toString())));
+                               ui->tblGoods->setString(i, col_unit, ji.value("unit_name").toString());
+                               auto *l = ui->tblGoods->createLineEdit(i, col_qty_user);
+                               l->fDecimalPlaces = 3;
+                               connect(l, &C5LineEdit::textChanged, this, &C5StoreInventory::userQtyTextChanged);
+                               setLockedQty(i, 0);
+                           }
+                           ui->tblGoods->setUpdatesEnabled(true);
+                       });
 }
 
 void C5StoreInventory::exportDiffs()

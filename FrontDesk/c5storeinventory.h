@@ -36,6 +36,8 @@ private slots:
 
     void autofillDoc();
 
+    void autofillGroupDoc();
+
     void exportDiffs();
 
     void on_btnAddGoods_clicked();
@@ -81,6 +83,9 @@ private:
 
     /** Fills the Stock column from warehouse movements up to the document date. */
     void refreshStockBalances();
+
+    /** Clears the table and fills rows from historical-store; groupId 0 = all groups. */
+    void requestHistoricalFill(int groupId = 0);
 
     void applySemireadyBatch(const SemireadyBatch &batch);
 

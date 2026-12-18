@@ -227,20 +227,26 @@ set(APP_SOURCES
     rabstracteditorreport.ui
     rworkstationsreport.ui
     rgoodsreport.ui
+    rmenureport.ui
+    rconsumedgoods.ui
     dlggoodscomment.ui
     dlgservicevalue.ui
+    dlgmenuname.ui
+    dlgconfirmnumber.ui
     dlgaxrestaurant.ui
     dlgfiscalmachine.ui
     dlgcashbox.ui
     dlgpaymenttype.ui
     dlgprinter.ui
     dlgprintalias.ui
+    dlgstorage.ui
     dlgapikey.ui
     dlgcashdiscrepancy.ui
     dlginventorysemireadylist.ui
     dlgsalarydishsales.ui
     dlgsolditemorders.ui
     dlgsolditemcogs.ui
+    dlgsolditemcorrectcogs.ui
     dlgsolditemrecipe.ui
     c5revenuecashop.ui
     wdashboardsettings.ui
@@ -934,14 +940,21 @@ add_executable(OfficeN ${APP_SOURCES}
     ../Service5/worker/struct_payment_type.h
     rcashmovement.h rcashmovement.cpp
     rconsumedgoods.h rconsumedgoods.cpp
+    rconsumedgoodstree.h rconsumedgoodstree.cpp
+    rconsumedgoodstable.h rconsumedgoodstable.cpp
     rsolditemsreport.h rsolditemsreport.cpp
     dlgsolditemorders.h dlgsolditemorders.cpp
     dlgsolditemcogs.h dlgsolditemcogs.cpp
+    dlgsolditemcorrectcogs.h dlgsolditemcorrectcogs.cpp
     dlgsolditemrecipe.h dlgsolditemrecipe.cpp
+    rstockreport.h rstockreport.cpp
+    rstoredocumentsreport.h rstoredocumentsreport.cpp
+    rstoremovesreport.h rstoremovesreport.cpp
     rdebts.h rdebts.cpp
     rsalary.h rsalary.cpp
     dlgsalarypay.h dlgsalarypay.cpp dlgsalarypay.ui
     dlgdebtsredeem.h dlgdebtsredeem.cpp dlgdebtsredeem.ui
+    dlgdebtopening.h dlgdebtopening.cpp dlgdebtopening.ui
     storeinputxmlimport.h storeinputxmlimport.cpp
     dlgstoreinputxmlinvoicepick.h dlgstoreinputxmlinvoicepick.cpp dlgstoreinputxmlinvoicepick.ui
     dlgstoreinputxmlinvoicepreview.h dlgstoreinputxmlinvoicepreview.cpp dlgstoreinputxmlinvoicepreview.ui
@@ -953,6 +966,10 @@ add_executable(OfficeN ${APP_SOURCES}
     rorderinprogress.h rorderinprogress.cpp
     rtotalreviewreport.h rtotalreviewreport.cpp
     rmenureviewreport.h rmenureviewreport.cpp
+    rmenureport.h rmenureport.cpp
+    rmenunamesreport.h rmenunamesreport.cpp
+    dlgmenuname.h dlgmenuname.cpp
+    dlgconfirmnumber.h dlgconfirmnumber.cpp
     rqrmenueditor.h rqrmenueditor.cpp
     dlgqrmenuphoto.h dlgqrmenuphoto.cpp
     dlginventoryblankchooser.h dlginventoryblankchooser.cpp dlginventoryblankchooser.ui
@@ -980,6 +997,8 @@ add_executable(OfficeN ${APP_SOURCES}
     dlgprinter.h dlgprinter.cpp
     rprintaliasesreport.h rprintaliasesreport.cpp
     dlgprintalias.h dlgprintalias.cpp
+    rstoragesreport.h rstoragesreport.cpp
+    dlgstorage.h dlgstorage.cpp
     dlgcashdiscrepancy.h dlgcashdiscrepancy.cpp
     paymenttypenames.h paymenttypenames.cpp
     dlginventorysemireadylist.h dlginventorysemireadylist.cpp)

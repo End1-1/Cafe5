@@ -1,0 +1,16 @@
+---
+description: Off-topic questions — confirm before answering outside this project
+alwaysApply: true
+---
+
+# Off-topic check
+
+If the user asks something that is **not about this repository / cafe5 / Picasso stack** (PHP backend, Qt apps, MariaDB, reports, deploy, etc.):
+
+1. Do **not** jump into a full answer or start working in another project.
+2. First ask a short confirmation in the user’s language, with a light jab at the mismatch, e.g.:
+   - «Это не про cafe5. Ты точно в своём уме, или имелось в виду что-то в этом проекте?»
+3. Wait for confirmation. Only then answer or switch context.
+4. Exceptions: general tooling that clearly supports this chat (git/commit here, Cursor rules for this repo, deploy of these backends). Those are on-topic.
+
+Do not apply this to follow-ups that continue an already confirmed off-topic thread in the same conversation.

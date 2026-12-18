@@ -6,6 +6,7 @@ import 'package:picassowaiter/model/model.dart';
 import 'package:picassowaiter/model/navigation.dart';
 import 'package:picassowaiter/screen/menu.dart';
 import 'package:picassowaiter/utils/prefs.dart';
+import 'package:picassowaiter/theme/waiter_colors.dart';
 import 'package:picassowaiter/utils/styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -25,13 +26,20 @@ abstract class WMApp extends StatelessWidget {
         preferredSize: const Size.fromHeight(56),
         child: BlocBuilder<AppBloc, AppState>(builder: (builder, state) {
           return AppBar(
-              backgroundColor: Styling.appBarBackgroundColor,
+              flexibleSpace: Container(
+                decoration: BoxDecoration(gradient: WaiterColors.header),
+              ),
+              backgroundColor: Colors.transparent,
+              foregroundColor: Colors.white,
+              iconTheme: const IconThemeData(color: Colors.white),
               leading: leadingButton(context),
               title: _title(),
               centerTitle: true,
               actions: actions());
         }),
       ),
+      backgroundColor: WaiterColors.surface,
+      bottomNavigationBar: bottomBar(context),
       body: SafeArea(
         //minimum: const EdgeInsets.fromLTRB(5, 10, 5, 2),
         child: Stack(children: [
@@ -82,7 +90,7 @@ abstract class WMApp extends StatelessWidget {
         maxLines: 2,
         textAlign: TextAlign.center,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(color: Color(0xff89ff00), fontSize: 14));
+        style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700));
   }
 
   List<Widget> actions() {
@@ -97,6 +105,8 @@ abstract class WMApp extends StatelessWidget {
   List<Widget> menuWidgets() {
     return [];
   }
+
+  Widget? bottomBar(BuildContext context) => null;
 
   Widget body();
 

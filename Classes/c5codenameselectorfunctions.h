@@ -1,4 +1,5 @@
 #pragma once
+#include <initializer_list>
 #include <QAction>
 #include <QCoreApplication>
 #include <QMenu>
@@ -39,9 +40,11 @@ inline auto hallItemSelector = [](C5CodeNameSelector *s) {
 };
 
 template<typename T>
-[[nodiscard]] inline QVector<T> selectItem(bool loadFirst = false, bool multiSelect = false, const QPoint &position = {-1, -1})
+[[nodiscard]] inline QVector<T> selectItem(bool loadFirst = false, bool multiSelect = false,
+                                           const QPoint &position = {-1, -1},
+                                           C5StructTableView::RowFilter filter = {})
 {
-    return C5StructTableView::get<T>(SelectorName<T>::value, loadFirst, multiSelect, position);
+    return C5StructTableView::get<T>(SelectorName<T>::value, loadFirst, multiSelect, position, std::move(filter));
 }
 
 [[nodiscard]] inline QVector<GoodsItem> selectStoreDocGoods(bool multiSelect = false, const QPoint &position = {-1, -1})
@@ -122,12 +125,8 @@ inline auto storeDocTypeItemSelector = [](C5CodeNameSelector *s) {
     s->setCodeAndName(g.id, g.name);
 };
 
-inline auto partnerItemSelector = [](C5CodeNameSelector *s) {
-    const auto r = selectItem<PartnerItem>(true, false, s->getPosition());
-    if (r.isEmpty()) {
-        return;
-    }
-    const auto &g = r.first();
+inline void applyPartnerSelection(C5CodeNameSelector *s, const PartnerItem &g)
+{
     QStringList name;
     if (!g.taxName.isEmpty()) {
         name.append(g.taxName);
@@ -136,6 +135,53 @@ inline auto partnerItemSelector = [](C5CodeNameSelector *s) {
         name.append(g.contactName);
     }
     s->setCodeAndName(g.id, name.join(","));
+}
+
+/** c_partners.f_category: 1 general, 2 supplier, 3 customer. 0/null treated as general. */
+inline bool partnerCategoryIn(const QJsonObject &jo, std::initializer_list<int> allowed)
+{
+    int cat = jo.value(QStringLiteral("f_category")).toInt();
+    if (cat <= 0) {
+        cat = 1;
+    }
+    for (int a : allowed) {
+        if (cat == a) {
+            return true;
+        }
+    }
+    return false;
+}
+
+inline auto partnerItemSelector = [](C5CodeNameSelector *s) {
+    const auto r = selectItem<PartnerItem>(true, false, s->getPosition());
+    if (r.isEmpty()) {
+        return;
+    }
+    applyPartnerSelection(s, r.first());
+};
+
+/** Purchase / supplier debts: general + suppliers. */
+inline auto partnerSupplierItemSelector = [](C5CodeNameSelector *s) {
+    const auto r = selectItem<PartnerItem>(true, false, s->getPosition(),
+                                           [](const QJsonObject &jo) {
+                                               return partnerCategoryIn(jo, {1, 2});
+                                           });
+    if (r.isEmpty()) {
+        return;
+    }
+    applyPartnerSelection(s, r.first());
+};
+
+/** Customer debts / sales: general + customers. */
+inline auto partnerCustomerItemSelector = [](C5CodeNameSelector *s) {
+    const auto r = selectItem<PartnerItem>(true, false, s->getPosition(),
+                                           [](const QJsonObject &jo) {
+                                               return partnerCategoryIn(jo, {1, 3});
+                                           });
+    if (r.isEmpty()) {
+        return;
+    }
+    applyPartnerSelection(s, r.first());
 };
 
 inline auto currencyItemSelector = [](C5CodeNameSelector *s) {

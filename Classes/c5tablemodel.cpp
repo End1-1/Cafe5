@@ -697,7 +697,8 @@ void C5TableModel::filterData()
                     p = QRegularExpression::escape(p);
                 }
 
-                QRegularExpression regex(".*(" + patterns.join('|') + ").*",
+                // Exact equality, case-insensitive (Excel value list — not substring).
+                QRegularExpression regex("^(" + patterns.join('|') + ")$",
                                          QRegularExpression::CaseInsensitiveOption);
                 const QJsonValue &val = fRawData[r][c];
 

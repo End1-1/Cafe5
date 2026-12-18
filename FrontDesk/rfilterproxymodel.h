@@ -4,6 +4,7 @@
 #include <QSortFilterProxyModel>
 #include <QHash>
 #include <QString>
+#include <QVector>
 
 class RFilterProxyModel : public QSortFilterProxyModel
 {
@@ -14,7 +15,7 @@ public:
 
     void setGlobalFilter(const QString &f);
     void setColumnFilter(int col, const QString &f);
-    /// Restrict column to these display string values. Empty set keeps no visible rows. Use \a clearColumnValueFilter to drop filter.
+    /// Restrict column to these display values (exact match, case-insensitive). Empty set → no rows. Use \a clearColumnValueFilter to drop filter.
     void setColumnValueAllowList(int col, const QSet<QString> &allowed);
     void clearColumnValueFilter(int col);
     void clearAllColumnValueFilters();
@@ -23,6 +24,7 @@ public:
     void recalcSums();
     void refreshSums();
     double sumForColumn(int col) const;
+    void sort(int column, Qt::SortOrder order = Qt::AscendingOrder) override;
     QHash<int, double> columnSums;
     /// Columns whose footer shows the last visible row value (e.g. running balance), not a sum.
     QList<int> columnLast;
@@ -37,9 +39,20 @@ protected:
     bool lessThan(const QModelIndex &left, const QModelIndex &right) const override;
 
 private:
+    enum class SortMode {
+        String,
+        Numeric,
+        DateTime
+    };
+
+    void prepareSortKeys(int column);
 
     QString globalFilter;
     QHash<int, QString> columnFilters;
     /// When key present: row passes iff cell text is in the set. Empty set → no row passes.
     QHash<int, QSet<QString>> columnValueAllow;
+
+    SortMode mSortMode = SortMode::String;
+    /// Source-row keys for the column currently being sorted (Numeric / DateTime).
+    QVector<qint64> mSortKeys;
 };

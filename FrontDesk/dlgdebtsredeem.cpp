@@ -36,7 +36,11 @@ DlgDebtsRedeem::DlgDebtsRedeem(C5User *user, QWidget *parent, int docType, int c
     clearPartnerBalance();
     ui->wPartner->setSelectorName(tr("Partner"));
     ui->wPartner->selectorCallback = [this](C5CodeNameSelector *s) {
-        partnerItemSelector(s);
+        if (mDocType == 2) {
+            partnerCustomerItemSelector(s);
+        } else {
+            partnerSupplierItemSelector(s);
+        }
         refreshPartnerBalance();
     };
     initPayment();

@@ -13,6 +13,7 @@
 #include <QJsonObject>
 #include <QJsonParseError>
 #include <QMenu>
+#include <QToolButton>
 #include <QPrintPreviewDialog>
 #include <QPrinter>
 #include <QProcess>
@@ -78,8 +79,14 @@ C5StoreInput::C5StoreInput(C5User *user, const QString &title, QIcon icon, QWidg
     ui->setupUi(this);
     fLabel = title;
     fIcon = icon;
-    ui->wInputStore->selectorCallback = storeItemSelector;
-    ui->wPartner->selectorCallback = partnerItemSelector;
+    ui->wInputStore->selectorCallback = [this](C5CodeNameSelector *s) {
+        storeItemSelector(s);
+        if (ui->btnRememberStoreIn->isChecked() && s->value() > 0) {
+            __c5config.setRegValue("storedoc_storeinput_id", s->value());
+            __c5config.setRegValue("storedoc_storeinput_name", s->name());
+        }
+    };
+    ui->wPartner->selectorCallback = partnerSupplierItemSelector;
     ui->wSearchInDocs->setVisible(false);
     ui->leParialPaymentAmount->installEventFilter(this);
     ui->leParialPaymentAmount->fDecimalPlaces = 2;
@@ -100,6 +107,7 @@ C5StoreInput::C5StoreInput(C5User *user, const QString &title, QIcon icon, QWidg
     for (auto [col, width] : colwidths.asKeyValueRange()) {
         ui->tblGoods->setColumnWidth(col, width);
     }
+    applyGoodsCodesVisibility(__c5config.getRegValue(QStringLiteral("storedoc_show_goods_codes"), false).toBool());
     if (auto *remainHeader = ui->tblGoods->horizontalHeaderItem(col_remain)) {
         remainHeader->setToolTip(tr("Stock remain / qty to warehouse after packaging"));
     }
@@ -123,7 +131,8 @@ C5StoreInput::C5StoreInput(C5User *user, const QString &title, QIcon icon, QWidg
     ui->tw->setTabText(mRelatedOutputTabIndex, tr("Write-off"));
     ui->deDate->setEnabled(mUser->check(cp_t1_allow_change_store_doc_date));
 
-    if (__c5config.getRegValue("storedoc_storeinput").toBool()) {
+    ui->btnRememberStoreIn->setChecked(__c5config.getRegValue("storedoc_storeinput").toBool());
+    if (ui->btnRememberStoreIn->isChecked()) {
         ui->wInputStore
             ->setCodeAndName(__c5config.getRegValue("storedoc_storeinput_id").toInt(),
                              __c5config.getRegValue("storedoc_storeinput_name").toString());
@@ -257,13 +266,28 @@ QToolBar *C5StoreInput::toolBar()
                             tr("Duplicate as input"),
                             this,
                             SLOT(duplicateAsInput()));
-        fToolBar->addAction(QIcon(":/setting.png"),
-                            tr("Price\nwarning"),
-                            this,
-                            SLOT(onPriceWarnSettings()));
+        QMenu *optionsMenu = new QMenu(fToolBar);
+        optionsMenu->addAction(tr("Price warning"), this, SLOT(onPriceWarnSettings()));
+        QAction *showCodes = optionsMenu->addAction(tr("Show goods codes"));
+        showCodes->setCheckable(true);
+        showCodes->setChecked(__c5config.getRegValue(QStringLiteral("storedoc_show_goods_codes"), false).toBool());
+        connect(showCodes, &QAction::toggled, this, [this](bool checked) {
+            __c5config.setRegValue(QStringLiteral("storedoc_show_goods_codes"), checked);
+            applyGoodsCodesVisibility(checked);
+        });
+        QAction *optionsAction = fToolBar->addAction(QIcon(":/setting.png"), tr("Options"));
+        optionsAction->setMenu(optionsMenu);
+        if (auto *btn = qobject_cast<QToolButton *>(fToolBar->widgetForAction(optionsAction))) {
+            btn->setPopupMode(QToolButton::InstantPopup);
+        }
     }
 
     return fToolBar;
+}
+
+void C5StoreInput::applyGoodsCodesVisibility(bool show)
+{
+    ui->tblGoods->setColumnWidth(col_goods_id, show ? 80 : 0);
 }
 
 bool C5StoreInput::removeDoc(QString id, bool showmessage)
@@ -1429,6 +1453,10 @@ void C5StoreInput::on_btnCalculator_clicked()
 void C5StoreInput::on_btnRememberStoreIn_clicked(bool checked)
 {
     __c5config.setRegValue("storedoc_storeinput", checked);
+    if (checked && ui->wInputStore->value() > 0) {
+        __c5config.setRegValue("storedoc_storeinput_id", ui->wInputStore->value());
+        __c5config.setRegValue("storedoc_storeinput_name", ui->wInputStore->name());
+    }
 }
 
 void C5StoreInput::on_btnCopyUUID_clicked()

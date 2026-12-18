@@ -31,7 +31,7 @@
             <label class="label">{{ t('status') }}</label>
             <select v-model="statusId" class="field">
               <option value="">{{ t('all') }}</option>
-              <option value="0">{{ t('draft') }}</option>
+              <option value="2">{{ t('draft') }}</option>
               <option value="1">{{ t('posted') }}</option>
             </select>
           </div>

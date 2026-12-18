@@ -1,6 +1,6 @@
 <?php
 # Staff QR menu publisher for FrontDesk form_qr_menu.
-# POST /engine/v2/officen/qrmenu/{list|source|groups|sections|save-section|remove-section|blocks|save-block|move-blocks|remove-block|save-block-item|remove-block-item|settings|save-settings|set-group-section|set-group-layout|set-group-order|add|update|remove|upload|clear-image|image}
+# POST /engine/v2/officen/qrmenu/{list|source|groups|sections|save-section|remove-section|blocks|save-block|move-blocks|remove-block|save-block-item|remove-block-item|settings|save-settings|set-group-section|set-group-layout|set-group-order|add|update|remove|upload|clear-image|image|websale-preview|websale-purchase|websale-token}
 # Action "update" maps to Save() — cannot name Update() (clashes with Db::update).
 
 require_once __DIR__ . "/index.php";
@@ -1871,6 +1871,287 @@ class Qrmenu extends Auth
             }
         }
         $this->result["settings"] = $cur;
+        $this->echoResult();
+    }
+
+    /**
+     * Plaintext websale API token for FrontDesk partner-site tester (current DB).
+     * POST /engine/v2/officen/qrmenu/websale-token
+     */
+    public function WebsaleToken($params)
+    {
+        require_once __DIR__ . "/editors/apikeys.php";
+        unset($params);
+        $row = $this->select(
+            "SELECT k.f_token
+             FROM external_api_key k
+             WHERE k.f_enabled = 1 AND k.f_partner = ?
+             ORDER BY k.f_id DESC
+             LIMIT 1",
+            "s",
+            [ApiKeys::PARTNER_WEBSALE]
+        )->fetch_assoc();
+        $this->result["token"] = (string)($row["f_token"] ?? "");
+        $this->echoResult();
+    }
+
+    /**
+     * Same payload the partner site gets (catalog + stock), for FrontDesk preview.
+     * POST /engine/v2/officen/qrmenu/websale-preview
+     */
+    public function WebsalePreview($params)
+    {
+        require_once __DIR__ . "/editors/apikeys.php";
+        unset($params);
+
+        $groupsSql = <<<SQL
+            SELECT
+                gr.f_id,
+                gr.f_name AS f_hy,
+                COALESCE(NULLIF(TRIM(tr_ru.f_name), ''), 'To translate') AS f_ru,
+                COALESCE(NULLIF(TRIM(tr_en.f_name), ''), 'To translate') AS f_en
+            FROM c_groups gr
+            LEFT JOIN c_groups_tr tr_ru ON tr_ru.f_group_id = gr.f_id AND tr_ru.f_lang = 'ru'
+            LEFT JOIN c_groups_tr tr_en ON tr_en.f_group_id = gr.f_id AND tr_en.f_lang = 'en'
+            WHERE (
+                CAST(COALESCE(JSON_VALUE(gr.f_data, '$.f_online_sale'), '0') AS UNSIGNED) = 1
+                OR EXISTS (
+                    SELECT 1
+                    FROM c_goods g
+                    WHERE g.f_group = gr.f_id
+                      AND g.f_enabled = 1
+                      AND CAST(COALESCE(JSON_VALUE(g.f_data, '$.f_online_sale'), '0') AS UNSIGNED) = 1
+                )
+            )
+            ORDER BY COALESCE(gr.f_order, 9999), gr.f_name
+        SQL;
+
+        $goodsSql = <<<SQL
+            SELECT
+                g.f_id,
+                g.f_group,
+                g.f_name AS f_hy,
+                COALESCE(NULLIF(TRIM(tr_ru.f_name), ''), 'To translate') AS f_ru,
+                COALESCE(NULLIF(TRIM(tr_en.f_name), ''), 'To translate') AS f_en,
+                g.f_unit,
+                g.f_scancode AS f_sku,
+                gp.f_price1 AS f_retail,
+                gp.f_price1disc AS f_retail_discounted,
+                JSON_VALUE(g.f_data, '$.f_big_image_url') AS f_big_image_url,
+                JSON_VALUE(g.f_data, '$.f_small_image_url') AS f_small_image_url
+            FROM c_goods g
+            LEFT JOIN c_goods_prices gp ON gp.f_goods = g.f_id AND gp.f_currency = 1
+            LEFT JOIN c_goods_tr tr_ru ON tr_ru.f_goods_id = g.f_id AND tr_ru.f_lang = 'ru'
+            LEFT JOIN c_goods_tr tr_en ON tr_en.f_goods_id = g.f_id AND tr_en.f_lang = 'en'
+            WHERE g.f_enabled = 1
+              AND CAST(COALESCE(JSON_VALUE(g.f_data, '$.f_online_sale'), '0') AS UNSIGNED) = 1
+            ORDER BY g.f_name
+        SQL;
+
+        $storeId = 0;
+        $keyRow = $this->select(
+            "SELECT k.f_store_id
+             FROM external_api_key k
+             WHERE k.f_enabled = 1 AND k.f_partner = ?
+             ORDER BY k.f_id DESC
+             LIMIT 1",
+            "s",
+            [ApiKeys::PARTNER_WEBSALE]
+        )->fetch_assoc();
+        if ($keyRow) {
+            $storeId = (int)($keyRow["f_store_id"] ?? 0);
+        }
+        if ($storeId <= 0) {
+            $st = $this->select("SELECT f_id FROM c_storages ORDER BY f_id LIMIT 1")->fetch_assoc();
+            $storeId = (int)($st["f_id"] ?? 0);
+        }
+
+        $qtyBySku = [];
+        if ($storeId > 0) {
+            $stockRows = $this->select(
+                "SELECT g.f_scancode AS sku, COALESCE(SUM(st.f_qty_left), 0) AS qty
+                 FROM c_goods g
+                 LEFT JOIN store_stock st ON st.f_item_id = g.f_id AND st.f_store_id = ?
+                 WHERE g.f_enabled = 1
+                   AND CAST(COALESCE(JSON_VALUE(g.f_data, '$.f_online_sale'), '0') AS UNSIGNED) = 1
+                 GROUP BY g.f_id, g.f_scancode",
+                "i",
+                [$storeId]
+            )->fetch_all(MYSQLI_ASSOC);
+            foreach ($stockRows as $row) {
+                $sku = (string)($row["sku"] ?? "");
+                $qtyBySku[$sku] = (string)$row["qty"];
+            }
+        }
+
+        $goods = $this->select($goodsSql)->fetch_all(MYSQLI_ASSOC);
+        foreach ($goods as &$g) {
+            $sku = (string)($g["f_sku"] ?? "");
+            $g["f_qty"] = $qtyBySku[$sku] ?? "0";
+            $g["f_small_image_url"] = $this->absolutePublicUrl((string)($g["f_small_image_url"] ?? ""));
+            $g["f_big_image_url"] = $this->absolutePublicUrl((string)($g["f_big_image_url"] ?? ""));
+        }
+        unset($g);
+
+        $this->result["groups"] = $this->select($groupsSql)->fetch_all(MYSQLI_ASSOC);
+        $this->result["goods"] = $goods;
+        $this->result["store"] = $storeId;
+        $this->echoResult();
+    }
+
+    private function absolutePublicUrl(string $url): string
+    {
+        $url = trim($url);
+        if ($url === "") {
+            return "";
+        }
+        if (preg_match('#^https?://#i', $url)) {
+            return $url;
+        }
+        $scheme = (!empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off") ? "https" : "http";
+        $host = (string)($_SERVER["HTTP_HOST"] ?? "");
+        if ($host === "") {
+            return $url;
+        }
+        return $scheme . "://" . $host . (str_starts_with($url, "/") ? $url : "/" . $url);
+    }
+
+    /**
+     * Place a test order as the external websale partner would.
+     * Auth: FrontDesk staff session. Uses configured websale API key settings.
+     * POST /engine/v2/officen/qrmenu/websale-purchase
+     * Body: { "payment-method": 1|2|4|7, "items": [ {"sku":"...","qty":1,"price":100}, ... ] }
+     */
+    public function WebsalePurchase($params)
+    {
+        require_once __DIR__ . "/editors/apikeys.php";
+        require_once __DIR__ . "/../waiter/order.php";
+        require_once __DIR__ . "/../waiter/cashbox.php";
+        require_once __DIR__ . "/../worker/dict-payment.php";
+
+        $keyRow = $this->select(
+            "SELECT k.f_id, k.f_table_id, k.f_store_id, k.f_enabled,
+                    k.f_cashbox_cash_id, k.f_cashbox_card_id, k.f_cashbox_idram_id, k.f_cashbox_telcell_id
+             FROM external_api_key k
+             WHERE k.f_enabled = 1 AND k.f_partner = ?
+             ORDER BY k.f_id DESC
+             LIMIT 1",
+            "s",
+            [ApiKeys::PARTNER_WEBSALE]
+        )->fetch_assoc();
+        if (!$keyRow) {
+            dieWithCode("websale API key is not configured", 400);
+        }
+        $tableId = (int)($keyRow["f_table_id"] ?? 0);
+        $storeId = (int)($keyRow["f_store_id"] ?? 0);
+        $cashCash = (int)($keyRow["f_cashbox_cash_id"] ?? 0);
+        $cashCard = (int)($keyRow["f_cashbox_card_id"] ?? 0);
+        $cashIdram = (int)($keyRow["f_cashbox_idram_id"] ?? 0);
+        $cashTelcell = (int)($keyRow["f_cashbox_telcell_id"] ?? 0);
+        if ($tableId <= 0 || $storeId <= 0 || $cashCash <= 0 || $cashCard <= 0 || $cashIdram <= 0 || $cashTelcell <= 0) {
+            dieWithCode("websale API key is not fully configured (table, store, cash/card/idram/telcell cashboxes)", 400);
+        }
+
+        if (empty($params->items) || !is_array($params->items)) {
+            dieWithCode("Empty list of goods");
+        }
+
+        $method = (int)($params->{"payment-method"} ?? $params->payment_method ?? 0);
+        $allowedPay = [
+            PAYMENT_TYPE_CASH,
+            PAYMENT_TYPE_CARD,
+            PAYMENT_TYPE_IDRAM,
+            PAYMENT_TELCELL,
+        ];
+        if (!in_array($method, $allowedPay, true)) {
+            dieWithCode("payment-method is required (1 cash, 2 card, 4 idram, 7 telcell)", 400);
+        }
+        if ($method === PAYMENT_TYPE_CASH) {
+            $cashboxId = $cashCash;
+        } elseif ($method === PAYMENT_TYPE_CARD) {
+            $cashboxId = $cashCard;
+        } elseif ($method === PAYMENT_TYPE_IDRAM) {
+            $cashboxId = $cashIdram;
+        } else {
+            $cashboxId = $cashTelcell;
+        }
+
+        $items = [];
+        foreach ($params->items as $item) {
+            $item = is_array($item) ? (object)$item : $item;
+            $sku = trim((string)($item->sku ?? ""));
+            if ($sku === "") {
+                dieWithCode("SKU is required");
+            }
+            $qty = (float)($item->qty ?? 0);
+            if ($qty < 0.0001) {
+                dieWithCode("Invalid qty for SKU: " . $sku);
+            }
+            $row = $this->select(
+                "SELECT g.f_id, g.f_name, g.f_scancode, g.f_enabled,
+                        CAST(COALESCE(JSON_VALUE(g.f_data, '$.f_online_sale'), '0') AS UNSIGNED) AS f_goods_online
+                 FROM c_goods g
+                 WHERE g.f_scancode=? LIMIT 1",
+                "s",
+                [$sku]
+            )->fetch_assoc();
+            if (!$row) {
+                dieWithCode("Goods not found: " . $sku);
+            }
+            if ((int)$row["f_enabled"] !== 1) {
+                dieWithCode("Goods is disabled: " . $sku);
+            }
+            if ((int)$row["f_goods_online"] !== 1) {
+                dieWithCode("Goods not available for online sale: " . $sku);
+            }
+            $price = isset($item->price) ? (float)$item->price : 0.0;
+            if ($price < 0.0001) {
+                $pr = $this->select(
+                    "SELECT f_price1, f_price1disc FROM c_goods_prices WHERE f_goods=? AND f_currency=1 LIMIT 1",
+                    "i",
+                    [(int)$row["f_id"]]
+                )->fetch_assoc();
+                $disc = (float)($pr["f_price1disc"] ?? 0);
+                $retail = (float)($pr["f_price1"] ?? 0);
+                $price = ($disc > 0.0001 && $disc + 0.0001 < $retail) ? $disc : $retail;
+            }
+            $items[] = (object)[
+                "goods_id" => (int)$row["f_id"],
+                "dish" => (int)$row["f_id"],
+                "name" => $row["f_name"],
+                "store" => $storeId,
+                "qty" => $qty,
+                "price" => $price,
+            ];
+        }
+
+        $ord = new Order();
+        $ord->adoptAuthFrom($this);
+        $cc = new Cashbox();
+        $cc->adoptAuthFrom($this);
+        $session = $cc->ensureDailyOpenSession($cashboxId, (int)$this->userid, 0);
+        if (!$session || empty($session["f_id"])) {
+            dieWithCode(Translator::t("No active cashbox session"));
+        }
+
+        $order = $ord->createClosedSaleFromItems((object)[
+            "table" => $tableId,
+            "cashbox_id" => $cashboxId,
+            "cash_session_id" => (int)$session["f_id"],
+            "staff_id" => 0,
+            "order_id" => "auto",
+            "items" => $items,
+            "payment_method" => $method,
+            "service_factor" => 0,
+            "discount_factor" => 0,
+            "costumer" => $params->costumer ?? $params->customer ?? null,
+            "allow_negative_stock" => true,
+            "websale_api_key_id" => (int)$keyRow["f_id"],
+        ]);
+
+        $this->result["f_id"] = (string)($order["f_id"] ?? "");
+        $this->result["store"] = $storeId;
+        $this->result["payment_method"] = $method;
         $this->echoResult();
     }
 }

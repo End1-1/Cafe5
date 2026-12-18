@@ -37,12 +37,16 @@ class OrderModel {
   var showMode = show_part1;
   var order = <String, dynamic>{};
   final dishes = [];
+  final int? openGuests;
+  final String? openNote;
+  var metaSaved = false;
+  var currentGuest = 1;
   /// Drives menu panel rebuild (WMOrder is stateless; AppAnimateBloc alone is not enough).
   final menuTick = ValueNotifier<int>(0);
 
   void bumpMenu() => menuTick.value++;
 
-  OrderModel(int t) {
+  OrderModel(int t, {this.openGuests, this.openNote}) {
     table = t;
     refresh();
     if (menu.menu.isNotEmpty) {
@@ -71,12 +75,12 @@ class OrderModel {
         AppLoadOpenOrder(
           'Wait',
           WaiterOrderV2.routeOpenTable,
-          {
+          WaiterOrderV2.withBillRound({
             'table': table,
             'locksrc': 'mobilewaiter-${prefs.getInt('userid')}',
             'create_empty': true,
             'cashbox_id': prefs.cashboxId(),
-          },
+          }),
           (e, d) {
             locked = e;
             if (e) {
@@ -84,12 +88,57 @@ class OrderModel {
             }
             applyOrderFromApi(d);
             tableName = '${order['f_table_name'] ?? '??'}';
+            persistOpenMeta();
             BlocProvider.of<AppBloc>(prefs.context()).add(AppLoadDishes());
           },
           AppOpenOrderState(data: null),
         ),
       );
     });
+  }
+
+  int get guestCount {
+    final fd = WaiterOrderV2.parseJsonMap(order['_f_data'] ?? order['f_data']);
+    var n = int.tryParse('${fd['f_guest_count'] ?? openGuests ?? 1}') ?? 1;
+    for (final d in dishes) {
+      if (d is! Map) continue;
+      final g = int.tryParse('${d['f_guest_no']}') ?? 0;
+      if (g > n) n = g;
+    }
+    return n < 1 ? 1 : n;
+  }
+
+  Future<void> persistOpenMeta() async {
+    if (metaSaved) return;
+    final id = '${order['f_id'] ?? ''}'.trim();
+    if (id.isEmpty) return;
+    final note = openNote?.trim() ?? '';
+    final guests = openGuests ?? 0;
+    if (note.isEmpty && guests <= 0) {
+      metaSaved = true;
+      return;
+    }
+    metaSaved = true;
+    try {
+      if (note.isNotEmpty) {
+        final r = await WaiterCall.post(
+          'engine/v2/waiter/order/set-header-comment',
+          {'id': id, 'comment': note},
+        );
+        applyOrderFromApi(r);
+      }
+      if (guests > 0) {
+        final r = await WaiterCall.post(
+          'engine/v2/waiter/order/save-data',
+          {
+            'id': '${order['f_id'] ?? id}',
+            'data': {'f_guest_count': guests},
+          },
+        );
+        applyOrderFromApi(r);
+      }
+      BlocProvider.of<AppBloc>(prefs.context()).add(AppLoadDishes());
+    } catch (_) {}
   }
 }
 
@@ -119,7 +168,11 @@ extension WMEOrder on WMOrder {
     }
   }
 
-  void printService() {
+  void printService() => _printService(true);
+
+  void printServiceStay() => _printService(false);
+
+  void _printService(bool leaveAfterPrint) {
     final oid = _model.order['f_id'];
     if (oid == null || '$oid'.isEmpty) {
       return;
@@ -133,7 +186,7 @@ extension WMEOrder on WMOrder {
       AppLoadOpenOrder(
         'Wait',
         route,
-        {'header_id': oid},
+        WaiterOrderV2.withBillRound({'header_id': oid}),
         (e, d) async {
           if (e) {
             return;
@@ -150,7 +203,11 @@ extension WMEOrder on WMOrder {
             }
           }
           if (!prefs.context().mounted) return;
-          Navigator.pop(prefs.context(), _popUnlockPayload());
+          if (leaveAfterPrint) {
+            Navigator.pop(prefs.context(), _popUnlockPayload());
+          } else {
+            BlocProvider.of<AppBloc>(prefs.context()).add(AppLoadDishes());
+          }
         },
         AppOpenOrderState(data: null),
       ),
@@ -186,43 +243,68 @@ extension WMEOrder on WMOrder {
   }
 
   void addDish(dynamic e) {
+    addConfiguredDish(Map<String, dynamic>.from(e as Map));
+  }
+
+  void addConfiguredDish(
+    Map<String, dynamic> row, {
+    int? guest,
+    String? comment,
+    List<Map<String, dynamic>>? modifiers,
+    num? price,
+    int? dishId,
+    int? type,
+    Map<String, dynamic>? extraData,
+    bool bakeModifiers = false,
+  }) {
     if (_model.locked) {
       BlocProvider.of<AppBloc>(
         prefs.context(),
       ).add(AppEventError(model.tr('View only')));
       return;
     }
-    final row = Map<String, dynamic>.from(e as Map);
-    final d = <String, dynamic>{
-      'dish': row['f_dish'],
-      'dish_name': row['f_name'],
-      'table': _model.table,
-      'qty': 1,
-      'type': 1,
-      'row': _model.dishes.length * 100,
-      'price': row['f_price'],
-      'count_service': WaiterOrderV2.as01(row['f_service']),
-      'count_discount': WaiterOrderV2.as01(row['f_discount']),
-      'service_factor': _model.order['f_servicefactor'] ?? 0,
-      'discount_factor': _model.order['f_discountfactor'] ?? 0,
-      'f_data': WaiterOrderV2.menuItemToFData(row),
-      'store': row['f_store'],
-      'print1': row['f_print1'],
-      'print2': row['f_print2'],
-      'empty_order': _model.dishes.isEmpty,
-    };
+    final line = Map<String, dynamic>.from(row);
+    if (price != null) line['f_price'] = price;
+    if (dishId != null) line['f_dish'] = dishId;
+    if (type != null) line['f_type'] = type;
+    final guestNo = guest ?? (_model.guestCount > 1 ? _model.currentGuest : null);
+    final d = WaiterOrderV2.buildAddDishBody(
+      menuOrLine: line,
+      order: _model.order,
+      table: _model.table,
+      dishesCount: _model.dishes.length,
+      qty: (line['f_qty'] as num?) ?? 1,
+      emptyOrder: _model.dishes.isEmpty,
+      guest: guestNo,
+      comment: comment,
+      modifiers: modifiers,
+      extraData: extraData,
+    );
     BlocProvider.of<AppBloc>(prefs.context()).add(
-      AppLoadOpenOrder('Wait', WaiterOrderV2.routeAddDish, d, (err, d) {
+      AppLoadOpenOrder('Wait', WaiterOrderV2.routeAddDish, d, (err, data) async {
         if (err) {
           return;
         }
-        _model.applyOrderFromApi(d);
+        _model.applyOrderFromApi(data);
+        if (bakeModifiers && modifiers != null && modifiers.isNotEmpty && data is Map) {
+          final id = '${data['focused_dish'] ?? ''}';
+          if (id.isNotEmpty) {
+            try {
+              final r = await WaiterCall.post(
+                'engine/v2/waiter/order/set-dish-modifiers',
+                {
+                  'id': id,
+                  'modifiers': modifiers,
+                  'bill_round_to': WaiterOrderV2.billRoundTo(),
+                },
+              );
+              _model.applyOrderFromApi(r);
+            } catch (ex) {
+              BlocProvider.of<AppBloc>(prefs.context()).add(AppEventError('$ex'));
+            }
+          }
+        }
         BlocProvider.of<AppBloc>(prefs.context()).add(AppLoadDishes());
-        _scrollController.animateTo(
-          100000,
-          duration: const Duration(milliseconds: 100),
-          curve: Curves.ease,
-        );
       }, AppOpenOrderState(data: null)),
     );
   }
@@ -256,13 +338,21 @@ extension WMEOrder on WMOrder {
     );
   }
 
+  void setLineQty(Map<String, dynamic> row, num qty) {
+    _applyQtyChange(row, qty);
+  }
+
   void changeQty(dynamic ddd) {
-    if (((ddd['f_qty2'] as num?) ?? 0) > 0) {
+    final row = Map<String, dynamic>.from(ddd as Map);
+    final state = row['f_state'] is int
+        ? row['f_state'] as int
+        : int.tryParse('${row['f_state']}') ?? 0;
+    if (state != WaiterOrderV2.dishStateOk) {
       return;
     }
     final _controller = TextEditingController();
     var alert = AlertDialog(
-      title: Text('${ddd['f_name']}'),
+      title: Text('${row['f_name']}'),
       content: TextField(
         style: const TextStyle(decoration: TextDecoration.none),
         maxLines: 1,
@@ -306,18 +396,138 @@ extension WMEOrder on WMOrder {
       },
     ).then((value) {
       if (value != null && value > 0) {
-        _setDishQty(ddd, value as num);
+        _applyQtyChange(row, value as num);
       }
     });
   }
 
-  void _setDishQty(dynamic row, num newQty) {
+  void changeQty1(dynamic e) {
+    final row = Map<String, dynamic>.from(e as Map);
+    final state = row['f_state'] is int
+        ? row['f_state'] as int
+        : int.tryParse('${row['f_state']}') ?? 0;
+    if (state != WaiterOrderV2.dishStateOk) {
+      return;
+    }
+    // Printed line: +1 means one new line / one package copy (desktop getQty=1).
+    if (WaiterOrderV2.isPrintedDishRow(row)) {
+      _applyQtyChange(row, 1);
+      return;
+    }
+    final qty = ((row['f_qty1'] as num?) ?? 0) + 1;
+    _applyQtyChange(row, qty);
+  }
+
+  void _applyQtyChange(Map<String, dynamic> row, num newQty) {
+    if (newQty <= 0) {
+      return;
+    }
+    final type = row['f_type'] is int
+        ? row['f_type'] as int
+        : int.tryParse('${row['f_type']}') ?? 0;
+    final printed = WaiterOrderV2.isPrintedDishRow(row);
+
+    if (type == WaiterOrderV2.goodsTypePackage) {
+      if (printed) {
+        _duplicatePrintedPackage(row, newQty);
+      } else {
+        _setDishQty(row, newQty);
+      }
+      return;
+    }
+
+    if (printed) {
+      _addPrintedQtyAsNewLine(row, newQty);
+      return;
+    }
+
+    final emarks = row['f_emarks'];
+    if (emarks != null && '$emarks'.trim().isNotEmpty) {
+      BlocProvider.of<AppBloc>(prefs.context()).add(
+        AppEventError(
+          model.tr('The quantity of dishes with remarks cannot be changed'),
+        ),
+      );
+      return;
+    }
+    _setDishQty(row, newQty);
+  }
+
+  void _duplicatePrintedPackage(Map<String, dynamic> row, num qty) {
+    final copies = qty.floor().clamp(1, 50);
+    final body = WaiterOrderV2.withBillRound({
+      'header_id': _model.order['f_id'],
+      'package_id': row['f_id'],
+      'copies': copies,
+      'cashbox_id': prefs.cashboxId(),
+      'create_process': WaiterOrderV2.createProcess(),
+    });
+    BlocProvider.of<AppBloc>(prefs.context()).add(
+      AppLoadOpenOrder(
+        'Wait',
+        WaiterOrderV2.routeDuplicatePrintedPackage,
+        body,
+        (err, d) {
+          if (err) return;
+          _model.applyOrderFromApi(d);
+          BlocProvider.of<AppBloc>(prefs.context()).add(AppLoadDishes());
+        },
+        AppOpenOrderState(data: null),
+      ),
+    );
+  }
+
+  void _addPrintedQtyAsNewLine(Map<String, dynamic> row, num qty) {
+    // Desktop: add a new unprinted line after a printed one (shift_rows).
+    final menu = _model.menu.firstDishOfId(
+          _model.currentMenuName,
+          row['f_dish'],
+        ) ??
+        <String, dynamic>{};
+    final source = Map<String, dynamic>.from(menu.isNotEmpty ? menu : row);
+    source['f_dish'] = row['f_dish'];
+    source['f_name'] = row['f_name'];
+    source['f_type'] = row['f_type'];
+    source['f_price'] = row['f_price'];
+    source['f_store'] = row['f_store'];
+    source['f_print1'] = row['f_print1'];
+    source['f_print2'] = row['f_print2'];
+    source['f_parent'] = row['f_parent'];
+    source['f_row'] = row['f_row'];
+    source['f_service'] = row['f_service'];
+    source['f_discount'] = row['f_discount'];
+    if (menu['_f_data'] != null || menu['f_data'] != null) {
+      source['f_data'] = menu['f_data'] ?? menu['_f_data'];
+    } else {
+      source['f_data'] = row['_f_data'];
+    }
+
+    final body = WaiterOrderV2.buildAddDishBody(
+      menuOrLine: source,
+      order: _model.order,
+      table: _model.table,
+      dishesCount: _model.dishes.length,
+      qty: qty,
+      parent: '${row['f_parent'] ?? ''}',
+      shiftRows: true,
+      emptyOrder: false,
+    );
+    BlocProvider.of<AppBloc>(prefs.context()).add(
+      AppLoadOpenOrder('Wait', WaiterOrderV2.routeAddDish, body, (err, d) {
+        if (err) return;
+        _model.applyOrderFromApi(d);
+        BlocProvider.of<AppBloc>(prefs.context()).add(AppLoadDishes());
+      }, AppOpenOrderState(data: null)),
+    );
+  }
+
+  void _setDishQty(Map<String, dynamic> row, num newQty) {
     final oldQty = (row['f_qty1'] as num?) ?? 0;
     final fd = Map<String, dynamic>.from(
       (row['_f_data'] as Map?)?.cast<String, dynamic>() ?? {},
     );
     final emarks = row['f_emarks'];
-    final body = <String, dynamic>{
+    final body = WaiterOrderV2.withBillRound({
       'id': row['f_id'],
       'remove_emarks': emarks != null && '$emarks'.isNotEmpty,
       'dish': row['f_dish'],
@@ -326,7 +536,8 @@ extension WMEOrder on WMOrder {
       'new_state': WaiterOrderV2.dishStateOk,
       'data': fd,
       'order_id': _model.order['f_id'],
-    };
+      'restore_stoplist': -1,
+    });
     final deltaStop = oldQty - newQty.toDouble();
     if (deltaStop > 0) {
       body['restore_stoplist'] = deltaStop;
@@ -342,22 +553,16 @@ extension WMEOrder on WMOrder {
     );
   }
 
-  void changeQty1(dynamic e) {
-    if (((e['f_qty2'] as num?) ?? 0) > 0) {
-      return;
-    }
-    final qty = ((e['f_qty1'] as num?) ?? 0) + 1;
-    _setDishQty(e, qty);
-  }
-
   void _readQr() async {
     var v = await nav.readBarcode();
 
     if (v != null) {
       var barcode = '';
+      String? emarks;
       if (v.length == 13 || v.length == 8) {
         barcode = v;
       } else if (v.length > 28) {
+        emarks = v;
         if (v.substring(0, 6) == '000000') {
           barcode = v.substring(3, 11);
         } else if (v.substring(0, 3) == '010') {
@@ -391,18 +596,11 @@ extension WMEOrder on WMOrder {
         );
         return;
       }
-      HttpQuery('engine/picasso.waiter/')
-          .request({'class': 'waiter', 'method': 'checkQr', 'qr': v})
-          .then((reply) {
-            if (reply['status'] == 1) {
-              dish['f_emarks'] = v;
-              addDish(dish);
-            } else {
-              BlocProvider.of<AppBloc>(
-                prefs.context(),
-              ).add(AppEventError(reply['data']));
-            }
-          });
+      // Same as desktop: put emarks into line data; server rejects duplicates.
+      if (emarks != null && emarks.isNotEmpty) {
+        dish['f_emarks'] = emarks;
+      }
+      addDish(dish);
     }
   }
 }

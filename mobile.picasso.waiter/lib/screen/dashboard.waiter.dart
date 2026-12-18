@@ -49,45 +49,67 @@ extension WaiterDashboard on WMDashboard {
             return Container();
           }
 
-          return SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(children: [
-                  Expanded(
-                      child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              InkWell(
-                                  onTap: () {
-                                    filterTables(0);
-                                  },
-                                  child: Styling.text(model.tr('All'))),
-                              Styling.rowSpacingWidget(),
-                              InkWell(
-                                  onTap: () {
-                                    filterTables(-1);
-                                  },
-                                  child: Styling.text(model.tr('My'))),
-                              Styling.rowSpacingWidget(),
-                              for (final f in _model.halls) ...[
-                                InkWell(
-                                    onTap: () {
-                                      filterTables(f['f_id']);
-                                    },
-                                    child: Styling.text(f['f_name'])),
-                                Styling.rowSpacingWidget(),
-                              ]
-                            ],
-                          )))
-                ]),
-                const Divider(),
-                ...[...hallWidget()]
-              ],
-            ),
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                child: TextField(
+                  decoration: InputDecoration(
+                    hintText: UiText.t('Search table'),
+                    prefixIcon: const Icon(Icons.search),
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  onChanged: (v) {
+                    _model.tableQuery = v.trim().toLowerCase();
+                    filterTables(_model.hallFilter);
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 42,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  children: [
+                    _hallChip(model.tr('All'), 0),
+                    _hallChip(model.tr('My'), -1),
+                    for (final f in _model.halls) _hallChip('${f['f_name']}', f['f_id']),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [...hallWidget()],
+                  ),
+                ),
+              ),
+            ],
           );
         });
+  }
+
+  Widget _hallChip(String label, dynamic id) {
+    final selected = '${_model.hallFilter}' == '$id' || (_model.hallFilter == 0 && id == 0);
+    final hid = id is int ? id : int.tryParse('$id') ?? 0;
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: ChoiceChip(
+        label: Text(label),
+        selected: selected,
+        selectedColor: WaiterColors.mintDeep,
+        labelStyle: TextStyle(
+          color: selected ? Colors.white : WaiterColors.ink,
+          fontWeight: FontWeight.w600,
+        ),
+        onSelected: (_) => filterTables(hid),
+      ),
+    );
   }
 
   void filterTables(int hallid) {
@@ -133,14 +155,58 @@ extension WaiterDashboard on WMDashboard {
   }
 
   Color tableColor(dynamic table) {
+    final data = WaiterOrderV2.parseJsonMap(table['f_data']);
+    final reserved = data['f_reserved'] == 1 || data['f_reserved'] == true || '${data['f_reserved']}' == '1';
+    if (reserved && !_model.openTables.containsKey(table['f_id'])) {
+      return WaiterColors.reserved;
+    }
     if (_model.openTables.containsKey(table['f_id'])) {
       final o = _model.openTables[table['f_id']];
-      if (o['f_precheck'] > 0) {
-        return Color(0xffff9797);
-      }
-      return Color(0xff6fff76);
+      final signals = table['f_guest_signals'];
+      final bill = (o['f_precheck'] ?? 0) > 0 ||
+          (signals is List && signals.map((e) => '$e').contains('bill'));
+      if (bill) return WaiterColors.bill;
+      return WaiterColors.mintDeep;
     }
-    return Colors.white;
+    return WaiterColors.mint;
+  }
+
+  bool _onDark(dynamic table) => tableColor(table) == WaiterColors.mintDeep;
+
+  String _tableSubtitle(dynamic t) {
+    if (!_model.openTables.containsKey(t['f_id'])) {
+      if (tableColor(t) == WaiterColors.reserved) return UiText.t('Reserved');
+      return UiText.t('Available');
+    }
+    final o = _model.openTables[t['f_id']];
+    if ((o['f_precheck'] ?? 0) > 0) return UiText.t('Bill asked');
+    final data = WaiterOrderV2.parseJsonMap(t['f_data']);
+    final g = data['f_guest_count'];
+    if (g != null && '$g'.isNotEmpty && '$g' != '0' && '$g' != 'null') {
+      return '$g ${UiText.t('guests')}';
+    }
+    return '${o['f_staffname'] ?? ''}';
+  }
+
+  Future<void> _openTable(dynamic t) async {
+    final state = int.tryParse('${t['f_table_state']}') ?? 1;
+    int? guests;
+    String? note;
+    if (state < 2) {
+      final result = await Navigator.push<Map<String, dynamic>>(
+        prefs.context(),
+        MaterialPageRoute(
+          builder: (_) => OpenGuestsScreen(tableName: '${t['f_name']}'),
+        ),
+      );
+      if (result == null) return;
+      guests = int.tryParse('${result['guests']}');
+      note = '${result['note'] ?? ''}';
+    }
+    final id = int.tryParse('${t['f_id']}') ?? 0;
+    model.navigation
+        .openWaiterTable(id, guests: guests, note: note)
+        .then((value) => unlockTable(id, value));
   }
 
   dynamic orderValue(dynamic table, String key) {
@@ -164,44 +230,47 @@ extension WaiterDashboard on WMDashboard {
     return l;
   }
 
-  static const _tableTileStyle = TextStyle(color: Colors.black, fontSize: 11);
-
-  Widget _tableTileLine(String text, {FontWeight fontWeight = FontWeight.normal}) {
-    return Text(
-      text,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: _tableTileStyle.copyWith(fontWeight: fontWeight),
-    );
-  }
-
   List<Widget> tablesWidgets(int hall) {
-    final tl = hall < 0 ? myTables() : _model.filteredTables[hall];
+    final tl = hall < 0 ? myTables() : (_model.filteredTables[hall] ?? []);
+    final q = _model.tableQuery;
+    final shown = q.isEmpty
+        ? tl
+        : tl.where((t) => '${t['f_name']}'.toLowerCase().contains(q)).toList();
     return [
-      for (final t in tl) ...[
+      for (final t in shown) ...[
         InkWell(
-            onTap: () {
-              model.navigation
-                  .openWaiterTable(t['f_id'])
-                  .then((value) => unlockTable(t['f_id'], value));
-            },
+            onTap: () => _openTable(t),
             child: Container(
-              padding: const EdgeInsets.all(4),
-              margin: const EdgeInsets.all(3),
+              padding: const EdgeInsets.all(8),
+              margin: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                border:
-                    Border.fromBorderSide(BorderSide(color: Colors.black12)),
+                borderRadius: BorderRadius.circular(16),
                 color: tableColor(t),
               ),
-              height: 100,
-              width: 100,
+              height: 96,
+              width: 104,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _tableTileLine('${t['f_name']}', fontWeight: FontWeight.w600),
-                  _tableTileLine(orderValue(t, 'f_staffname')),
+                  Text(
+                    '${t['f_name']}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: _onDark(t) ? Colors.white : WaiterColors.ink,
+                    ),
+                  ),
                   const Spacer(),
-                  _tableTileLine('${orderValue(t, 'f_amounttotal')}'),
+                  Text(
+                    _tableSubtitle(t),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: _onDark(t) ? Colors.white70 : WaiterColors.ink.withValues(alpha: 0.7),
+                    ),
+                  ),
                 ],
               ),
             ))
@@ -221,7 +290,7 @@ extension WaiterDashboard on WMDashboard {
     }
     BlocProvider.of<AppBloc>(prefs.context()).add(AppEventLoading(
         'Wait',
-        'engine/v2/waiter/order/unlock-table',
+        WaiterOrderV2.routeUnlockTable,
         {
           'table': id,
           'locksrc': 'mobilewaiter-${prefs.getInt('userid')}',

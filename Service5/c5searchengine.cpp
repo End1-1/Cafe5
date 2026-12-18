@@ -1,6 +1,7 @@
 #include "c5searchengine.h"
 #include <QElapsedTimer>
 #include <QJsonArray>
+#include <QRegularExpression>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTimer>
@@ -35,7 +36,7 @@ QString digitsOnly(const QString &s)
     return out;
 }
 
-PartnerItem makePartnerItem(int id, const QString &tin, const QString &taxName, const QString &name, const QString &phone)
+PartnerItem makePartnerItem(int id, int category, const QString &tin, const QString &taxName, const QString &name, const QString &phone)
 {
     const QString phoneDigits = digitsOnly(phone);
     QString searchable = QStringLiteral("%1 %2 %3 %4")
@@ -47,6 +48,7 @@ PartnerItem makePartnerItem(int id, const QString &tin, const QString &taxName, 
     }
     PartnerItem p;
     p.id = id;
+    p.category = category;
     p.tin = tin;
     p.taxName = taxName;
     p.contactName = name;
@@ -54,6 +56,24 @@ PartnerItem makePartnerItem(int id, const QString &tin, const QString &taxName, 
     p.nameLower = searchable;
     p.words = searchable.split(QLatin1Char(' '), Qt::SkipEmptyParts);
     return p;
+}
+
+bool goodsBarcodeEquals(const GoodsItem &si, const QString &needle)
+{
+    const QString want = needle.trimmed();
+    if (want.isEmpty() || si.barcode.trimmed().isEmpty()) {
+        return false;
+    }
+    if (si.barcode.trimmed().compare(want, Qt::CaseInsensitive) == 0) {
+        return true;
+    }
+    const QStringList codes = si.barcode.split(QRegularExpression("[,;]+"), Qt::SkipEmptyParts);
+    for (QString code : codes) {
+        if (code.trimmed().compare(want, Qt::CaseInsensitive) == 0) {
+            return true;
+        }
+    }
+    return false;
 }
 
 bool partnerMatchesQuery(const PartnerItem &si, const QStringList &qwords)
@@ -95,13 +115,8 @@ SELECT
     g.f_group AS f_group_id, 
     gr.f_name AS f_group_name,
     g.f_name,
-    g.f_scancode,
-    TRIM(BOTH ', ' FROM CONCAT_WS(', ',
-        NULLIF(g.f_scancode, ''),
-        NULLIF(GROUP_CONCAT(DISTINCT CASE
-            WHEN gm.f_id IS NOT NULL AND gm.f_id <> IFNULL(g.f_scancode, '') THEN gm.f_id
-        END SEPARATOR ', '), '')
-    )) AS f_barcode,
+    IFNULL(g.f_scancode, '') AS f_scancode,
+    IFNULL(g.f_scancode, '') AS f_barcode,
     u.f_name AS f_unit_name,
     gp.f_price1, 
     gp.f_price1disc, 
@@ -112,14 +127,30 @@ SELECT
     COALESCE(g.f_type, 0) AS f_type,
     COALESCE(g.f_store_doc, 1) AS f_store_doc
 FROM c_goods g
-LEFT JOIN c_goods_multiscancode gm ON gm.f_goods = g.f_id
 LEFT JOIN c_groups gr ON gr.f_id = g.f_group
 LEFT JOIN c_units u ON u.f_id = g.f_unit
-LEFT JOIN c_goods_prices gp ON gp.f_goods = g.f_id AND gp.f_currency = 1
+LEFT JOIN (
+    SELECT f_goods,
+           MIN(f_price1) AS f_price1,
+           MIN(f_price1disc) AS f_price1disc,
+           MIN(f_price2) AS f_price2,
+           MIN(f_price2disc) AS f_price2disc
+    FROM c_goods_prices
+    WHERE f_currency = 1
+    GROUP BY f_goods
+) gp ON gp.f_goods = g.f_id
 %where%
-GROUP BY g.f_id
 ORDER BY g.f_name
     )";
+
+static QString goodsBarcode(Database &db)
+{
+    const QString scancode = db.string("f_scancode").trimmed();
+    if (!scancode.isEmpty()) {
+        return scancode;
+    }
+    return db.string("f_barcode").trimmed();
+}
 
 QReadWriteLock mStoragesLock;
 QReadWriteLock mGoodsLock;
@@ -516,14 +547,14 @@ void C5SearchEngine::init(const QString &databaseName, const QString &serverKey)
     tmp2.reserve(4096);
     if (execOrLog("goods", QString(mSqlGoods).replace("%where%", " where g.f_enabled=1 "))) {
         while (db.next()) {
-            QString name = db.string("f_group_name") + " " + db.string("f_name") + " " + db.string("f_barcode");
             GoodsItem g;
             g.id = db.integer("f_id");
             g.groupId = db.integer("f_group_id");
             g.groupName = db.string("f_group_name");
             g.name = db.string("f_name");
             g.unitName = db.string("f_unit_name");
-            g.barcode = db.string("f_barcode");
+            g.barcode = goodsBarcode(db);
+            const QString name = g.groupName + " " + g.name + " " + g.barcode;
             g.lastInputPrice = db.doubleValue("f_lastinput");
             g.price1 = db.doubleValue("f_price1");
             g.price1disc = db.doubleValue("f_price1disc");
@@ -544,12 +575,13 @@ void C5SearchEngine::init(const QString &databaseName, const QString &serverKey)
     QVector<PartnerItem> tmp3;
     tmp3.reserve(256);
     if (execOrLog("partners", R"(
-    select p.f_id, p.f_taxcode, p.f_taxname, p.f_name, p.f_phone
+    select p.f_id, p.f_category, p.f_taxcode, p.f_taxname, p.f_name, p.f_phone
     from c_partners p
     order by p.f_name
     )")) {
         while (db.next()) {
             tmp3.append(makePartnerItem(db.integer("f_id"),
+                                        db.integer("f_category"),
                                         db.string("f_taxcode"),
                                         db.string("f_taxname"),
                                         db.string("f_name"),
@@ -836,14 +868,14 @@ QString C5SearchEngine::reloadDictionary(const QJsonObject &jo, const SocketStru
         tmp.reserve(4096);
         db.exec(QString(mSqlGoods).replace("%where%", " where g.f_enabled=1 "));
         while (db.next()) {
-            QString name = db.string("f_group_name") + " " + db.string("f_name") + " " + db.string("f_barcode");
             GoodsItem g;
             g.id = db.integer("f_id");
             g.groupId = db.integer("f_group_id");
             g.groupName = db.string("f_group_name");
             g.name = db.string("f_name");
             g.unitName = db.string("f_unit_name");
-            g.barcode = db.string("f_barcode");
+            g.barcode = goodsBarcode(db);
+            const QString name = g.groupName + " " + g.name + " " + g.barcode;
             g.lastInputPrice = db.doubleValue("f_lastinput");
             g.price1 = db.doubleValue("f_price1");
             g.price1disc = db.doubleValue("f_price1disc");
@@ -864,12 +896,13 @@ QString C5SearchEngine::reloadDictionary(const QJsonObject &jo, const SocketStru
         QVector<PartnerItem> tmp;
         tmp.reserve(256);
         db.exec(R"(
-        select p.f_id, p.f_taxcode, p.f_taxname, p.f_name, p.f_phone
+        select p.f_id, p.f_category, p.f_taxcode, p.f_taxname, p.f_name, p.f_phone
         from c_partners p
         order by p.f_name
         )");
         while (db.next()) {
             tmp.append(makePartnerItem(db.integer("f_id"),
+                                       db.integer("f_category"),
                                        db.string("f_taxcode"),
                                        db.string("f_taxname"),
                                        db.string("f_name"),
@@ -1279,7 +1312,7 @@ QString C5SearchEngine::searchUpdatePartnerCache(const QJsonObject &jo)
     jrep["actionId"] = jo["actionId"];
     const QString databaseName = jo["database"].toString();
     QString sql = QString::fromStdString(R"sql(
-        select f_id, f_taxname, coalesce(f_taxcode, '') as f_taxcode, f_price_politic,
+        select f_id, f_category, f_taxname, coalesce(f_taxcode, '') as f_taxcode, f_price_politic,
         f_address, f_permanent_discount,
         f_phone, f_contact, f_name
         from c_partners where f_state>0 and f_id=:f_id
@@ -1307,6 +1340,7 @@ QString C5SearchEngine::searchUpdatePartnerCache(const QJsonObject &jo)
 
     if (db.next()) {
         pi = makePartnerItem(db.integer("f_id"),
+                             db.integer("f_category"),
                              db.string("f_taxcode"),
                              db.string("f_taxname"),
                              db.string("f_name"),
@@ -1444,7 +1478,6 @@ QString C5SearchEngine::searchGoodsItem(const QJsonObject &jo, const SocketStruc
     jrep["barcode"] = barcode;
 
     QString needle = jo["lower_name"].toString().trimmed();
-    QStringList qwords = needle.split(' ', Qt::SkipEmptyParts);
 
     int groupId = jo.contains("group_id") ? jo.value("group_id").toInt() : 0;
     const int requestedLimit = jo.value("limit").toInt();
@@ -1482,46 +1515,21 @@ QString C5SearchEngine::searchGoodsItem(const QJsonObject &jo, const SocketStruc
             bool match = false;
 
             // Сценарий 1: Поиск по штрихкоду
-            if (!barcode.isEmpty()) {
-                // si.barcode может содержать список через запятую из-за GROUP_CONCAT
-                QStringList barcodes = si.barcode.split(',', Qt::SkipEmptyParts);
-                for (const QString &b : barcodes) {
-                    if (b.trimmed() == barcode) {
-                        match = true;
-                        break;
-                    }
-                }
-
-                if (!match) {
-                    continue;
-                }
+            if (groupId > 0 && si.groupId != groupId) {
+                continue;
             }
-            // Сценарий 2: Поиск по группе и названию (если barcode не задан)
-            else {
-                // Фильтр по группе (если groupId > 0)
-                if (groupId > 0 && si.groupId != groupId) {
-                    continue;
-                }
 
-                // Поиск по словам (каждое слово из запроса должно быть началом какого-то слова в товаре)
+            if (!barcode.isEmpty()) {
+                match = goodsBarcodeEquals(si, barcode);
+            } else if (!needle.isEmpty()) {
+                // Название — вхождение без регистра. Штрихкод — только полное совпадение.
+                match = si.name.contains(needle, Qt::CaseInsensitive) || goodsBarcodeEquals(si, needle);
+            } else {
                 match = true;
-                for (const QString &qw : qwords) {
-                    bool found = false;
-                    for (const QString &w : si.words) {
-                        if (w.startsWith(qw, Qt::CaseInsensitive)) {
-                            found = true;
-                            break;
-                        }
-                    }
-                    if (!found) {
-                        match = false;
-                        break;
-                    }
-                }
+            }
 
-                if (!match) {
-                    continue;
-                }
+            if (!match) {
+                continue;
             }
 
             if (remainingSkip > 0) {
@@ -1658,12 +1666,11 @@ QString C5SearchEngine::updateDictionary(const QJsonObject &jo, const SocketStru
         GoodsItem gi;
 
         if (db.next()) {
-            QString name = db.string("f_group_name") + " " + db.string("f_name") + " " + db.string("f_barcode");
             gi.id = db.integer("f_id");
             gi.groupId = db.integer("f_group_id");
             gi.groupName = db.string("f_group_name");
             gi.name = db.string("f_name");
-            gi.barcode = db.string("f_barcode");
+            gi.barcode = goodsBarcode(db);
             gi.unitName = db.string("f_unit_name");
             gi.lastInputPrice = db.doubleValue("f_lastinput");
             gi.price1 = db.doubleValue("f_price1");
@@ -1673,6 +1680,7 @@ QString C5SearchEngine::updateDictionary(const QJsonObject &jo, const SocketStru
             gi.adgt = db.string("f_adgt");
             gi.type = db.integer("f_type");
             gi.storeDoc = db.integer("f_store_doc") != 0;
+            const QString name = gi.groupName + " " + gi.name + " " + gi.barcode;
             gi.nameLower = name.toLower();
             gi.words = name.toLower().split(" ", Qt::SkipEmptyParts);
         } else {
@@ -1793,7 +1801,7 @@ QString C5SearchEngine::updateDictionary(const QJsonObject &jo, const SocketStru
         QWriteLocker wl(&mPartnersLock);
         db[":f_id"] = jo.value("id").toInt();
         db.exec(R"(
-        select p.f_id, p.f_taxcode, p.f_taxname, p.f_name, p.f_phone
+        select p.f_id, p.f_category, p.f_taxcode, p.f_taxname, p.f_name, p.f_phone
         from c_partners p
         where p.f_id=:f_id
         )");
@@ -1801,6 +1809,7 @@ QString C5SearchEngine::updateDictionary(const QJsonObject &jo, const SocketStru
 
         if (db.next()) {
             pi = makePartnerItem(db.integer("f_id"),
+                                 db.integer("f_category"),
                                  db.string("f_taxcode"),
                                  db.string("f_taxname"),
                                  db.string("f_name"),

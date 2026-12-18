@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
+import 'package:picassowaiter/theme/app_lang.dart';
+import 'package:picassowaiter/theme/ui_text.dart';
 import 'package:picassowaiter/bloc/app_bloc.dart';
 import 'package:picassowaiter/bloc/app_cubits.dart';
 import 'package:picassowaiter/bloc/question_bloc.dart';
@@ -32,17 +34,32 @@ class WMModel {
 
   WMModel() {
     navigation = Navigation(this);
-    serverTextController.text = prefs.string('serveraddress');
+    serverTextController.text = prefs.serverAddress();
     serverUserTextController.text = prefs.string('server_user');
     serverPasswordTextController.text = prefs.string('server_password');
   }
 
   String tr(String s) {
-    return Res.tr[s] ?? s;
+    if (UiText.has(s)) return UiText.t(s);
+    if (AppLang.code == 'hy') return Res.tr[s] ?? s;
+    return s;
+  }
+
+  void applyTestServer() {
+    serverTextController.text = Prefs.defaultServerAddress;
+    prefs.setBool('https', Prefs.defaultUseHttps);
   }
 
   void saveServerConfig() {
-    prefs.setString('serveraddress', serverTextController.text.trim());
+    var host = serverTextController.text.trim();
+    if (host.isEmpty) {
+      host = Prefs.defaultServerAddress;
+      serverTextController.text = host;
+    }
+    prefs.setString('serveraddress', host);
+    if (prefs.getBool('https') == null) {
+      prefs.setBool('https', Prefs.defaultUseHttps);
+    }
     WaiterAuth.saveProgramCredentials(
       serverUserTextController.text.trim(),
       serverPasswordTextController.text,

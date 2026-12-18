@@ -14,8 +14,8 @@ class WaiterPrintClient {
       return Uri.parse(trimmed);
     }
     final path = trimmed.startsWith('/') ? trimmed.substring(1) : trimmed;
-    final https = prefs.getBool('https') ?? false;
-    final host = prefs.string('serveraddress');
+    final https = prefs.useHttps();
+    final host = prefs.serverAddress();
     return https ? Uri.https(host, path) : Uri.http(host, path);
   }
 

@@ -9,7 +9,12 @@ import 'package:picassowaiter/utils/http_query.dart';
 import 'package:picassowaiter/utils/prefs.dart';
 import 'package:picassowaiter/utils/styles.dart';
 import 'package:picassowaiter/utils/waiter_init_v2.dart';
+import 'package:picassowaiter/utils/waiter_order_v2.dart';
 
+import 'package:picassowaiter/screen/flow/house_flow.dart';
+import 'package:picassowaiter/theme/ui_text.dart';
+import 'package:picassowaiter/theme/waiter_colors.dart';
+import 'package:picassowaiter/ui/waiter_chrome.dart';
 import 'app.dart';
 
 part 'dashboard.model.dart';
@@ -29,15 +34,23 @@ class WMDashboard extends WMApp {
 
   @override
   String titleText() {
-    return Prefs.config['first_page_title'] ?? 'Picasso';
+    return UiText.t('Tables');
   }
 
   @override
   List<Widget> actions() {
     return [
-      IconButton(onPressed: getDashboard, icon: const Icon(Icons.refresh)),
-      IconButton(onPressed: model.menuRaise, icon: const Icon(Icons.menu))
+      IconButton(onPressed: getDashboard, icon: const Icon(Icons.refresh, color: Colors.white)),
+      IconButton(
+        onPressed: () => showWaiterSheet(prefs.context(), model, onSync: getDashboard),
+        icon: const Icon(Icons.menu, color: Colors.white),
+      ),
     ];
+  }
+
+  @override
+  Widget? bottomBar(BuildContext context) {
+    return const WaiterBottomNav(index: 0);
   }
 
   @override

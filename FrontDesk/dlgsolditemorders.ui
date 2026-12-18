@@ -49,6 +49,11 @@
      </column>
      <column>
       <property name="text">
+       <string>Cash session</string>
+      </property>
+     </column>
+     <column>
+      <property name="text">
        <string>Order</string>
       </property>
      </column>

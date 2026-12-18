@@ -619,6 +619,260 @@
        </item>
       </layout>
      </widget>
+     <widget class="QWidget" name="tabWebsale">
+      <attribute name="title">
+       <string>External site</string>
+      </attribute>
+      <layout class="QVBoxLayout" name="vlWebsaleTab">
+       <item>
+        <widget class="QLabel" name="lbWebsaleHint">
+         <property name="text">
+          <string>Partner catalog as the external site sees it: names, prices, stock, photos. Cart is local only for testing PurchaseCreate.</string>
+         </property>
+         <property name="wordWrap">
+          <bool>true</bool>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="hlWebsaleEndpoint">
+         <item>
+          <widget class="QLabel" name="lbWebsaleHost">
+           <property name="text">
+            <string>Host</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLineEdit" name="leWebsaleHost">
+           <property name="placeholderText">
+            <string>host only, e.g. msarar.picassocloud.com</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="lbWebsaleBearer">
+           <property name="text">
+            <string>Bearer</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLineEdit" name="leWebsaleBearer">
+           <property name="placeholderText">
+            <string>websale API token</string>
+           </property>
+           <property name="echoMode">
+            <enum>QLineEdit::Password</enum>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="btnWebsaleLoad">
+           <property name="text">
+            <string>Load</string>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="hlWebsaleBody">
+         <item>
+          <layout class="QVBoxLayout" name="vlWebsaleCatalog">
+           <item>
+            <layout class="QHBoxLayout" name="hlWebsaleFilters">
+             <item>
+              <widget class="QLabel" name="lbWebsaleLang">
+               <property name="text">
+                <string>Language</string>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QComboBox" name="cbWebsaleLang"/>
+             </item>
+             <item>
+              <widget class="QLabel" name="lbWebsaleGroup">
+               <property name="text">
+                <string>Group</string>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QComboBox" name="cbWebsaleGroup"/>
+             </item>
+             <item>
+              <widget class="QLineEdit" name="leWebsaleSearch">
+               <property name="placeholderText">
+                <string>Search</string>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <spacer name="spWebsaleFilters">
+               <property name="orientation">
+                <enum>Qt::Horizontal</enum>
+               </property>
+               <property name="sizeHint" stdset="0">
+                <size>
+                 <width>20</width>
+                 <height>20</height>
+                </size>
+               </property>
+              </spacer>
+             </item>
+            </layout>
+           </item>
+           <item>
+            <widget class="QListWidget" name="lstWebsale">
+             <property name="movement">
+              <enum>QListView::Static</enum>
+             </property>
+             <property name="flow">
+              <enum>QListView::LeftToRight</enum>
+             </property>
+             <property name="isWrapping" stdset="0">
+              <bool>true</bool>
+             </property>
+             <property name="resizeMode">
+              <enum>QListView::Adjust</enum>
+             </property>
+             <property name="viewMode">
+              <enum>QListView::IconMode</enum>
+             </property>
+             <property name="uniformItemSizes">
+              <bool>true</bool>
+             </property>
+             <property name="spacing">
+              <number>10</number>
+             </property>
+             <property name="iconSize">
+              <size>
+               <width>110</width>
+               <height>110</height>
+              </size>
+             </property>
+             <property name="gridSize">
+              <size>
+               <width>176</width>
+               <height>232</height>
+              </size>
+             </property>
+             <property name="wordWrap">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QLabel" name="lbWebsaleMeta">
+             <property name="text">
+              <string/>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </item>
+         <item>
+          <widget class="QGroupBox" name="gbWebsaleCart">
+           <property name="title">
+            <string>Cart</string>
+           </property>
+           <property name="minimumSize">
+            <size>
+             <width>320</width>
+             <height>0</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>380</width>
+             <height>16777215</height>
+            </size>
+           </property>
+           <layout class="QVBoxLayout" name="vlWebsaleCart">
+            <item>
+             <widget class="QTableWidget" name="tblWebsaleCart">
+              <property name="columnCount">
+               <number>4</number>
+              </property>
+              <property name="selectionBehavior">
+               <enum>QAbstractItemView::SelectRows</enum>
+              </property>
+              <property name="selectionMode">
+               <enum>QAbstractItemView::SingleSelection</enum>
+              </property>
+              <property name="editTriggers">
+               <set>QAbstractItemView::DoubleClicked|QAbstractItemView::EditKeyPressed|QAbstractItemView::SelectedClicked</set>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QLabel" name="lbWebsaleCartTotal">
+              <property name="text">
+               <string>Total: 0</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <layout class="QHBoxLayout" name="hlWebsalePay">
+              <item>
+               <widget class="QLabel" name="lbWebsalePay">
+                <property name="text">
+                 <string>Payment</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QComboBox" name="cbWebsalePay"/>
+              </item>
+             </layout>
+            </item>
+            <item>
+             <layout class="QHBoxLayout" name="hlWebsaleCartAct">
+              <item>
+               <widget class="QPushButton" name="btnWebsaleCartClear">
+                <property name="text">
+                 <string>Clear cart</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QPushButton" name="btnWebsaleCartRemove">
+                <property name="text">
+                 <string>Remove</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <spacer name="spWebsaleCartAct">
+                <property name="orientation">
+                 <enum>Qt::Horizontal</enum>
+                </property>
+                <property name="sizeHint" stdset="0">
+                 <size>
+                  <width>20</width>
+                  <height>20</height>
+                 </size>
+                </property>
+               </spacer>
+              </item>
+              <item>
+               <widget class="QPushButton" name="btnWebsalePlaceOrder">
+                <property name="text">
+                 <string>Place order</string>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </item>
+           </layout>
+          </widget>
+         </item>
+        </layout>
+       </item>
+      </layout>
+     </widget>
      <widget class="QWidget" name="tabSettings">
       <attribute name="title">
        <string>Settings</string>

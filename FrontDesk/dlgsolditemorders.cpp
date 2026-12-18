@@ -53,11 +53,12 @@ DlgSoldItemOrders::DlgSoldItemOrders(C5User *user,
     ui->tbl->setColumnHidden(0, true);
     ui->tbl->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     ui->tbl->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
-    ui->tbl->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
-    ui->tbl->horizontalHeader()->setSectionResizeMode(4, QHeaderView::ResizeToContents);
+    ui->tbl->horizontalHeader()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
+    ui->tbl->horizontalHeader()->setSectionResizeMode(4, QHeaderView::Stretch);
     ui->tbl->horizontalHeader()->setSectionResizeMode(5, QHeaderView::ResizeToContents);
     ui->tbl->horizontalHeader()->setSectionResizeMode(6, QHeaderView::ResizeToContents);
     ui->tbl->horizontalHeader()->setSectionResizeMode(7, QHeaderView::ResizeToContents);
+    ui->tbl->horizontalHeader()->setSectionResizeMode(8, QHeaderView::ResizeToContents);
 
     connect(ui->buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
     connect(ui->tbl, &QTableWidget::cellDoubleClicked, this, &DlgSoldItemOrders::onTableDoubleClicked);
@@ -107,7 +108,7 @@ void DlgSoldItemOrders::fillTable(const QJsonObject &response)
         const QJsonArray row = rows.at(r).toArray();
         for (int c = 0; c < row.size() && c < ui->tbl->columnCount(); ++c) {
             const QString text = row.at(c).toVariant().toString();
-            const Qt::Alignment align = (c >= 5)
+            const Qt::Alignment align = (c >= 6)
                                             ? (Qt::AlignRight | Qt::AlignVCenter)
                                             : (Qt::AlignLeft | Qt::AlignVCenter);
             ui->tbl->setItem(r, c, makeItem(text, align));

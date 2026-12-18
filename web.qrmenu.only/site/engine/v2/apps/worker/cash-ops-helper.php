@@ -827,12 +827,12 @@ function cash_ops_drawer_balance(object $db, int $cashboxId, int $currencyId = 1
     )->fetch_assoc();
     if (!$closed) {
         $row = $db->select(
-            "SELECT COALESCE(SUM(f_debit), 0) - COALESCE(SUM(f_credit), 0) AS f_net
-             FROM cash_operations
-             WHERE f_cashbox_id = ? AND COALESCE(f_currency_id, 1) = ?
-               AND f_affects_float = 1 AND f_datetime <= ?",
-            "iis",
-            [$cashboxId, $currencyId, $asOf]
+        "SELECT COALESCE(SUM(f_debit), 0) - COALESCE(SUM(f_credit), 0) AS f_net
+         FROM cash_operations
+         WHERE f_cashbox_id = ? AND COALESCE(f_currency_id, 1) = ?
+           AND f_affects_float = 1 AND f_operation_type NOT IN (?, ?) AND f_datetime <= ?",
+            "iiiis",
+            [$cashboxId, $currencyId, CASH_OP_CASH_SHORTAGE, CASH_OP_CASH_OVERAGE, $asOf]
         )->fetch_assoc();
         return round((float)($row["f_net"] ?? 0) + $unboundSalary, 2);
     }
@@ -854,10 +854,11 @@ function cash_ops_drawer_balance(object $db, int $cashboxId, int $currencyId = 1
         "SELECT COALESCE(SUM(f_debit), 0) - COALESCE(SUM(f_credit), 0) AS f_net
          FROM cash_operations
          WHERE f_cashbox_id = ? AND COALESCE(f_currency_id, 1) = ?
-           AND f_affects_float = 1 AND COALESCE(f_session_id, 0) = 0
+           AND f_affects_float = 1 AND f_operation_type NOT IN (?, ?)
+           AND COALESCE(f_session_id, 0) = 0
            AND f_datetime > ? AND f_datetime <= ?",
-        "iiss",
-        [$cashboxId, $currencyId, (string)$closed["f_date_close"], $asOf]
+        "iiiiss",
+        [$cashboxId, $currencyId, CASH_OP_CASH_SHORTAGE, CASH_OP_CASH_OVERAGE, (string)$closed["f_date_close"], $asOf]
     )->fetch_assoc();
     return round($base + (float)($row["f_net"] ?? 0) + $unboundSalary, 2);
 }
@@ -930,21 +931,80 @@ function cash_ops_float_net(
         "SELECT COALESCE(SUM(f_debit), 0) - COALESCE(SUM(f_credit), 0) AS f_net
          FROM cash_operations
          WHERE f_cashbox_id = ? AND COALESCE(f_currency_id, 1) = ?
-           AND f_affects_float = 1 AND f_datetime <= ?
+           AND f_affects_float = 1 AND f_operation_type NOT IN (?, ?) AND f_datetime <= ?
            AND (f_session_id = ? OR (COALESCE(f_session_id, 0) = 0 AND f_datetime >= ?))",
-        "iisis",
-        [$cashboxId, $currencyId, $until, $sessionId, $openedAt]
+        "iiiisis",
+        [$cashboxId, $currencyId, CASH_OP_CASH_SHORTAGE, CASH_OP_CASH_OVERAGE, $until, $sessionId, $openedAt]
     )->fetch_assoc();
     return (float)($row["f_net"] ?? 0);
 }
 
 /**
+ * Post the count gap so the cashbox balance becomes the counted amount.
+ * Shortage is money out, overage is money in. The row does not move the drawer
+ * by itself: the counted amount is stored as the new balance base.
+ *
+ * @param object $db Auth-like with insert()
+ * @param float $diff counted - shown balance (negative = shortage)
+ */
+function cash_ops_post_count_adjustment(
+    object $db,
+    int $cashboxId,
+    int $sessionId,
+    int $userId,
+    int $currencyId,
+    float $diff,
+    string $datetime,
+    string $stage
+): void {
+    $diff = round($diff, 2);
+    if ($cashboxId <= 0 || abs($diff) < 0.009) {
+        return;
+    }
+    $overage = $diff > 0;
+    $amount = abs($diff);
+    $comment = ($overage ? "Cash overage" : "Cash shortage") . " on " . $stage . ": " . number_format($amount, 2, ".", "");
+    cash_ops_insert($db, [
+        "f_cashbox_id" => $cashboxId,
+        "f_session_id" => $sessionId,
+        "f_order_id" => "",
+        "f_user" => $userId,
+        "f_operation_type" => $overage ? CASH_OP_CASH_OVERAGE : CASH_OP_CASH_SHORTAGE,
+        "f_datetime" => $datetime,
+        "f_debit" => $overage ? $amount : 0,
+        "f_credit" => $overage ? 0 : $amount,
+        "f_currency_id" => $currencyId > 0 ? $currencyId : 1,
+        "f_affects_float" => 0,
+        "f_comment" => mb_substr($comment, 0, 255),
+    ]);
+}
+
+/**
+ * Whether this cash row changes the real drawer balance.
+ * Count shortage and overage are the snap to the counted amount, not a second movement.
+ *
+ * @param array<string,mixed> $op
+ */
+function cash_ops_row_moves_drawer(array $op): bool
+{
+    $type = (int)($op["f_operation_type"] ?? 0);
+    if ($type === CASH_OP_CASH_SHORTAGE || $type === CASH_OP_CASH_OVERAGE) {
+        return false;
+    }
+    if (!empty($op["f_affects_float"])) {
+        return true;
+    }
+    return $type === CASH_OP_SALARIES
+        && (int)($op["f_session_id"] ?? 0) === 0;
+}
+
+/**
  * Log a shortage/overage found on shift open or close into cash_discrepancy (to be resolved later).
- * The gap is not a cash movement and does not change the drawer balance.
+ * The counted amount is the new balance base. The gap is also posted as a cash row.
  * Skipped silently while the table does not exist yet (DB update not applied).
  *
  * @param object $db Auth-like with select()/insert()
- * @param float $diff counted - expected (negative = shortage)
+ * @param float $diff counted - shown balance (negative = shortage)
  */
 function cash_discrepancy_log(
     object $db,
@@ -990,9 +1050,10 @@ function cash_ops_session_expected_cash(object $db, int $sessionId, float|int|st
     $row = $db->select(
         "SELECT COALESCE(SUM(f_debit), 0) - COALESCE(SUM(f_credit), 0) AS f_net
          FROM cash_operations
-         WHERE f_session_id = ? AND f_affects_float = 1",
-        "i",
-        [$sessionId]
+         WHERE f_session_id = ? AND f_affects_float = 1
+           AND f_operation_type NOT IN (?, ?)",
+        "iii",
+        [$sessionId, CASH_OP_CASH_SHORTAGE, CASH_OP_CASH_OVERAGE]
     )->fetch_assoc();
     $net = (float)($row["f_net"] ?? 0);
     if ($sessionId <= 0) {

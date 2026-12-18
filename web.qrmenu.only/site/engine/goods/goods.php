@@ -98,6 +98,93 @@ class Goods extends PClass
         $this->result["packaging_variants"] = $packAsBase;
 
         // Places that block deleteGoods() (except legacy d_recipes — those are deleted on remove).
+        $this->result["used_in_recipes"] = $this->usedInRecipesList((int)$this->id);
+
+        $this->echoResult();
+    }
+
+    /**
+     * Replace current goods with another component in selected complectation/packaging recipes.
+     * Params: id (old goods), new_goods, items: [{f_id, f_source}, ...]
+     */
+    public function replaceInRecipes()
+    {
+        $oldId = (int)$this->id;
+        $newId = (int)($this->params->new_goods ?? 0);
+        if ($oldId <= 0) {
+            exitError(tr("Goods is not saved"));
+        }
+        if ($newId <= 0) {
+            exitError(tr("Select goods"));
+        }
+        if ($newId === $oldId) {
+            exitError(tr("Cannot replace with the same goods"));
+        }
+        $newExists = $this->stmtall("select f_id from c_goods where f_id=?", "i", [$newId])->fetch_assoc();
+        if (empty($newExists)) {
+            exitError(tr("Goods not found"));
+        }
+
+        $items = $this->params->items ?? [];
+        if (is_object($items)) {
+            $items = (array)$items;
+        }
+        if (!is_array($items) || count($items) === 0) {
+            exitError(tr("Nothing selected"));
+        }
+
+        $this->db->begin_transaction();
+        $replaced = 0;
+        foreach ($items as $it) {
+            $row = is_object($it) ? get_object_vars($it) : (array)$it;
+            $baseId = (int)($row["f_id"] ?? 0);
+            $source = (string)($row["f_source"] ?? "");
+            if ($baseId <= 0) {
+                continue;
+            }
+            if ($source === "Own complectation") {
+                $this->db->rollback();
+                exitError(tr("Own complectation cannot be replaced this way"));
+            }
+            if ($source === "Complectation") {
+                if ($newId === $baseId) {
+                    $this->db->rollback();
+                    exitError(tr("Cannot add the same goods as a component"));
+                }
+                if (!$this->replaceComplectationComponent($baseId, $oldId, $newId)) {
+                    $this->db->rollback();
+                    exitError(tr("Component not found in recipe") . " #" . $baseId);
+                }
+                $replaced++;
+            } elseif ($source === "Packaging") {
+                if ($newId === $baseId) {
+                    $this->db->rollback();
+                    exitError(tr("Packaging cannot be the same as the base goods"));
+                }
+                $err = $this->replacePackagingComponent($baseId, $oldId, $newId);
+                if ($err !== "") {
+                    $this->db->rollback();
+                    exitError($err);
+                }
+                $replaced++;
+            } else {
+                $this->db->rollback();
+                exitError(tr("Unknown source"));
+            }
+        }
+        if ($replaced === 0) {
+            $this->db->rollback();
+            exitError(tr("Nothing selected"));
+        }
+        $this->db->commit();
+
+        $this->result["replaced"] = $replaced;
+        $this->result["used_in_recipes"] = $this->usedInRecipesList($oldId);
+        $this->echoResult();
+    }
+
+    private function usedInRecipesList(int $goodsId): array
+    {
         $usedInRecipes = [];
 
         $asComponent = $this->stmtall(
@@ -114,35 +201,14 @@ class Goods extends PClass
              WHERE c.f_goods = ?
              ORDER BY gr.f_name, gb.f_name",
             "i",
-            [$this->id]
+            [$goodsId]
         )->fetch_all(MYSQLI_ASSOC);
         foreach ($asComponent as $row) {
             $row["f_source"] = "Complectation";
             $usedInRecipes[] = $row;
         }
 
-        $ownComplect = $this->stmtall(
-            "SELECT COUNT(*) AS cnt,
-                    COALESCE(MAX(g.f_name), '') AS f_name,
-                    COALESCE(MAX(gr.f_name), '') AS f_group_name
-             FROM c_goods_complectation c
-             LEFT JOIN c_goods g ON g.f_id = c.f_base
-             LEFT JOIN c_groups gr ON gr.f_id = g.f_group
-             WHERE c.f_base = ?",
-            "i",
-            [$this->id]
-        )->fetch_assoc();
-        $ownCnt = (int)($ownComplect["cnt"] ?? 0);
-        if ($ownCnt > 0) {
-            $usedInRecipes[] = [
-                "f_id" => (int)$this->id,
-                "f_group_name" => $ownComplect["f_group_name"] ?? "",
-                "f_name" => $ownComplect["f_name"] ?? "",
-                "f_qty" => $ownCnt,
-                "f_unit_name" => "",
-                "f_source" => "Own complectation",
-            ];
-        }
+        // Own recipe (f_base = this goods) belongs on the Complectation tab, not here.
 
         $asPackaging = $this->stmtall(
             "SELECT p.f_base AS f_id,
@@ -158,16 +224,92 @@ class Goods extends PClass
              WHERE p.f_goods = ?
              ORDER BY gr.f_name, gb.f_name",
             "i",
-            [$this->id]
+            [$goodsId]
         )->fetch_all(MYSQLI_ASSOC);
         foreach ($asPackaging as $row) {
             $row["f_source"] = "Packaging";
             $usedInRecipes[] = $row;
         }
 
-        $this->result["used_in_recipes"] = $usedInRecipes;
+        return $usedInRecipes;
+    }
 
-        $this->echoResult();
+    private function replaceComplectationComponent(int $baseId, int $oldId, int $newId): bool
+    {
+        $old = $this->stmtall(
+            "select f_id, f_qty from c_goods_complectation where f_base=? and f_goods=?",
+            "ii",
+            [$baseId, $oldId]
+        )->fetch_assoc();
+        if (empty($old)) {
+            return false;
+        }
+        $existing = $this->stmtall(
+            "select f_id, f_qty from c_goods_complectation where f_base=? and f_goods=?",
+            "ii",
+            [$baseId, $newId]
+        )->fetch_assoc();
+        if (!empty($existing)) {
+            $newQty = (float)$existing["f_qty"] + (float)$old["f_qty"];
+            $this->stmtall(
+                "update c_goods_complectation set f_qty=? where f_id=?",
+                "di",
+                [$newQty, (int)$existing["f_id"]]
+            );
+            $this->stmtall(
+                "delete from c_goods_complectation where f_id=?",
+                "i",
+                [(int)$old["f_id"]]
+            );
+        } else {
+            $this->stmtall(
+                "update c_goods_complectation set f_goods=? where f_id=?",
+                "ii",
+                [$newId, (int)$old["f_id"]]
+            );
+        }
+        return true;
+    }
+
+    /** @return string empty on success, error message otherwise */
+    private function replacePackagingComponent(int $baseId, int $oldId, int $newId): string
+    {
+        $old = $this->stmtall(
+            "select f_id, f_qty from c_goods_packaging where f_base=? and f_goods=?",
+            "ii",
+            [$baseId, $oldId]
+        )->fetch_assoc();
+        if (empty($old)) {
+            return tr("Component not found in recipe") . " #" . $baseId;
+        }
+        $existing = $this->stmtall(
+            "select f_id, f_base, f_qty from c_goods_packaging where f_goods=?",
+            "i",
+            [$newId]
+        )->fetch_assoc();
+        if (!empty($existing)) {
+            if ((int)$existing["f_base"] === $baseId) {
+                $newQty = (float)$existing["f_qty"] + (float)$old["f_qty"];
+                $this->stmtall(
+                    "update c_goods_packaging set f_qty=? where f_id=?",
+                    "di",
+                    [$newQty, (int)$existing["f_id"]]
+                );
+                $this->stmtall(
+                    "delete from c_goods_packaging where f_id=?",
+                    "i",
+                    [(int)$old["f_id"]]
+                );
+                return "";
+            }
+            return tr("This packaging is already assigned to another goods");
+        }
+        $this->stmtall(
+            "update c_goods_packaging set f_goods=? where f_id=?",
+            "ii",
+            [$newId, (int)$old["f_id"]]
+        );
+        return "";
     }
 
     public function save()

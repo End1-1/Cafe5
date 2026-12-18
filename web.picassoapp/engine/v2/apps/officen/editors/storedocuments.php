@@ -48,7 +48,7 @@ class StoreDocuments
             'patner_id'    => 'sd.f_partner'
         ];
 
-        // 2. Фильтры: status_id=0 — черновик (store_document.f_status), 1 — проведён;
+        // 2. Фильтры: status_id=2 — черновик (store_document.f_status), 1 — проведён;
         //    0 у type_id / складов / партнёра = «не выбрано» (пустой селектор в клиенте).
         foreach ($map as $key => $column) {
             if (!array_key_exists($key, $filter)) {
@@ -75,7 +75,12 @@ class StoreDocuments
         $sql = <<<EOD
     SELECT sd.f_id, 
     ld1.f_value, ld2.f_value, 
-    date_fmt(sd.f_doc_date), sd.f_user_id, si.f_name, so.f_name, money_fmt(sd.f_sum), p.f_taxname,
+    date_fmt(sd.f_doc_date), sd.f_user_id, si.f_name, so.f_name, money_fmt(sd.f_sum), COALESCE(p.f_taxcode, ''), p.f_taxname,
+    CASE
+        WHEN gp.cnt IS NULL OR gp.cnt = 0 THEN ''
+        WHEN gp.cnt <= 3 THEN gp.preview
+        ELSE CONCAT(gp.preview, '…')
+    END,
     json_value(f_data, '$.comment'), JSON_VALUE(f_data, '$.create_user'), JSON_VALUE(f_data, '$.create_date')
     FROM store_document sd 
     LEFT JOIN c_storages si ON si.f_id=sd.f_store_in
@@ -83,6 +88,22 @@ class StoreDocuments
     LEFT JOIN l_dictionary ld1 ON ld1.f_dict_id=sd.f_status AND ld1.f_dict='store_statuses' AND ld1.f_lang=?
     LEFT JOIN l_dictionary ld2 ON ld2.f_dict_id=sd.f_doc_type AND ld2.f_dict='store_types' AND ld2.f_lang=?
     LEFT JOIN c_partners p ON p.f_id=sd.f_partner
+    LEFT JOIN (
+        SELECT su.f_doc,
+            REPLACE(
+                SUBSTRING_INDEX(
+                    GROUP_CONCAT(g.f_name ORDER BY COALESCE(su.f_row, 999999), su.f_id SEPARATOR 0x1F),
+                    0x1F,
+                    3
+                ),
+                0x1F,
+                ', '
+            ) AS preview,
+            COUNT(*) AS cnt
+        FROM store_user su
+        INNER JOIN c_goods g ON g.f_id = su.f_item_id
+        GROUP BY su.f_doc
+    ) gp ON gp.f_doc = sd.f_id
     $sql_where
     EOD;
 
@@ -97,7 +118,9 @@ class StoreDocuments
             Translator::t("Input store"),
             Translator::t("Output store"),
             Translator::t("Sum"),
+            Translator::t("TIN"),
             Translator::t("Partner"),
+            Translator::t("Goods"),
             Translator::t("Comment"),
             Translator::t("Created by"),
             Translator::t("Created date"),
@@ -116,7 +139,7 @@ class StoreDocuments
                 ["type" => "keyvalue", "name" => "type_id", "label" => Translator::t("Type"), "function" => "store_doc_type"],
                 ["type" => "keyvalue", "name" => "store_in_id", "label" => Translator::t("Input store"), "function" => "store"],
                 ["type" => "keyvalue", "name" => "store_out_id", "label" => Translator::t("Output store"), "function" => "store"],
-                ["type" => "keyvalue", "name" => "patner_id", "label" => Translator::t("Partner"), "function" => "partner"],
+                ["type" => "keyvalue", "name" => "patner_id", "label" => Translator::t("Partner"), "function" => "partner_supplier"],
             ]
         ];
     }

@@ -12,6 +12,7 @@ class DashboardModel {
   final date2Controller = TextEditingController();
 
   var hallFilter = 0;
+  var tableQuery = '';
   final halls = <dynamic>[];
   var hallId = 0;
   var hallName = '';

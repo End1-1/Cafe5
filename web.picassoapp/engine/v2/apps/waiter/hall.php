@@ -99,4 +99,35 @@ class Hall extends Auth
         $this->result["tables"] = $tables;
         $this->echoResult();
     }
+
+    /** Open guest calls (waiter / bill / assistance) for the requests screen. */
+    public function signals($params)
+    {
+        if (!guest_table_exists($this, "guest_table_signal")) {
+            $this->result["signals"] = [];
+            $this->echoResult();
+            return;
+        }
+        $rows = $this->select(
+            "SELECT s.f_id, s.f_table_id, s.f_kind, s.f_created, s.f_header, s.f_state,
+                    COALESCE(t.f_name, '') AS f_table_name
+             FROM guest_table_signal s
+             LEFT JOIN h_tables t ON t.f_id = s.f_table_id
+             WHERE s.f_state = 1
+             ORDER BY s.f_created DESC"
+        )->fetch_all(MYSQLI_ASSOC);
+        $this->result["signals"] = $rows;
+        $this->echoResult();
+    }
+
+    public function closeSignal($params)
+    {
+        $table = (int)($params->table ?? 0);
+        $kind = strtolower(trim((string)($params->kind ?? "")));
+        if ($table <= 0 || $kind === "") {
+            dieWithCode(Translator::t("Missing id"));
+        }
+        guest_signal_close($this, $table, [$kind]);
+        $this->echoResult();
+    }
 }

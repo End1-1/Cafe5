@@ -31,7 +31,9 @@ class Editors extends Auth
         "form_cash_discrepancies" => "CashDiscrepancies",
         "form_printers" => "Printers",
         "form_print_aliases" => "PrintAliases",
+        "form_storages" => "Storages",
         "form_goods_comments" => "GoodsComments",
+        "form_menu_names" => "MenuNames",
     ];
 
     private function validate($params)
@@ -136,6 +138,24 @@ class Editors extends Auth
         $this->echoResult();
     }
 
+    public function RecalcSalesBatch($params)
+    {
+        $this->validate($params);
+
+        $className = $this->allowedEditors[$params->editor];
+        $class = new $className($this);
+
+        if (!method_exists($class, 'recalcSalesBatch')) {
+            dieWithCode(Translator::t('Recalc sales batch is not supported for this editor'));
+        }
+
+        $result = $class->recalcSalesBatch($params);
+        if (is_array($result)) {
+            $this->result = array_merge($result, $this->result);
+            $this->echoResult();
+        }
+    }
+
     public function ByOrders($params)
     {
         $this->validate($params);
@@ -178,6 +198,51 @@ class Editors extends Auth
         }
 
         $this->result = array_merge($class->recipe($params), $this->result);
+        $this->echoResult();
+    }
+
+    public function CorrectCogsList($params)
+    {
+        $this->validate($params);
+
+        $className = $this->allowedEditors[$params->editor];
+        $class = new $className($this);
+
+        if (!method_exists($class, 'correctCogsList')) {
+            dieWithCode(Translator::t('COGS correction is not supported for this editor'));
+        }
+
+        $this->result = array_merge($class->correctCogsList($params), $this->result);
+        $this->echoResult();
+    }
+
+    public function CorrectCogsItemPlan($params)
+    {
+        $this->validate($params);
+
+        $className = $this->allowedEditors[$params->editor];
+        $class = new $className($this);
+
+        if (!method_exists($class, 'correctCogsItemPlan')) {
+            dieWithCode(Translator::t('COGS correction is not supported for this editor'));
+        }
+
+        $this->result = array_merge($class->correctCogsItemPlan($params), $this->result);
+        $this->echoResult();
+    }
+
+    public function CorrectCogsApplyItem($params)
+    {
+        $this->validate($params);
+
+        $className = $this->allowedEditors[$params->editor];
+        $class = new $className($this);
+
+        if (!method_exists($class, 'correctCogsApplyItem')) {
+            dieWithCode(Translator::t('COGS correction is not supported for this editor'));
+        }
+
+        $this->result = array_merge($class->correctCogsApplyItem($params), $this->result);
         $this->echoResult();
     }
 

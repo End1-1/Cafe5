@@ -1029,7 +1029,7 @@
         </property>
        </widget>
       </item>
-      <item row="2" column="0" colspan="12">
+      <item row="2" column="0" colspan="11">
        <widget class="C5CodeNameSelector" name="wInputStore">
         <property name="minimumSize">
          <size>
@@ -1045,6 +1045,32 @@
         </property>
         <property name="selectorName" stdset="0">
          <string>Input store</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="11">
+       <widget class="QPushButton" name="btnRememberStoreIn">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
+        <property name="focusPolicy">
+         <enum>Qt::FocusPolicy::NoFocus</enum>
+        </property>
+        <property name="toolTip">
+         <string>Remember last store</string>
+        </property>
+        <property name="text">
+         <string/>
+        </property>
+        <property name="icon">
+         <iconset resource="../resources/res.qrc">
+          <normaloff>:/pushpin.png</normaloff>:/pushpin.png</iconset>
+        </property>
+        <property name="checkable">
+         <bool>true</bool>
         </property>
        </widget>
       </item>

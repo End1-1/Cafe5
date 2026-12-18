@@ -39,7 +39,8 @@ QString CR5GoodsFilter::condition()
         addCond(w, "gg.f_enabled=0 ");
     }
     const QString hasImageCond =
-        "(coalesce(gi.f_id,0)>0 "
+        "(coalesce(gi.f_size,0)>0 "
+        "or coalesce(gi.f_bigimagesize,0)>0 "
         "or nullif(json_value(gg.f_data,'$.f_big_image_url'),'') is not null "
         "or nullif(json_value(gg.f_data,'$.f_small_image_url'),'') is not null)";
     if (ui->rbImageYes->isChecked()) {

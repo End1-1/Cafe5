@@ -9,7 +9,7 @@
 
 function storedRoutinesVersion(): int
 {
-    return 1;
+    return 6;
 }
 
 function ensureStoredRoutines(): ?string
@@ -171,6 +171,10 @@ function reloadStoredRoutines(mysqli $db): array
 function storedRoutineFiles(): array
 {
     $files = glob(__DIR__ . '/sp/*.sql') ?: [];
+    $files = array_values(array_filter($files, static function (string $path): bool {
+        // Skip scratch/verify scripts: _name.sql
+        return strpos(basename($path), '_') !== 0;
+    }));
     sort($files, SORT_STRING);
 
     return $files;

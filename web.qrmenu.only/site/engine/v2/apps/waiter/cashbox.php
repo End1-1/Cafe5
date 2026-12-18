@@ -111,7 +111,17 @@ class Cashbox extends Auth
         }
         $raw = $this->GetRawCashboxSession((int)$cashbox_session_id);
         $amountOpen = $this->resolveSessionAmountOpen($raw ?: []);
-        $expectedCash = cash_ops_session_expected_cash($this, (int)$cashbox_session_id, $amountOpen);
+        $cashboxId = (int)($raw["f_cashbox_id"] ?? $session["f_cashbox_id"] ?? 0);
+        $currencyId = (int)($session["f_currency_id"] ?? 1);
+        if ((int)($raw["f_state"] ?? 0) === 1) {
+            // Open shift: show the same drawer balance the cashbox report uses.
+            $expectedCash = cash_ops_drawer_balance($this, $cashboxId, $currencyId);
+        } elseif (!empty($raw["f_cash_counted"])) {
+            // Closed counted shift: expected is the balance that was on the cashbox before the count.
+            $expectedCash = (float)($raw["f_amount_expected"] ?? 0);
+        } else {
+            $expectedCash = cash_ops_session_expected_cash($this, (int)$cashbox_session_id, $amountOpen);
+        }
         $session["f_amount_expected_cash"] = money_fmt($expectedCash);
         $session["f_amount_expected_cash_raw"] = $expectedCash;
         $session["f_amount_open_raw"] = $amountOpen;
@@ -228,7 +238,8 @@ class Cashbox extends Auth
             return $cash_session;
         }
         if (abs($amount_open) < 0.0001) {
-            $amount_open = $this->previousClosingCash($cashbox_id);
+            require_once __DIR__ . "/../worker/cash-ops-helper.php";
+            $amount_open = cash_ops_drawer_balance($this, $cashbox_id, $this->resolveCurrencyId((object)[], $cashbox_id));
         }
         $this->insert("cash_session", [
             "f_state" => 1,
@@ -307,18 +318,38 @@ class Cashbox extends Auth
         if (abs((float)($cashbox["f_amount_open"] ?? 0)) < 0.0001 && abs($amountOpen) >= 0.0001) {
             $cashbox["f_amount_open"] = $amountOpen;
         }
-        $expectedCash = cash_ops_session_expected_cash($this, (int)$cash_session["f_id"], $amountOpen);
+        // Compare the count with the balance the cashbox shows now, not with a separate shift book.
+        $expectedCash = cash_ops_drawer_balance($this, $cashboxId, $currencyId);
         $now = date("Y-m-d H:i:s");
         $diff = 0.0;
 
         if ($cashCounted) {
-            // Accounted total = left in drawer + collected. Compare to book expected.
+            // Accounted total = left in drawer + collected. Compare to the shown cashbox balance.
             $accounted = round($amountFact + $collection, 2);
             $diff = round($accounted - $expectedCash, 2);
+            if ($collection > 0.009) {
+                $this->writeCashCollectionOps(
+                    (int)$cash_session["f_cashbox_id"],
+                    (int)$cash_session["f_id"],
+                    $userId,
+                    $collection,
+                    $currencyId,
+                    $now,
+                    trim((string)($params->collection_comment ?? ""))
+                );
+            }
             if (abs($diff) > 0.0001) {
-                // Count gap stays in cash_discrepancy. A cash_operations row
-                // was being added into the cashbox balance and drove it negative.
                 $shiftUserId = (int)($cashbox["f_user_open"] ?? 0);
+                cash_ops_post_count_adjustment(
+                    $this,
+                    (int)$cash_session["f_cashbox_id"],
+                    (int)$cash_session["f_id"],
+                    $userId,
+                    $currencyId,
+                    $diff,
+                    $now,
+                    "close"
+                );
                 cash_discrepancy_log(
                     $this,
                     CASH_DISCREPANCY_STAGE_CLOSE,
@@ -329,17 +360,6 @@ class Cashbox extends Auth
                     $userId,
                     $currencyId,
                     $now
-                );
-            }
-            if ($collection > 0.009) {
-                $this->writeCashCollectionOps(
-                    (int)$cash_session["f_cashbox_id"],
-                    (int)$cash_session["f_id"],
-                    $userId,
-                    $collection,
-                    $currencyId,
-                    $now,
-                    trim((string)($params->collection_comment ?? ""))
                 );
             }
         } else {
@@ -356,6 +376,7 @@ class Cashbox extends Auth
         $cashbox["f_amount_difference"] = $diff;
         $cashbox["f_cash_counted"] = $cashCounted ? 1 : 0;
         $this->update("cash_session", $cashbox, $cashbox["f_id"]);
+        // Counted cash left in the drawer is the balance base after close.
         $session = $this->GetCashboxSession($cash_session["f_id"]);
         if (is_array($session)) {
             $session["f_amount_collection"] = money_fmt($collection);
@@ -593,20 +614,18 @@ class Cashbox extends Auth
     }
 
     /**
-     * Cash that should be in the drawer at open: leftover of the previous close,
-     * plus drawer ops recorded after that close with no session.
-     * Not the all-time sum of cash_operations — that sum includes discrepancy rows and ignores the counted leftover.
+     * Cash that the cashbox shows now. Open and closed shifts use the same balance.
      */
     private function drawerBookForOpen(int $cashboxId): float
     {
-        return round($this->previousClosingCash($cashboxId) + $this->cashMovedOutsideSession($cashboxId), 2);
+        require_once __DIR__ . "/../worker/cash-ops-helper.php";
+        return cash_ops_drawer_balance($this, $cashboxId, $this->resolveCurrencyId((object)[], $cashboxId));
     }
 
     /**
      * Open with a physical cash count.
-     * Opening float = amount typed (cash in drawer now).
-     * Book = cash left at the previous close. Same amount → no shortage/overage.
-     * A real gap is stored only in cash_discrepancy and is not a shift movement.
+     * Compare the typed amount with the balance the cashbox shows now.
+     * The typed amount becomes the new balance base. A gap is posted and warned.
      *
      * @return array<string,mixed>
      */
@@ -639,11 +658,12 @@ class Cashbox extends Auth
             "f_amount_open" => $counted,
             "f_open_counted" => 1,
             "f_amount_fact" => 0,
-            "f_amount_expected" => $counted,
+            "f_amount_expected" => $book,
             "f_amount_difference" => $diff,
         ]);
         $session = $this->GetOpenedCashboxSessionId($cashboxId);
         $sessionId = (int)($session["f_id"] ?? 0);
+        cash_ops_post_count_adjustment($this, $cashboxId, $sessionId, $userId, $currencyId, $diff, $now, "open");
         $this->writeOpenCountDiscrepancy($cashboxId, $sessionId, $userId, $diff, $currencyId, $now);
         $this->commit();
 
@@ -670,9 +690,8 @@ class Cashbox extends Auth
         }
         $currencyId = $this->resolveCurrencyId($params, $cashboxId);
         $oldOpen = $this->resolveSessionAmountOpen($raw);
-        $sessionExpected = round(cash_ops_session_expected_cash($this, $sessionId, $oldOpen), 2);
-        $floatOps = round($sessionExpected - $oldOpen, 2);
-        $book = $sessionExpected;
+        $book = cash_ops_drawer_balance($this, $cashboxId, $currencyId);
+        $floatOps = round($book - $oldOpen, 2);
         $counted = round($counted, 2);
         $diff = round($counted - $book, 2);
         $newOpen = round($counted - $floatOps, 2);
@@ -682,9 +701,10 @@ class Cashbox extends Auth
         $this->update("cash_session", [
             "f_amount_open" => $newOpen,
             "f_open_counted" => 1,
-            "f_amount_expected" => $counted,
+            "f_amount_expected" => $book,
             "f_amount_difference" => $diff,
         ], $sessionId);
+        cash_ops_post_count_adjustment($this, $cashboxId, $sessionId, $userId, $currencyId, $diff, $now, "open");
         $this->writeOpenCountDiscrepancy($cashboxId, $sessionId, $userId, $diff, $currencyId, $now);
         $this->commit();
 
@@ -718,9 +738,8 @@ class Cashbox extends Auth
         if ($sessionId <= 0 || abs($diff) <= 0.009) {
             return;
         }
-        // Counted cash is compared with the drawer book only.
-        // The gap stays in cash_discrepancy and is not a shift movement
-        // (no cash_operations row — that row was showing up as a payment line).
+        // Counted cash is compared with the balance the cashbox shows.
+        // The gap is posted so the counted amount becomes the new balance base.
         $prevSession = $this->select(
             "SELECT f_user_open, f_user_close FROM cash_session
              WHERE f_cashbox_id = ? AND f_state = 2 AND f_id < ?
@@ -1404,7 +1423,7 @@ class Cashbox extends Auth
             die(Translator::t("Not found"));
         }
         $uuid = (string)$debt["f_doc_uuid"];
-        if ($this->isLinkedDebtDocument($uuid)) {
+        if ((int)($debt["f_is_opening"] ?? 0) === 1 || $this->isLinkedDebtDocument($uuid)) {
             die(Translator::t("Only debt payments can be edited"));
         }
 
@@ -1502,7 +1521,7 @@ class Cashbox extends Auth
             die(Translator::t("Not found"));
         }
         $uuid = (string)$debt["f_doc_uuid"];
-        if ($this->isLinkedDebtDocument($uuid)) {
+        if ((int)($debt["f_is_opening"] ?? 0) === 1 || $this->isLinkedDebtDocument($uuid)) {
             die(Translator::t("Only debt payments can be edited"));
         }
 
@@ -1577,7 +1596,7 @@ class Cashbox extends Auth
             die(Translator::t("Not found"));
         }
         $uuid = (string)$debt["f_doc_uuid"];
-        if ($this->isLinkedDebtDocument($uuid)) {
+        if ((int)($debt["f_is_opening"] ?? 0) === 1 || $this->isLinkedDebtDocument($uuid)) {
             die(Translator::t("Only debt payments can be deleted"));
         }
 
@@ -1604,10 +1623,153 @@ class Cashbox extends Auth
         $this->echoResult();
     }
 
+    /**
+     * Stored initial balance for one partner and currency.
+     * Suppliers (doc_type=1): positive amount is credit (we owe).
+     * Customers (doc_type=2): positive amount is debit (they owe us).
+     */
+    public function GetOpeningBalance($params)
+    {
+        $partnerId = (int)($params->partner_id ?? 0);
+        $docType = (int)($params->doc_type ?? 0);
+        $currencyId = (int)($params->currency_id ?? 0);
+        if ($partnerId <= 0) {
+            dieWithCode(Translator::t("Partner is required"));
+        }
+        if ($docType !== 1 && $docType !== 2) {
+            dieWithCode(Translator::t("Invalid debt type"));
+        }
+        if ($currencyId <= 0) {
+            dieWithCode(Translator::t("Currency is required"));
+        }
+
+        $row = $this->select(
+            "SELECT f_id, f_date, f_credit, f_debit, COALESCE(f_comment, '') AS f_comment
+             FROM cash_debts
+             WHERE f_partner=? AND f_doc_type=? AND f_currency_id=? AND f_is_opening=1
+             ORDER BY f_id
+             LIMIT 1",
+            "iii",
+            [$partnerId, $docType, $currencyId]
+        )->fetch_assoc();
+
+        $amount = 0.0;
+        $debtId = 0;
+        $date = "";
+        $comment = "";
+        if ($row) {
+            $debtId = (int)$row["f_id"];
+            $date = (string)$row["f_date"];
+            $comment = (string)$row["f_comment"];
+            $credit = (float)$row["f_credit"];
+            $debit = (float)$row["f_debit"];
+            $amount = $docType === 2 ? ($debit - $credit) : ($credit - $debit);
+        }
+
+        $this->result["opening"] = [
+            "debt_id" => $debtId,
+            "partner_id" => $partnerId,
+            "doc_type" => $docType,
+            "currency_id" => $currencyId,
+            "date" => $date,
+            "amount" => round($amount, 2),
+            "comment" => $comment,
+        ];
+        $this->echoResult();
+    }
+
+    public function SaveOpeningBalance($params)
+    {
+        require_once __DIR__ . "/../../worker/uuid.php";
+
+        $partnerId = (int)($params->partner_id ?? 0);
+        $docType = (int)($params->doc_type ?? 0);
+        $currencyId = (int)($params->currency_id ?? 0);
+        $delete = (int)($params->delete ?? 0) === 1;
+        $amount = round((float)($params->amount ?? 0), 2);
+        $comment = trim((string)($params->comment ?? ""));
+        if (function_exists("mb_substr")) {
+            $comment = mb_substr($comment, 0, 255);
+        } else {
+            $comment = substr($comment, 0, 255);
+        }
+
+        if ($partnerId <= 0) {
+            dieWithCode(Translator::t("Partner is required"));
+        }
+        if ($docType !== 1 && $docType !== 2) {
+            dieWithCode(Translator::t("Invalid debt type"));
+        }
+        if ($currencyId <= 0) {
+            dieWithCode(Translator::t("Currency is required"));
+        }
+        if (!$delete && abs($amount) < 0.00001) {
+            dieWithCode(Translator::t("Enter a non-zero amount"));
+        }
+
+        $dateStr = trim((string)($params->date ?? ""));
+        $txnDate = "2000-01-01";
+        if (!$delete) {
+            if ($dateStr === "") {
+                dieWithCode(Translator::t("Invalid date"));
+            }
+            $ts = strtotime($dateStr);
+            if ($ts === false) {
+                dieWithCode(Translator::t("Invalid date"));
+            }
+            $txnDate = date("Y-m-d", $ts);
+        }
+
+        $credit = 0.0;
+        $debit = 0.0;
+        if ($amount >= 0) {
+            if ($docType === 2) {
+                $debit = $amount;
+            } else {
+                $credit = $amount;
+            }
+        } else {
+            $abs = abs($amount);
+            if ($docType === 2) {
+                $credit = $abs;
+            } else {
+                $debit = $abs;
+            }
+        }
+
+        $this->beginTransaction();
+        $this->select(
+            "DELETE FROM cash_debts WHERE f_partner=? AND f_doc_type=? AND f_currency_id=? AND f_is_opening=1",
+            "iii",
+            [$partnerId, $docType, $currencyId],
+            true
+        );
+        $debtId = 0;
+        if (!$delete) {
+            $debtId = (int)$this->insert("cash_debts", [
+                "f_date" => $txnDate,
+                "f_partner" => $partnerId,
+                "f_doc_type" => $docType,
+                "f_doc_uuid" => uuid_v4(),
+                "f_credit" => $credit,
+                "f_debit" => $debit,
+                "f_currency_id" => $currencyId,
+                "f_comment" => $comment,
+                "f_is_opening" => 1,
+            ]);
+        }
+        $this->commit();
+
+        $this->result["debt_id"] = $debtId;
+        $this->result["amount"] = $delete ? 0 : $amount;
+        $this->echoResult();
+    }
+
     private function loadDebtRow(int $debtId): ?array
     {
         $row = $this->select(
             "SELECT f_id, f_date, f_partner, f_doc_type, f_doc_uuid, f_credit, f_debit, f_currency_id,
+                    COALESCE(f_is_opening, 0) AS f_is_opening,
                     COALESCE(f_comment, '') AS f_comment
              FROM cash_debts WHERE f_id=?",
             "i",

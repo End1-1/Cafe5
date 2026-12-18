@@ -1,5 +1,5 @@
 delimiter $$
-drop function sf_vip_init$$
+drop function if exists sf_vip_init$$
 CREATE  FUNCTION `sf_vip_init`(
 	`params` JSON
 )

@@ -32,13 +32,14 @@ class Customer extends Auth
             $values[] = "%" . $digits . "%";
         }
 
+        // Waiter guests: customers only (c_partners.f_category = 3).
         $sql = <<<EOD
         SELECT p.f_id,
                COALESCE(NULLIF(TRIM(p.f_taxname), ''), NULLIF(TRIM(p.f_contact), ''), p.f_name) AS f_name,
                COALESCE(p.f_phone, '') AS f_phone,
                COALESCE(p.f_address, '') AS f_address
         FROM c_partners p
-        WHERE {$where}
+        WHERE p.f_category = 3 AND ({$where})
         ORDER BY f_name
         LIMIT 50
         EOD;

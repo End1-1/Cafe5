@@ -10,6 +10,13 @@ class StoreInputError extends RuntimeException {}
 
 class StoreMove extends Auth
 {
+    /** store_document.f_status: 1 = posted, 2 = draft (legacy 0 → 2). */
+    private function normalizeDocStatus($status): int
+    {
+        $s = (int)($status ?? 2);
+        return $s === 0 ? 2 : $s;
+    }
+
     public function input($params)
     {
         try {
@@ -118,6 +125,7 @@ class StoreMove extends Auth
             $this->writeJobProgress($jobId, "start", 0, $lineCount, 0, 0);
         }
         $this->applyPackagingToInputItems($doc);
+        $doc->doc_status = $this->normalizeDocStatus($doc->doc_status ?? 2);
         $json = json_encode($doc, JSON_UNESCAPED_UNICODE);
         $result = $this->runStoreOperation([(int)($doc->doc_store_in ?? 0)], function () use ($json) {
             $res = $this->callStoreFunction("sf_store2_input", $json);
@@ -166,6 +174,26 @@ class StoreMove extends Auth
             return Translator::t("Document was changed by another user");
         }
         return "Exit with {$result["status"]}" . ($msg !== "" ? ": {$msg}" : "");
+    }
+
+    private function postDraftErrorMessage(array $result): string
+    {
+        $msg = (string)($result["msg"] ?? "");
+        if (in_array($msg, [
+            "paid_exceeds_sum",
+            "cashbox_required_for_paid",
+            "partner_required_for_debt",
+            "version_conflict",
+        ], true)) {
+            return $this->inputErrorMessage($result);
+        }
+        if ($msg === "Empty document") {
+            return Translator::t("Empty document");
+        }
+        if ($msg === "Complectation goods and qty required") {
+            return Translator::t("Complectation goods and qty required");
+        }
+        return $this->store2ErrorMessage($result);
     }
 
     /**
@@ -265,6 +293,9 @@ class StoreMove extends Auth
 
     public function output($params)
     {
+        if (is_object($params->doc ?? null)) {
+            $params->doc->doc_status = $this->normalizeDocStatus($params->doc->doc_status ?? 2);
+        }
         $json = json_encode($params->doc, JSON_UNESCAPED_UNICODE);
         $this->runStoreOperation([(int)($params->doc->doc_store_out ?? 0)], function () use ($json) {
             $res = $this->callStoreFunction("sf_store2_output", $json);
@@ -340,7 +371,7 @@ class StoreMove extends Auth
             "doc_uuid" => $docUuid,
             "doc_user_id" => $doc->doc_user_id ?? "",
             "doc_date" => $doc->doc_date,
-            "doc_status" => (int)($doc->doc_status ?? 0),
+            "doc_status" => $this->normalizeDocStatus($doc->doc_status ?? 2),
             "doc_type" => 3,
             "doc_store_out" => $storeOut,
             "doc_store_in" => $storeIn,
@@ -464,7 +495,7 @@ class StoreMove extends Auth
             "doc_uuid" => $docUuid,
             "doc_user_id" => $doc->doc_user_id ?? "",
             "doc_date" => $doc->doc_date,
-            "doc_status" => (int)($doc->doc_status ?? 0),
+            "doc_status" => $this->normalizeDocStatus($doc->doc_status ?? 2),
             "doc_type" => 4,
             "doc_store_out" => $storeOut,
             "doc_store_in" => $storeIn,
@@ -678,6 +709,259 @@ class StoreMove extends Auth
         $this->echoResult();
     }
 
+    /**
+     * Re-save an existing store document with a new status (1 = posted, 2 = draft).
+     */
+    public function setStatus($params)
+    {
+        $id = trim((string)($params->id ?? ""));
+        if ($id === "") {
+            dieWithCode(Translator::t("Document id is required"));
+        }
+        $status = $this->normalizeDocStatus($params->status ?? 0);
+        if ($status !== 1 && $status !== 2) {
+            dieWithCode(Translator::t("Invalid document status"));
+        }
+
+        try {
+            $res = $this->applyDocStatus($id, $status);
+            if ($status === 1 && !empty($res["price_items"])) {
+                $this->flushLastInputPrices($res["price_items"]);
+            }
+        } catch (StoreInputError $e) {
+            dieWithCode($e->getMessage());
+        }
+
+        $this->result["id"] = $res["id"];
+        $this->result["status"] = $res["status"];
+        $this->result["status_name"] = $res["status_name"];
+        $this->result["version"] = $res["version"];
+        $this->echoResult();
+    }
+
+    /**
+     * Bulk draft/post: answers with job_id, processes all ids on the server.
+     * Poll common/jobs/status — progress.stage = "docs", progress.done/total.
+     */
+    public function setStatusBatch($params)
+    {
+        $status = $this->normalizeDocStatus($params->status ?? 0);
+        if ($status !== 1 && $status !== 2) {
+            dieWithCode(Translator::t("Invalid document status"));
+        }
+
+        $rawIds = $params->ids ?? null;
+        if (!is_array($rawIds) || count($rawIds) === 0) {
+            dieWithCode(Translator::t("Document id is required"));
+        }
+        $ids = [];
+        foreach ($rawIds as $raw) {
+            $id = trim((string)$raw);
+            if ($id !== "" && !in_array($id, $ids, true)) {
+                $ids[] = $id;
+            }
+        }
+        if (count($ids) === 0) {
+            dieWithCode(Translator::t("Document id is required"));
+        }
+
+        $jobId = async_job_create($this, "store_set_status_batch", $this->currentUserId(), [
+            "status" => $status,
+            "ids" => $ids,
+        ]);
+        async_job_respond_and_continue(["job_id" => $jobId]);
+        async_job_run($this, $jobId, function () use ($ids, $status, $jobId) {
+            $total = count($ids);
+            $ok = 0;
+            $errors = [];
+            $priceByItem = [];
+            $this->writeJobProgress($jobId, "docs", 0, $total, 0, 0);
+            foreach ($ids as $i => $id) {
+                if (async_job_is_cancel_requested($this, $jobId)) {
+                    $this->flushBatchLastInputPrices($priceByItem, $jobId);
+                    $this->clearJobProgress($jobId);
+                    return [
+                        "ok" => $ok,
+                        "total" => $total,
+                        "processed" => $i,
+                        "errors" => $errors,
+                        "cancelled" => true,
+                    ];
+                }
+                try {
+                    $res = $this->applyDocStatus($id, $status);
+                    $ok++;
+                    if ($status === 1 && !empty($res["price_items"])) {
+                        foreach ($res["price_items"] as $it) {
+                            $itemId = (int)($it["item_id"] ?? 0);
+                            $price = (float)($it["price"] ?? 0);
+                            if ($itemId > 0 && $price > 0) {
+                                $priceByItem[$itemId] = $price;
+                            }
+                        }
+                    }
+                } catch (StoreInputError $e) {
+                    $errors[] = ["id" => $id, "error" => $e->getMessage()];
+                } catch (Throwable $e) {
+                    $errors[] = ["id" => $id, "error" => $e->getMessage()];
+                }
+                $this->writeJobProgress($jobId, "docs", $i + 1, $total, 0, 0);
+            }
+            $this->flushBatchLastInputPrices($priceByItem, $jobId);
+            $this->clearJobProgress($jobId);
+            return [
+                "ok" => $ok,
+                "total" => $total,
+                "processed" => $total,
+                "errors" => $errors,
+            ];
+        });
+    }
+
+    /**
+     * Apply draft/posted status to one document. Throws StoreInputError on failure.
+     * @return array{id:string,status:int,status_name:string,version:int,price_items?:list<array{item_id:int,price:float}>}
+     */
+    private function applyDocStatus(string $id, int $status): array
+    {
+        if ($status === 2) {
+            return $this->makeDocDraft($id);
+        }
+        return $this->makeDocPosted($id);
+    }
+
+    /**
+     * Fast posted → draft via sf_store2_make_draft (no item reload / store_user rewrite).
+     * @return array{id:string,status:int,status_name:string,version:int}
+     */
+    private function makeDocDraft(string $id): array
+    {
+        $header = $this->select(
+            "select f_id, f_status, f_doc_type, f_store_in, f_store_out, f_version
+             from store_document where f_id=?",
+            "s",
+            [$id]
+        )->fetch_assoc();
+        if (empty($header)) {
+            throw new StoreInputError(Translator::t("Document not found"));
+        }
+
+        $current = $this->normalizeDocStatus($header["f_status"] ?? 2);
+        $version = (int)($header["f_version"] ?? 0);
+        if ($current === 2) {
+            return [
+                "id" => $id,
+                "status" => 2,
+                "status_name" => $this->statusName(2),
+                "version" => $version,
+            ];
+        }
+
+        $stores = [(int)($header["f_store_in"] ?? 0), (int)($header["f_store_out"] ?? 0)];
+        $res = $this->runStoreOperation($stores, function () use ($id) {
+            $r = $this->callStoreFunction("sf_store2_make_draft", $id);
+            if (($r["status"] ?? 1) > 0) {
+                throw new StoreInputError($this->store2ErrorMessage($r));
+            }
+            return $r;
+        });
+
+        return [
+            "id" => $id,
+            "status" => 2,
+            "status_name" => $this->statusName(2),
+            "version" => (int)($res["version"] ?? ($version + 1)),
+        ];
+    }
+
+    /**
+     * Fast draft → posted via sf_store2_post_draft. Caller updates lastinputprice (batch: once at end).
+     * @return array{id:string,status:int,status_name:string,version:int,price_items?:list<array{item_id:int,price:float}>}
+     */
+    private function makeDocPosted(string $id): array
+    {
+        $header = $this->select(
+            "select f_id, f_status, f_doc_type, f_store_in, f_store_out, f_version
+             from store_document where f_id=?",
+            "s",
+            [$id]
+        )->fetch_assoc();
+        if (empty($header)) {
+            throw new StoreInputError(Translator::t("Document not found"));
+        }
+
+        $current = $this->normalizeDocStatus($header["f_status"] ?? 2);
+        $version = (int)($header["f_version"] ?? 0);
+        $docType = (int)($header["f_doc_type"] ?? 0);
+        if ($current === 1) {
+            return [
+                "id" => $id,
+                "status" => 1,
+                "status_name" => $this->statusName(1),
+                "version" => $version,
+            ];
+        }
+
+        $stores = [(int)($header["f_store_in"] ?? 0), (int)($header["f_store_out"] ?? 0)];
+        $res = $this->runStoreOperation($stores, function () use ($id) {
+            $r = $this->callStoreFunction("sf_store2_post_draft", $id);
+            if (($r["status"] ?? 1) > 0) {
+                throw new StoreInputError($this->postDraftErrorMessage($r));
+            }
+            return $r;
+        });
+
+        $out = [
+            "id" => $id,
+            "status" => 1,
+            "status_name" => $this->statusName(1),
+            "version" => (int)($res["version"] ?? ($version + 1)),
+        ];
+        if ($docType === 1) {
+            $rows = $this->select(
+                "select f_item_id as item_id, f_price as price
+                 from store_user
+                 where f_doc=? and f_item_id>0 and f_price>0",
+                "s",
+                [$id]
+            )->fetch_all(MYSQLI_ASSOC);
+            $out["price_items"] = array_map(static function ($row) {
+                return [
+                    "item_id" => (int)$row["item_id"],
+                    "price" => (float)$row["price"],
+                ];
+            }, $rows ?: []);
+        }
+        return $out;
+    }
+
+    /** @param array<int,float> $priceByItem */
+    private function flushBatchLastInputPrices(array $priceByItem, ?string $jobId = null): void
+    {
+        if ($priceByItem === []) {
+            return;
+        }
+        $items = [];
+        foreach ($priceByItem as $itemId => $price) {
+            $items[] = ["item_id" => (int)$itemId, "price" => (float)$price];
+        }
+        $this->flushLastInputPrices($items, $jobId);
+    }
+
+    /** @param list<array{item_id:int,price:float}> $items */
+    private function flushLastInputPrices(array $items, ?string $jobId = null): void
+    {
+        if ($items === []) {
+            return;
+        }
+        if ($jobId !== null) {
+            $this->writeJobProgress($jobId, "price", 0, count($items), 0, 0);
+        }
+        $this->updateLastInputPrices($items, $jobId);
+        $worker = require __DIR__ . "/../../worker/ws-notify.php";
+        $worker->updatePrices($items);
+    }
+
     public function remove($params)
     {
         $doc = $this->select(
@@ -717,6 +1001,127 @@ class StoreMove extends Auth
             return $res;
         });
         $this->echoResult();
+    }
+
+    private function statusName(int $status): string
+    {
+        if ($status === 1) {
+            return Translator::t("Posted");
+        }
+        if ($status === 2) {
+            return Translator::t("Draft");
+        }
+        $row = $this->select(
+            "SELECT f_value FROM l_dictionary WHERE f_dict='store_statuses' AND f_dict_id=? AND f_lang=? LIMIT 1",
+            "is",
+            [$status, Translator::$locale]
+        )->fetch_assoc();
+        return (string)($row["f_value"] ?? (string)$status);
+    }
+
+    /** Build client-shaped save payload from a persisted store_document. */
+    private function loadDocAsSaveObject(string $id): object
+    {
+        $sql = <<<EOD
+        SELECT sd.f_id, sd.f_user_id, sd.f_doc_date, sd.f_status, sd.f_doc_type,
+               sd.f_store_in, sd.f_store_out, sd.f_sum, sd.f_partner, sd.f_version, sd.f_data
+        FROM store_document sd
+        WHERE sd.f_id=?
+        EOD;
+        $header = $this->select($sql, "s", [$id])->fetch_assoc();
+        if (empty($header)) {
+            throw new StoreInputError(Translator::t("Document not found"));
+        }
+
+        $sqlItems = <<<EOD
+        SELECT su.f_id, su.f_item_id, su.f_qty, su.f_price, su.f_comment, su.f_row,
+               su.f_pack_item_id, su.f_pack_qty, st.f_expiry_date
+        FROM store_user su
+        LEFT JOIN store_stock st ON st.f_id = su.f_id
+        WHERE su.f_doc=?
+        ORDER BY su.f_row, su.f_id
+        EOD;
+        $goods = $this->select($sqlItems, "s", [$id])->fetch_all(MYSQLI_ASSOC);
+
+        $data = [];
+        if (!empty($header["f_data"])) {
+            $data = is_string($header["f_data"]) ? json_decode($header["f_data"], true) : $header["f_data"];
+            if (!is_array($data)) {
+                $data = [];
+            }
+        }
+
+        $items = [];
+        $rowIdx = 0;
+        foreach ($goods as $g) {
+            $itemId = (int)($g["f_item_id"] ?? 0);
+            $qty = (float)($g["f_qty"] ?? 0);
+            if ($itemId <= 0 || $qty < 0.0001) {
+                continue;
+            }
+            $row = [
+                "id" => (string)($g["f_id"] ?? uuid_v4()),
+                "item_id" => $itemId,
+                "qty" => $qty,
+                "price" => (float)($g["f_price"] ?? 0),
+                "expire_date" => $g["f_expiry_date"] ?? null,
+                "comment" => (string)($g["f_comment"] ?? ""),
+                "row" => isset($g["f_row"]) ? (int)$g["f_row"] : $rowIdx,
+            ];
+            $packItemId = (int)($g["f_pack_item_id"] ?? 0);
+            if ($packItemId > 0) {
+                $row["pack_item_id"] = $packItemId;
+                $row["pack_qty"] = (float)($g["f_pack_qty"] ?? 0);
+            }
+            $items[] = $row;
+            $rowIdx++;
+        }
+
+        $cashboxId = (int)($data["cashbox_id"] ?? 0);
+        $paymentTypeId = (int)($data["payment_type_id"] ?? 0);
+        $currencyId = (int)($data["currency_id"] ?? 0);
+        $paidAmount = array_key_exists("paid_amount", $data) ? (float)$data["paid_amount"] : null;
+        if ($paidAmount === null) {
+            $paidRow = $this->select(
+                "SELECT COALESCE(SUM(op.f_credit),0) AS paid, MAX(op.f_cashbox_id) AS cashbox_id,
+                        MAX(cb.f_id) AS payment_type_id, MAX(op.f_currency_id) AS currency_id
+                 FROM cash_operations op
+                 LEFT JOIN cash_box cb ON cb.f_id = op.f_cashbox_id
+                 WHERE op.f_order_id=?",
+                "s",
+                [$id]
+            )->fetch_assoc();
+            $paidAmount = (float)($paidRow["paid"] ?? 0);
+            if ($cashboxId <= 0 && (int)($paidRow["cashbox_id"] ?? 0) > 0) {
+                $cashboxId = (int)$paidRow["cashbox_id"];
+                $paymentTypeId = (int)($paidRow["payment_type_id"] ?? 0);
+                $currencyId = (int)($paidRow["currency_id"] ?? 1);
+            }
+        }
+
+        $doc = (object)[
+            "doc_uuid" => (string)$header["f_id"],
+            "doc_user_id" => (string)($header["f_user_id"] ?? ""),
+            "doc_date" => $header["f_doc_date"],
+            "doc_status" => $this->normalizeDocStatus($header["f_status"] ?? 2),
+            "doc_type" => (int)($header["f_doc_type"] ?? 0),
+            "doc_store_in" => (int)($header["f_store_in"] ?? 0) ?: null,
+            "doc_store_out" => (int)($header["f_store_out"] ?? 0) ?: null,
+            "doc_sum" => (float)($header["f_sum"] ?? 0),
+            "doc_partner" => (int)($header["f_partner"] ?? 0) ?: null,
+            "doc_create_user" => (int)($data["create_user_id"] ?? 0),
+            "doc_version" => (int)($header["f_version"] ?? 0),
+            "doc_data" => $data,
+            "cashbox_id" => $cashboxId,
+            "payment_type_id" => $paymentTypeId,
+            "currency_id" => $currencyId,
+            "paid_amount" => $paidAmount,
+            "complect_goods" => (int)($data["complect_goods"] ?? 0),
+            "complect_qty" => (float)($data["complect_qty"] ?? 0),
+            "complect_row_id" => (string)($data["complect_row_id"] ?? ""),
+            "items" => $items,
+        ];
+        return $doc;
     }
 
     /** Storages a saved document touches — used to pick the right serialization locks. */

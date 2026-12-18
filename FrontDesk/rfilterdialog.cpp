@@ -192,6 +192,10 @@ void RFilterDialog::buildWidget(const QString &settingsPrefix, const QJsonArray 
                 cn->selectorCallback = storeDocTypeItemSelector;
             } else if (jo.value("function").toString() == "partner") {
                 cn->selectorCallback = partnerItemSelector;
+            } else if (jo.value("function").toString() == "partner_supplier") {
+                cn->selectorCallback = partnerSupplierItemSelector;
+            } else if (jo.value("function").toString() == "partner_customer") {
+                cn->selectorCallback = partnerCustomerItemSelector;
             } else if (jo.value("function").toString() == "goods") {
                 cn->selectorCallback = goodsItemSelector;
             } else if (jo.value("function").toString() == "goods_group") {

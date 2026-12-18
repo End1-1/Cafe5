@@ -51,6 +51,7 @@ private:
     RAbstractEditorReport *mApiKeysReport = nullptr;
     RAbstractEditorReport *mPrintersReport = nullptr;
     RAbstractEditorReport *mPrintAliasesReport = nullptr;
+    RAbstractEditorReport *mStoragesReport = nullptr;
     CR5Hall *mHallsReport = nullptr;
     CR5Tables *mTablesReport = nullptr;
     CR5DiscountSystem *mDiscountReport = nullptr;

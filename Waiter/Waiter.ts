@@ -4,12 +4,12 @@
 <context>
     <name>Ararix</name>
     <message>
-        <location filename="../Classes/c5codenameselectorfunctions.h" line="228"/>
+        <location filename="../Classes/c5codenameselectorfunctions.h" line="274"/>
         <source>No Ararix groups</source>
         <translation>Ararix խմբեր չկան</translation>
     </message>
     <message>
-        <location filename="../Classes/c5codenameselectorfunctions.h" line="248"/>
+        <location filename="../Classes/c5codenameselectorfunctions.h" line="294"/>
         <source>No cuisine countries</source>
         <translation>Խոհանոցի երկրներ չկան</translation>
     </message>
@@ -571,10 +571,6 @@
         <location filename="../Forms/c5connectiondialog.cpp" line="49"/>
         <source>Access denied</source>
         <translation>Մուտքը արգելված է</translation>
-    </message>
-    <message>
-        <source>Saved</source>
-        <translation type="obsolete">Պահպանված է</translation>
     </message>
 </context>
 <context>
@@ -2209,404 +2205,409 @@
 <context>
     <name>C5MainWindow</name>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="114"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="115"/>
         <source>Disconnected</source>
         <translation>Կապ չկա</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="183"/>
-        <location filename="../Forms/c5mainwindow.cpp" line="888"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="186"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="912"/>
         <source>Are you sure to close application?</source>
         <translation>Փակել ծրագիրը՞</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="384"/>
-        <location filename="../Forms/c5mainwindow.cpp" line="459"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="318"/>
+        <source>Close all pages</source>
+        <translation>Փակել բոլոր էջերը</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5mainwindow.cpp" line="408"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="483"/>
         <source>Dashboard</source>
         <translation>Վահանակ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="738"/>
-        <location filename="../Forms/c5mainwindow.cpp" line="1067"/>
-        <location filename="../Forms/c5mainwindow.cpp" line="1071"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="762"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1091"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1095"/>
         <source>Goods</source>
         <translation>Ապրանքներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="813"/>
-        <location filename="../Forms/c5mainwindow.cpp" line="1040"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="837"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1064"/>
         <source>Revenue</source>
         <translation>Հասույթ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="817"/>
-        <location filename="../Forms/c5mainwindow.cpp" line="1041"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="841"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1065"/>
         <source>Cash sessions</source>
         <translation>Հերթափոխներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="937"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="961"/>
         <source>Password changed</source>
         <translation>Գախտնաբառը փոխված է</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="986"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1010"/>
         <source>Favorites</source>
         <translation>Ընտրյալներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1001"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1025"/>
         <source>Actions</source>
         <translation>Գործողություն</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1004"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1028"/>
         <source>New store inventory</source>
         <translation>Նոր պահեստի գույքագրում</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1007"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1031"/>
         <source>Calculate dishes self cost</source>
         <translation>Հաշվարկել ուտեստների ինքնառժեք</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1010"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1034"/>
         <source>Goods reservations</source>
         <translation>Ապրանքի ամրագրում</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1011"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1035"/>
         <source>New retail traid</source>
         <translation>Մանրածախ վաճառք</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1012"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1036"/>
         <source>New whosale traid</source>
         <translation>Մեծածախ վաճառք</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1015"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1039"/>
         <source>Reports</source>
         <translation>Հաշվետվություններ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1018"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1042"/>
         <source>Storage</source>
         <translation>Պահեստ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1019"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1043"/>
         <source>Debts journal</source>
         <translation>Պարտքերի մատյան</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1021"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1045"/>
         <source>Storage movement, uncomplected</source>
         <translation>Ապրամքի տեղաշարժ, ապակոմպլեկտավորված</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1022"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1046"/>
         <source>Storage uncomplected</source>
         <translation>Ապրանքներ պահեստում, ապակոմպլեկտավորված</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1023"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1047"/>
         <source>Detailed movement in the storage</source>
         <translation>Պահեստի տեղաշարժի բացվացք</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1025"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1049"/>
         <source>Reason for consuption</source>
         <translation>Ապրանքի ելքի բացատրություն</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1028"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1052"/>
         <source>Sales, dishes</source>
         <translation>Վաճառք, ըստ ուտեստների</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1029"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1053"/>
         <source>Sales, removed dishes</source>
         <translation>Վաճառք, հեռացված ուտեստներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1032"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1056"/>
         <source>Sales by goods</source>
         <translation>Վաճառք ըստ տեսականի</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1033"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1057"/>
         <source>Discount statistics</source>
         <translation>Զեղչեր</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1034"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1058"/>
         <source>Preorders</source>
         <translation>Նախնական պատվերներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1035"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1059"/>
         <source>Custom reports</source>
         <translation>Այլ հաշվետվություններ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1038"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1062"/>
         <source>Cash</source>
         <translation>Կանխիկ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1042"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1066"/>
         <source>Cashboxes</source>
         <translation>Դրամարկղեր</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1043"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1067"/>
         <source>Currency</source>
         <translation>Տարադրամ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1044"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1068"/>
         <source>Currency rates</source>
         <translation>Փոխառժեքներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1045"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1069"/>
         <source>Currency cross rates</source>
         <translation>Խաչաձև փոխարժեք</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1046"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1070"/>
         <source>Currency cross rates history</source>
         <translation>Խաչաձև փոխարժեքի պատմություն</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1049"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1073"/>
         <source>Salary</source>
         <translation>Աշխատավարձ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1051"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1075"/>
         <source>History</source>
         <translation>Պատմություն</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1052"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1076"/>
         <source>Payments</source>
         <translation>Միայն մարումներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1056"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1080"/>
         <source>Menu</source>
         <translation>Մենյու</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1058"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1082"/>
         <source>Dish depts</source>
         <translation>Ուտեստի բաժիններ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1059"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1083"/>
         <source>Types of dishes</source>
         <translation>Ուտեստի տեսակներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1060"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1084"/>
         <source>Dishes packages</source>
         <translation>Ուտեստների փաթեթ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1061"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1085"/>
         <source>Menu names</source>
         <translation>Ճաշացանկների ցանկ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1062"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1086"/>
         <source>Dish remove reasons</source>
         <translation>Ուտեստի հեռացման պատճառ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1063"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1087"/>
         <source>Review menu</source>
         <translation>Ճաշացանկի վերանայում</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1069"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1093"/>
         <source>Storages</source>
         <translation>Պահեստներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1070"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1094"/>
         <source>Groups of goods</source>
         <translation>Ապրանքների խմբեր</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1072"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1096"/>
         <source>Group discount</source>
         <translation>Խմբային զեղչ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1073"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1097"/>
         <source>Units</source>
         <translation>Չափման միավորներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1074"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1098"/>
         <source>Images</source>
         <translation>Նկարներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1075"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1099"/>
         <source>Quantity reminder</source>
         <translation>Քանակի հիշացում</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1076"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1100"/>
         <source>Complectations</source>
         <translation>Կոմպլեկտներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1077"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1101"/>
         <source>Special prices</source>
         <translation>Հատուկ գներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1080"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1104"/>
         <source>Manufacture</source>
         <translation>Արտադրություն</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1082"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1106"/>
         <source>Active tasks</source>
         <translation>Ընդացիկ առաջադրանքներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1083"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1107"/>
         <source>Workshops</source>
         <translation>Արտադրամասեր</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1084"/>
-        <location filename="../Forms/c5mainwindow.cpp" line="1090"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1108"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1114"/>
         <source>Action stages</source>
         <translation>Փուլեր</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1085"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1109"/>
         <source>Products</source>
         <translation>Արտադրանքներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1086"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1110"/>
         <source>Action list</source>
         <translation>Գործողությունների ցանկ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1087"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1111"/>
         <source>Daily processes</source>
         <translation>Օրական մատյան</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1088"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1112"/>
         <source>General report</source>
         <translation>Հիմնական հաշվետվություն</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1089"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1113"/>
         <source>General report only date</source>
         <translation>Հիմնական հաշվետվություն ամսաթվով</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1093"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1117"/>
         <source>Other</source>
         <translation>Այլ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1095"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1119"/>
         <source>Partners</source>
         <translation>Գործընկերներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1096"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1120"/>
         <source>Halls</source>
         <translation>Սրահներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1097"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1121"/>
         <source>Tables</source>
         <translation>Սեղաններ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1098"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1122"/>
         <source>Credit cards</source>
         <translation>Բանկի քարտեր</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1099"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1123"/>
         <source>Discount system</source>
         <translation>Զեղչի համակարգ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1100"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1124"/>
         <source>Store reason</source>
         <translation>Պահեստի շարժի նշանակություններ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1101"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1125"/>
         <source>Order marks</source>
         <translation>Վաճառքի նշումներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1102"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1126"/>
         <source>Route</source>
         <translation>Երթուհի</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1103"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1127"/>
         <source>Route report</source>
         <translation>Երթուղի հաշվետվություն</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1106"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1130"/>
         <source>Preferences</source>
         <translation>Կարգավորումներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1108"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1132"/>
         <source>Positions of employees</source>
         <translation>Հաստիկներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1109"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1133"/>
         <source>Employees</source>
         <translation>Անձնակազմ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1110"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1134"/>
         <source>Databases</source>
         <translation>Տվյալների պահոցներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1111"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1135"/>
         <source>Settings</source>
         <translation>Կարգավորումներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1112"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1136"/>
         <source>Translator</source>
         <translation>Թարկմանիչ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1113"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1137"/>
         <source>Breeze service</source>
         <translation>Breeze ծառայություն</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1180"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1204"/>
         <source>Add to favorites?</source>
         <translation>Ավելացնել ընտրյալների ցանկում՞</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1180"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1204"/>
         <source>Remove from favorites?</source>
         <translation>Հեռացնել ընտրյալների ցանկից՞</translation>
     </message>
@@ -6297,10 +6298,6 @@ MS Excel</translation>
         <translation>Դրամարկղի փակում</translation>
     </message>
     <message>
-        <source>Prepaid</source>
-        <translation type="vanished">Կանխավճար</translation>
-    </message>
-    <message>
         <location filename="dlgmovemoney.cpp" line="120"/>
         <source>Amount is not valid</source>
         <translation>Սխալ գումար</translation>
@@ -6392,10 +6389,6 @@ MS Excel</translation>
 </context>
 <context>
     <name>DlgOrder</name>
-    <message>
-        <source>Part %1</source>
-        <translation type="vanished">Բաժին %1</translation>
-    </message>
     <message>
         <location filename="dlgorder.ui" line="26"/>
         <source>Cafe5</source>
@@ -6492,11 +6485,6 @@ atetime</source>
         <location filename="dlgorder.ui" line="2725"/>
         <source>Amount paid</source>
         <translation>Մուտք</translation>
-    </message>
-    <message>
-        <source>Guest info</source>
-        <translation type="vanished">Հյուրի
-տվյալները</translation>
     </message>
     <message>
         <location filename="dlgorder.ui" line="3324"/>
@@ -6603,11 +6591,6 @@ atetime</source>
         <location filename="dlgorder.ui" line="593"/>
         <source>dlgorder_disable_btnprepaid</source>
         <translation>dlgorder_disable_btnprepaid</translation>
-    </message>
-    <message>
-        <source>Preorder datetime</source>
-        <translation type="vanished">Նախապատվերի
-ամսաթիվ</translation>
     </message>
     <message>
         <location filename="dlgorder.ui" line="378"/>
@@ -6797,375 +6780,6 @@ amount</source>
         <location filename="dlgorder.ui" line="2809"/>
         <source>Discount</source>
         <translation>Զեղչ</translation>
-    </message>
-    <message>
-        <source>Error in state</source>
-        <translation type="vanished">Սխալ վիճակ</translation>
-    </message>
-    <message>
-        <source>TIN</source>
-        <translation type="vanished">ՀՎՀՀ</translation>
-    </message>
-    <message>
-        <source>Device number</source>
-        <translation type="vanished">ԳՀ</translation>
-    </message>
-    <message>
-        <source>Serial</source>
-        <translation type="vanished">ԱՀ</translation>
-    </message>
-    <message>
-        <source>Receipt number</source>
-        <translation type="vanished">ԿՀ</translation>
-    </message>
-    <message>
-        <source>Date</source>
-        <translation type="vanished">Ամսաթիվ</translation>
-    </message>
-    <message>
-        <source>(F)</source>
-        <translation type="vanished">(Ֆ)</translation>
-    </message>
-    <message>
-        <source>Table</source>
-        <translation type="vanished">Սեղան</translation>
-    </message>
-    <message>
-        <source>Name</source>
-        <translation type="vanished">Անվանում</translation>
-    </message>
-    <message>
-        <source>Qty</source>
-        <translation type="vanished">Քնկ․</translation>
-    </message>
-    <message>
-        <source>Price</source>
-        <translation type="vanished">Գին</translation>
-    </message>
-    <message>
-        <source>Amount</source>
-        <translation type="vanished">Գումար</translation>
-    </message>
-    <message>
-        <source>Class</source>
-        <translation type="vanished">Դաս</translation>
-    </message>
-    <message>
-        <source>Service</source>
-        <translation type="vanished">Սպասարկում</translation>
-    </message>
-    <message>
-        <source>Prepaid amount</source>
-        <translation type="vanished">Կանխավճար</translation>
-    </message>
-    <message>
-        <source>Client</source>
-        <translation type="vanished">Հաճախորդ</translation>
-    </message>
-    <message>
-        <source>Hourly payment</source>
-        <translation type="vanished">Ժամավարձ</translation>
-    </message>
-    <message>
-        <source>Combining payment types is not allowed.</source>
-        <translation type="vanished">Նշված վճարման եղանակները չի կարելի խարնել</translation>
-    </message>
-    <message>
-        <source>This payment type is disabled for Waiter</source>
-        <translation type="vanished">Այս վճարման եղանակն անջատված է Waiter-ի համար</translation>
-    </message>
-    <message>
-        <source>Order was not opened</source>
-        <translation type="vanished">Պարվերը դատարկ է</translation>
-    </message>
-    <message>
-        <source>Reprint selected items?</source>
-        <translation type="vanished">Կրկնակի տպել նշված տողերը՞</translation>
-    </message>
-    <message>
-        <source>Reprint service</source>
-        <translation type="vanished">Կրկնակի տպել</translation>
-    </message>
-    <message>
-        <source>Mark selected items as complimentary</source>
-        <translation type="vanished">Նշել ընտրված տողերը որպես հյուրասիրություն</translation>
-    </message>
-    <message>
-        <source>Nothing to transfer</source>
-        <translation type="vanished">Ոչինչ չկա տեղափոխելու համար</translation>
-    </message>
-    <message>
-        <source>Transfer successfull</source>
-        <translation type="vanished">Տեղափոխությունը կատարված է</translation>
-    </message>
-    <message>
-        <source>Confirm table transfer</source>
-        <translation type="vanished">Հատատեք սեղանի տեղափոխությունը</translation>
-    </message>
-    <message>
-        <source>Do you want to reopen order?</source>
-        <translation type="vanished">Դուք ցանկանում եք վերաբացել պատվերը՞</translation>
-    </message>
-    <message>
-        <source>Do you want to print the fiscal receipt?</source>
-        <translation type="vanished">Ցանկանում եք տպել ՀԴՄ՞</translation>
-    </message>
-    <message>
-        <source>Empty order</source>
-        <translation type="vanished">Դատարկ պատվեր</translation>
-    </message>
-    <message>
-        <source>No service</source>
-        <translation type="vanished">Սպասարկում չկա</translation>
-    </message>
-    <message>
-        <source>No discount</source>
-        <translation type="vanished">Զեղչ չկա</translation>
-    </message>
-    <message>
-        <source>Complimentary</source>
-        <translation type="vanished">Հյուրասիրություն</translation>
-    </message>
-    <message>
-        <source>Sample</source>
-        <translation type="vanished">Օրնկ․</translation>
-    </message>
-    <message>
-        <source>Printed</source>
-        <translation type="vanished">Տպված է</translation>
-    </message>
-    <message>
-        <source>REMOVED</source>
-        <translation type="vanished">ՀԵՌԱՑՎԱԾ Է</translation>
-    </message>
-    <message>
-        <source>Order no</source>
-        <translation type="vanished">Պատվեր</translation>
-    </message>
-    <message>
-        <source>Invalid emarks</source>
-        <translation type="vanished">Սխակ EMARK</translation>
-    </message>
-    <message>
-        <source>Invalid emarks format: %1 (%2 characters)</source>
-        <translation type="vanished">EMARK կոդի ֆորմատի սխալ՝ %1 (%2 նշան)</translation>
-    </message>
-    <message>
-        <source>Duplicate emarks</source>
-        <translation type="vanished">Այս EMARK արդեն օգտագործվել է</translation>
-    </message>
-    <message>
-        <source>Goods with barcode %1 not found</source>
-        <translation type="vanished">%1 շտրիխկոդով ապրանք չի գտնվել</translation>
-    </message>
-    <message>
-        <source>Order No</source>
-        <translation type="vanished">Պատվեր №</translation>
-    </message>
-    <message>
-        <source>Preorder No</source>
-        <translation type="vanished">Նախնական պատվեր №</translation>
-    </message>
-    <message>
-        <source>Signature</source>
-        <translation type="vanished">Ստորագրություն</translation>
-    </message>
-    <message>
-        <source>Thank you for visit!</source>
-        <translation type="vanished">Շնորհակալություն այցելության համար</translation>
-    </message>
-    <message>
-        <source>Time</source>
-        <translation type="vanished">Ժամ</translation>
-    </message>
-    <message>
-        <source>Printer: </source>
-        <translation type="vanished">Տպիչ</translation>
-    </message>
-    <message>
-        <source>Print error</source>
-        <translation type="vanished">Տպման սխալ</translation>
-    </message>
-    <message>
-        <source>Order is not editable</source>
-        <translation type="vanished">Պատվերը խմբագրման ենթակա չէ</translation>
-    </message>
-    <message>
-        <source>Cannot add comment to hourly payment</source>
-        <translation type="vanished">Ժամավարձը խմբագրման ենթակա չէ</translation>
-    </message>
-    <message>
-        <source>The quantity of dishes with remarks cannot be changed</source>
-        <translation type="vanished">Հատուկ ապրանքանիշով ապրանքի քանակը փոփոխել հնարավոր չէ</translation>
-    </message>
-    <message>
-        <source>Append only by QR code</source>
-        <translation type="vanished">Սկանավորեք QR կոդը</translation>
-    </message>
-    <message>
-        <source>Only goods can be appended in package</source>
-        <translation type="vanished">Փաթեթի մեջ հնարավոր է ավելացնել միայն ուտեստներ</translation>
-    </message>
-    <message>
-        <source>Do you want to remove this item</source>
-        <translation type="vanished">Հաստատեք հեռացումը</translation>
-    </message>
-    <message>
-        <source>Reason of remove</source>
-        <translation type="vanished">Հեռացման պատճառը</translation>
-    </message>
-    <message>
-        <source>Mistake</source>
-        <translation type="vanished">Սխալ</translation>
-    </message>
-    <message>
-        <source>With store output</source>
-        <translation type="vanished">Դուրսգրումով</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation type="vanished">Հրաժարվել</translation>
-    </message>
-    <message>
-        <source>Remove printed dish</source>
-        <translation type="vanished">Մենեջերի գախտնաբառ</translation>
-    </message>
-    <message>
-        <source>Print service check before payment or precheck</source>
-        <translation type="vanished">Հաստատեք պատվերը հաշիվը տպելուց առաջ</translation>
-    </message>
-    <message>
-        <source>Cashbox session is not assigned to order</source>
-        <translation type="vanished">Դրամարկղի հերթափոխը կցված չէ պատվերին</translation>
-    </message>
-    <message>
-        <source>Fiscal machine is not configured for this workstation.</source>
-        <translation type="vanished">ՀԴՄ կարավորումները բացակայում են</translation>
-    </message>
-    <message>
-        <source>Turn this preorder into an open order on the table?</source>
-        <translation type="vanished">Ակտիվացնել նախապատվերը՞</translation>
-    </message>
-    <message>
-        <source>A second display is not connected. Connect a customer display and try again.</source>
-        <comment>customer_display_no_second_screen</comment>
-        <translation type="vanished">Երկրորդ էկրանը միացված չէ։ Միացրեք հաճախորդի էկրանը և փորձեք կրկին։</translation>
-    </message>
-    <message>
-        <source>Permission denied</source>
-        <translation type="vanished">Արգելված է</translation>
-    </message>
-    <message>
-        <source>Adding comments to hourly payments is not allowed</source>
-        <translation type="vanished">Ժամավարձը խմբագրման ենթակա չէ</translation>
-    </message>
-    <message>
-        <source>Cannot add modifiers or comments to printed dishes</source>
-        <translation type="vanished">Տպված ուտեստների փոփոխությունը հնարավեր չէ</translation>
-    </message>
-    <message>
-        <source>Modificator</source>
-        <translation type="vanished">Մոդիֆիկատոր</translation>
-    </message>
-    <message>
-        <source>REPRINT</source>
-        <translation type="vanished">ԿՐԿՆԱԿԻ ՏՊՈՒՄ</translation>
-    </message>
-    <message>
-        <source>New order</source>
-        <translation type="vanished">ՆՈՐ ՊԱՏՎԵՐ</translation>
-    </message>
-    <message>
-        <source>Cancel precheck</source>
-        <translation type="vanished">Չեղարկել նախահաշիվը</translation>
-    </message>
-    <message>
-        <source>Repeat precheck</source>
-        <translation type="vanished">Կրկնել նախահաշիվ</translation>
-    </message>
-    <message>
-        <source>Precheck</source>
-        <translation type="vanished">Նախահաշիվ</translation>
-    </message>
-    <message>
-        <source>Discount fee</source>
-        <translation type="vanished">Զեղչի գումար</translation>
-    </message>
-    <message>
-        <source>Payment was not completed</source>
-        <translation type="vanished">Վճարումը լիարժեք չէ</translation>
-    </message>
-    <message>
-        <source>Printing fiscal check</source>
-        <translation type="vanished">ՀԴՄ կտրոնի տպում</translation>
-    </message>
-    <message>
-        <source>Raise permissions</source>
-        <translation type="vanished">Ստանալ իրավասություն</translation>
-    </message>
-    <message>
-        <source>Order comment</source>
-        <translation type="vanished">Պատվերի մեկնաբանություն</translation>
-    </message>
-    <message>
-        <source>Use removal tool</source>
-        <translation type="vanished">Օգտագործեք հեռացման կոճակը</translation>
-    </message>
-    <message>
-        <source>Printer: %1</source>
-        <translation type="vanished">Տպիչ՝ %1</translation>
-    </message>
-    <message>
-        <source>Printer not found</source>
-        <translation type="vanished">Տպիչը չի գտնվել</translation>
-    </message>
-    <message>
-        <source>Print failed</source>
-        <translation type="vanished">Տպումը ձախողվեց</translation>
-    </message>
-    <message>
-        <source>Print precheck</source>
-        <translation type="vanished">Տպել նախահաշիվը</translation>
-    </message>
-    <message>
-        <source>Order is incomplete</source>
-        <translation type="vanished">Պատվերն ամբողջական չէ</translation>
-    </message>
-    <message>
-        <source>Bonus system alreay exists for this order</source>
-        <translation type="vanished">Այս պատվերի համար բոնուսային համակարգն արդեն կիրառված է</translation>
-    </message>
-    <message>
-        <source>Cannot find card</source>
-        <translation type="vanished">Քարտը չի գտնվել</translation>
-    </message>
-    <message>
-        <source>Partner not selected</source>
-        <translation type="vanished">Գործընկերն ընտրված չէ</translation>
-    </message>
-    <message>
-        <source>Simple fiscal: department (dep) is not set on the fiscal machine</source>
-        <translation type="vanished">Պարզ ՀԴՄ. բաժինը (dep) նշված չէ ՀԴՄ-ի կարգավորումներում</translation>
-    </message>
-    <message>
-        <source>Add guest</source>
-        <translation type="vanished">Ավելացնել հյուր</translation>
-    </message>
-    <message>
-        <source>Guest %1</source>
-        <translation type="vanished">Հյուր %1</translation>
-    </message>
-    <message>
-        <source>Food</source>
-        <translation type="vanished">Սնունդ</translation>
-    </message>
-    <message>
-        <source>Coke</source>
-        <translation type="vanished">Կոլա</translation>
-    </message>
-    <message>
-        <source>Bar</source>
-        <translation type="vanished">Բար</translation>
     </message>
 </context>
 <context>
@@ -8940,14 +8554,6 @@ STOPLIST-ից</translation>
         <translation>Օրեկան հասույթ</translation>
     </message>
     <message>
-        <source>Cash</source>
-        <translation type="vanished">Կանխիկ</translation>
-    </message>
-    <message>
-        <source>Card</source>
-        <translation type="vanished">Քարտ</translation>
-    </message>
-    <message>
         <location filename="dlgreports.cpp" line="385"/>
         <source>Service amount</source>
         <translation>Սպասարկման գումար</translation>
@@ -8961,10 +8567,6 @@ STOPLIST-ից</translation>
         <location filename="dlgreports.cpp" line="437"/>
         <source>Cannot resolve hall/table for selected order</source>
         <translation>Հնարավոր չէ որոշել ընտրված պատվերի սրահը/սեղանը</translation>
-    </message>
-    <message>
-        <source>Do you want to reopen order?</source>
-        <translation type="vanished">Վերաբացե՞լ պատվերը</translation>
     </message>
 </context>
 <context>
@@ -9288,10 +8890,6 @@ STOPLIST-ից</translation>
 </context>
 <context>
     <name>DlgSemireadyInOut</name>
-    <message>
-        <source>Qty</source>
-        <translation type="obsolete">Քնկ․</translation>
-    </message>
     <message>
         <location filename="../Forms/dlgsemireadyinout.ui" line="14"/>
         <source>Semiready</source>
@@ -9815,7 +9413,7 @@ STOPLIST-ից</translation>
 <context>
     <name>Hall</name>
     <message>
-        <location filename="../Classes/c5codenameselectorfunctions.h" line="31"/>
+        <location filename="../Classes/c5codenameselectorfunctions.h" line="32"/>
         <source>No halls</source>
         <translation>Սրահներ չկան</translation>
     </message>

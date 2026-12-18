@@ -10,7 +10,19 @@ extension Prefs on SharedPreferences {
   static final regex = RegExp(r"([.]*0+)(?!.*\d)");
   static Map<String, dynamic> config = {};
 
+  /// Same demo host as FrontDesk / Waiter / KitchenServiceReady.
+  static const String defaultServerAddress = 'development.picassocloud.com';
+  static const bool defaultUseHttps = true;
+
   static const int defaultCashboxId = 1;
+
+  /// Stored host, or [defaultServerAddress] when not set yet.
+  String serverAddress() {
+    final v = string('serveraddress').trim();
+    return v.isEmpty ? defaultServerAddress : v;
+  }
+
+  bool useHttps() => getBool('https') ?? defaultUseHttps;
 
   int cashboxId() => getInt('cashbox_id') ?? defaultCashboxId;
 

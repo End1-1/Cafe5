@@ -4,7 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'res.dart';
 
 class Styling {
-  static const appBarBackgroundColor = Color(0xff009eb3);
+  static const appBarBackgroundColor = Color(0xFF146B3A);
 
   static TextFormField textFormField(
       TextEditingController controller, String hintText,

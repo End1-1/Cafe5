@@ -21,9 +21,12 @@
 #include "rcashmovement.h"
 #include "rconsumedgoods.h"
 #include "rsolditemsreport.h"
+#include "rstockreport.h"
+#include "rstoredocumentsreport.h"
+#include "rstoremovesreport.h"
 #include "rdebts.h"
 #include "rsalary.h"
-#include "rmenureviewreport.h"
+#include "rmenureport.h"
 #include "rqrmenueditor.h"
 #include "rorderinprogress.h"
 #include "rtotalreviewreport.h"
@@ -170,7 +173,7 @@ QWidget* WDashboard::createForm(const QString &name, QIcon icon)
     }
 
     if (name == "form_store_documents") {
-        return new RAbstractEditorReport(tr("Store documents"), icon, name);
+        return new RStoreDocumentsReport(tr("Store documents"), icon, name);
     }
 
     if (name == "form_salary") {
@@ -178,11 +181,11 @@ QWidget* WDashboard::createForm(const QString &name, QIcon icon)
     }
 
     if (name == "form_store_moves") {
-        return new RAbstractEditorReport(tr("Store moves"), icon, name);
+        return new RStoreMovesReport(tr("Store moves"), icon, name);
     }
 
     if (name == "form_stock") {
-        return new RAbstractEditorReport(tr("Stock"), icon, name);
+        return new RStockReport(tr("Stock"), icon, name);
     }
 
     if (name == "form_inventory") {
@@ -207,7 +210,7 @@ QWidget* WDashboard::createForm(const QString &name, QIcon icon)
     }
 
     if (name == "form_consumed_goods") {
-        return new RConsumedGoods(tr("Consumed goods"), icon, name);
+        return new RConsumedGoods(mUser, tr("Consumed goods"), icon);
     }
 
     if (name == "form_revenue") {
@@ -215,7 +218,7 @@ QWidget* WDashboard::createForm(const QString &name, QIcon icon)
     }
 
     if (name == "form_menu") {
-        return new RMenuReviewReport(mUser, tr("Menu review"), icon);
+        return new RMenuReport(mUser, tr("Menu"), icon);
     }
 
     if (name == "form_qr_menu") {

@@ -34,6 +34,8 @@ class Stock extends Auth
     /* NEW STOCK */
     public function HistoricalStore($params)
     {
+        $group = (int)($params->group ?? 0);
+        $groupFilter = $group > 0 ? " AND g.f_group = ? " : "";
         $sql = <<<EOD
         SELECT 
             g.f_id AS item_id,
@@ -50,12 +52,19 @@ class Stock extends Auth
             AND sm.f_store_id = ?
         JOIN store_document sd ON sm.f_doc = sd.f_id 
             AND sd.f_doc_date <= ? 
-           
+        WHERE 1=1
+        $groupFilter
         GROUP BY g.f_id
         HAVING qty_sys <> 0
          order by gr.f_name, g.f_name
     EOD;
-        $rows = $this->select($sql, "is", [$params->store, $params->date])->fetch_all(MYSQLI_ASSOC);
+        $bindTypes = "is";
+        $bindValues = [$params->store, $params->date];
+        if ($group > 0) {
+            $bindTypes .= "i";
+            $bindValues[] = $group;
+        }
+        $rows = $this->select($sql, $bindTypes, $bindValues)->fetch_all(MYSQLI_ASSOC);
         foreach ($rows as &$r) {
             $r["qty_sys"] = (float)$r["qty_sys"];
             $r["price"] = (float)$r["price"];

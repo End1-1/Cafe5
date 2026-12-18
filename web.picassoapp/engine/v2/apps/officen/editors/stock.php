@@ -1,7 +1,7 @@
 <?php
 # © 2026 , Kudryashov Vasili
 # Created: 2026-03-11 08:59:14
-# Last Modified: 2026-11-15 15:10:00
+# Last Modified: 2026-12-10 14:20:00
 
 class Stock
 {
@@ -41,23 +41,26 @@ class Stock
             "rows" => $rows,
             "toolbar" => ["delete" => true, "reload" => true, "filter" => true],
             "headers" => [
-                Translator::t("Id"),
+                Translator::t("Goods code"),
                 Translator::t("Storage"),
                 Translator::t("Group"),
                 Translator::t("Name"),
+                Translator::t("ADG code"),
                 Translator::t("Barcode"),
                 Translator::t("Qty"),
                 Translator::t("Unit"),
                 Translator::t("Price"),
                 Translator::t("Sum"),
                 Translator::t("Expiry"),
+                Translator::t("Store id"),
             ],
-            "hidden_columns" => [0],
+            "hidden_columns" => [11],
             "col_widths" => [
-                ["col" => 5, "width" => 100],
-                ["col" => 8, "width" => 100]
+                ["col" => 0, "width" => 90],
+                ["col" => 6, "width" => 100],
+                ["col" => 9, "width" => 100]
             ],
-            "sum" => [5, 8],
+            "sum" => [6, 9],
             "filter" => $this->getFilterConfig()
         ];
     }
@@ -71,7 +74,9 @@ class Stock
         $filterBindtypes = "";
         $filterBindvalues = [];
         $this->appendItemFilters($filter, $filterExtra, $filterBindtypes, $filterBindvalues, "st.f_store_id", "st.f_item_id");
+        $nonZeroQty = $this->nonZeroQtyFilter($filter);
 
+        $adgExpr = "IF(LENGTH(COALESCE(g.f_adg, '')) > 0, g.f_adg, COALESCE(gr.f_adgcode, ''))";
         $joinsAndFrom = " FROM store_stock st
             LEFT JOIN c_goods g ON g.f_id = st.f_item_id
             LEFT JOIN c_groups gr ON gr.f_id = g.f_group
@@ -80,16 +85,20 @@ class Stock
             WHERE 1=1 " . $filterExtra;
 
         if ($summarize) {
-            $sql = "SELECT st.f_item_id, MAX(s.f_name), MAX(gr.f_name), MAX(g.f_name), MAX(g.f_scancode),
+            $having = $nonZeroQty ? " HAVING ABS(SUM(st.f_qty_left)) >= 0.001" : "";
+            $sql = "SELECT st.f_item_id, MAX(s.f_name), MAX(gr.f_name), MAX(g.f_name), MAX($adgExpr), MAX(g.f_scancode),
                     money_fmt(SUM(st.f_qty_left)), MAX(u.f_name),
                     money_fmt(SUM(st.f_qty_left * st.f_price) / NULLIF(SUM(st.f_qty_left), 0)),
                     money_fmt(SUM(st.f_qty_left * st.f_price)),
-                    '' " . $joinsAndFrom . " GROUP BY st.f_store_id, st.f_item_id";
+                    '', st.f_store_id " . $joinsAndFrom . " GROUP BY st.f_store_id, st.f_item_id" . $having;
         } else {
-            $sql = "SELECT st.f_item_id, s.f_name, gr.f_name, g.f_name, g.f_scancode,
+            if ($nonZeroQty) {
+                $joinsAndFrom .= " AND ABS(st.f_qty_left) >= 0.001";
+            }
+            $sql = "SELECT st.f_item_id, s.f_name, gr.f_name, g.f_name, $adgExpr, g.f_scancode,
                     money_fmt(st.f_qty_left), u.f_name, money_fmt(st.f_price), 
                     money_fmt(st.f_qty_left * st.f_price),
-                    date_fmt(st.f_expiry_date) " . $joinsAndFrom;
+                    date_fmt(st.f_expiry_date), st.f_store_id " . $joinsAndFrom;
         }
 
         return $this->db->select($sql, $filterBindtypes, $filterBindvalues)->fetch_all(MYSQLI_NUM);
@@ -107,9 +116,13 @@ class Stock
         $filterBindtypes = "s";
         $filterBindvalues = [$dateEnd];
         $this->appendItemFilters($filter, $filterExtra, $filterBindtypes, $filterBindvalues, "m.f_store_id", "m.f_item_id");
+        $nonZeroQty = $this->nonZeroQtyFilter($filter);
 
+        $adgExpr = "IF(LENGTH(COALESCE(g.f_adg, '')) > 0, g.f_adg, COALESCE(gr.f_adgcode, ''))";
         $qtyExpr = "SUM(m.f_qty_in - m.f_qty_out)";
         $sumExpr = "SUM((m.f_qty_in - m.f_qty_out) * IFNULL(m.f_price, 0))";
+        // Without the checkbox keep exact <> 0; with it drop near-zero within 0.001.
+        $havingQty = $nonZeroQty ? "ABS($qtyExpr) >= 0.001" : "$qtyExpr <> 0";
         $from = " FROM store_moves m
             INNER JOIN store_document sd ON sd.f_id = m.f_doc AND sd.f_status = 1 AND sd.f_doc_date < ?
             LEFT JOIN c_goods g ON g.f_id = m.f_item_id
@@ -118,24 +131,24 @@ class Stock
             LEFT JOIN c_storages s ON s.f_id = m.f_store_id ";
 
         if ($summarize) {
-            $sql = "SELECT m.f_item_id, MAX(s.f_name), MAX(gr.f_name), MAX(g.f_name), MAX(g.f_scancode),
+            $sql = "SELECT m.f_item_id, MAX(s.f_name), MAX(gr.f_name), MAX(g.f_name), MAX($adgExpr), MAX(g.f_scancode),
                     money_fmt($qtyExpr), MAX(u.f_name),
                     money_fmt($sumExpr / NULLIF($qtyExpr, 0)),
                     money_fmt($sumExpr),
-                    '' " . $from . "
+                    '', m.f_store_id " . $from . "
                 WHERE 1=1 $filterExtra
                 GROUP BY m.f_store_id, m.f_item_id
-                HAVING $qtyExpr <> 0";
+                HAVING $havingQty";
         } else {
-            $sql = "SELECT MAX(m.f_item_id), MAX(s.f_name), MAX(gr.f_name), MAX(g.f_name), MAX(g.f_scancode),
+            $sql = "SELECT MAX(m.f_item_id), MAX(s.f_name), MAX(gr.f_name), MAX(g.f_name), MAX($adgExpr), MAX(g.f_scancode),
                     money_fmt($qtyExpr), MAX(u.f_name),
                     money_fmt($sumExpr / NULLIF($qtyExpr, 0)),
                     money_fmt($sumExpr),
-                    date_fmt(MAX(ss.f_expiry_date)) " . $from . "
+                    date_fmt(MAX(ss.f_expiry_date)), MAX(m.f_store_id) " . $from . "
                 LEFT JOIN store_stock ss ON ss.f_id = m.f_batch_id
                 WHERE 1=1 $filterExtra
                 GROUP BY m.f_store_id, m.f_batch_id
-                HAVING $qtyExpr <> 0";
+                HAVING $havingQty";
         }
 
         return $this->db->select($sql, $filterBindtypes, $filterBindvalues)->fetch_all(MYSQLI_NUM);
@@ -173,6 +186,11 @@ class Stock
         }
     }
 
+    private function nonZeroQtyFilter(array $filter): bool
+    {
+        return (int) ($filter["non_zero_qty"] ?? 0) === 1;
+    }
+
     private function getFilterConfig()
     {
         return [
@@ -185,6 +203,12 @@ class Stock
             ["type" => "keyvalue", "name" => "store", "label" => Translator::t("Storage"), "function" => "store"],
             ["type" => "keyvalue", "name" => "goods_group", "label" => Translator::t("Goods group"), "function" => "goods_group"],
             ["type" => "keyvalue", "name" => "goods", "label" => Translator::t("Goods"), "function" => "goods"],
+            [
+                "type" => "checkbox",
+                "name" => "non_zero_qty",
+                "label" => Translator::t("Show non-zero quantity only"),
+                "default" => 0,
+            ],
         ];
     }
 }

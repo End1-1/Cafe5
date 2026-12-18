@@ -1,6 +1,7 @@
 #include "ntablemodel.h"
 #include "c5utils.h"
 #include <QIcon>
+#include <QSet>
 
 NTableModel::NTableModel(QObject *parent) :
     QAbstractTableModel(parent),
@@ -233,11 +234,16 @@ void NTableModel::setColumnFilter(const QString &filter, int column)
     beginResetModel();
     mProxyRows.clear();
     QStringList filters = filter.split("|", Qt::SkipEmptyParts);
+    QSet<QString> allowed;
+    allowed.reserve(filters.size());
+    for(const QString &f : filters) {
+        allowed.insert(f.toLower());
+    }
 
     for(int i = 0; i < mRawData.size(); i++) {
         const QJsonArray &ja = mRawData.at(i).toArray();
-
-        if(filters.contains(ja[column].toVariant().toString())) {
+        // Exact equality, case-insensitive.
+        if(allowed.contains(ja[column].toVariant().toString().toLower())) {
             mProxyRows.append(i);
         }
     }

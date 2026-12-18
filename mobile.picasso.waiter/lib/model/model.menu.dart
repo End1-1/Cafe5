@@ -133,18 +133,47 @@ class Menu {
 
   dynamic firstDishOfBarcode(String menuFilter, String barcode) {
     final m = menu[menuFilter];
+    if (m is! Map) return null;
     for (final l1 in m.keys) {
       final l1m = m[l1];
+      if (l1m is! Map) continue;
       for (final l2 in l1m.keys) {
-        final l2m = m[l1][l2];
+        final l2m = l1m[l2];
+        if (l2m is! List) continue;
         for (final e in l2m) {
+          if (e is! Map) continue;
           if (_barcodeMatches(e['f_barcode'], barcode)) {
-            final result = <String, dynamic>{};
-            result.addAll(Map<String, dynamic>.from(e as Map));
-            return result;
+            return Map<String, dynamic>.from(e);
           }
         }
       }
+    }
+    return null;
+  }
+
+  Map<String, dynamic>? firstDishOfId(String menuFilter, dynamic dishId) {
+    final want = '$dishId';
+    if (want.isEmpty) return null;
+    for (final entry in menu.entries) {
+      if (menuFilter.isNotEmpty && entry.key != menuFilter) continue;
+      final m = entry.value;
+      if (m is! Map) continue;
+      for (final l1 in m.values) {
+        if (l1 is! Map) continue;
+        for (final l2 in l1.values) {
+          if (l2 is! List) continue;
+          for (final e in l2) {
+            if (e is! Map) continue;
+            if ('${e['f_dish']}' == want) {
+              return Map<String, dynamic>.from(e);
+            }
+          }
+        }
+      }
+    }
+    // Fallback: search all menus if current filter missed.
+    if (menuFilter.isNotEmpty) {
+      return firstDishOfId('', dishId);
     }
     return null;
   }
@@ -193,10 +222,14 @@ class Menu {
     String part2,
   ) {
     final fd = WaiterOrderV2.parseJsonMap(dish['f_data']);
+    final type = dish['f_type'] is int
+        ? dish['f_type'] as int
+        : int.tryParse('${dish['f_type']}') ?? WaiterOrderV2.goodsTypeGoods;
     return {
       'f_dish': dish['f_dish'],
       'f_name': dish['f_goods_name'],
       'f_price': dish['f_price'],
+      'f_type': type,
       'f_menu': dish['f_menu'],
       'f_menuname': menuName,
       'f_part1name': part1,

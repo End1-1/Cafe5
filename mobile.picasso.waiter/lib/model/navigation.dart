@@ -18,7 +18,7 @@ class Navigation {
 
   /// Connection: server + service login/password (program account).
   Future<void> openConnectionSettings(BuildContext context) {
-    model.serverTextController.text = prefs.string('serveraddress');
+    model.serverTextController.text = prefs.serverAddress();
     model.serverUserTextController.text = prefs.string('server_user');
     model.serverPasswordTextController.text = prefs.string('server_password');
     return Navigator.push(
@@ -69,11 +69,20 @@ class Navigation {
 
 
 
-  Future<Map<String, dynamic>?> openWaiterTable(int table) {
+  Future<Map<String, dynamic>?> openWaiterTable(
+    int table, {
+    int? guests,
+    String? note,
+  }) {
     return Navigator.push<Map<String, dynamic>?>(
       prefs.context(),
       MaterialPageRoute(
-        builder: (builder) => WMOrder(model: model, table: table),
+        builder: (builder) => WMOrder(
+          model: model,
+          table: table,
+          guests: guests,
+          note: note,
+        ),
       ),
     );
   }

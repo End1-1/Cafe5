@@ -374,6 +374,10 @@ void RAbstractEditorReport::on_tbl_doubleClicked(const QModelIndex &index)
     }
 
     if (mEditorName == "form_store_documents" || mEditorName == "form_store_moves") {
+        // T-account rows have no document id in column 0 (date only).
+        if(mEditorName == QLatin1String("form_store_moves") && viewModeValue() == 2) {
+            return;
+        }
         NInterface::query1("/engine/v2/common/store-move/open",
                            mUser->mSessionKey,
                            this,
@@ -570,7 +574,12 @@ void RAbstractEditorReport::getData()
         mProxyModel->recalcSums();
         emit mProxyModel->sumsChanged(mProxyModel->columnSums);
         setupViewModeBar();
+        afterReportDataLoaded();
     });
+}
+
+void RAbstractEditorReport::afterReportDataLoaded()
+{
 }
 
 int RAbstractEditorReport::reportStorageViewMode() const
@@ -1167,7 +1176,7 @@ void RAbstractEditorReport::scrollViewModeBy(int delta)
     syncViewModeScrollRange();
 }
 
-void RAbstractEditorReport::removeAction()
+QStringList RAbstractEditorReport::selectedDocumentIds() const
 {
     QList<int> proxyRows;
     QSet<int> seenRows;
@@ -1184,9 +1193,6 @@ void RAbstractEditorReport::removeAction()
     if(proxyRows.isEmpty() && ui->tbl->currentIndex().isValid()) {
         proxyRows.append(ui->tbl->currentIndex().row());
     }
-    if(proxyRows.isEmpty()) {
-        return;
-    }
 
     QStringList ids;
     for(int proxyRow : proxyRows) {
@@ -1199,6 +1205,12 @@ void RAbstractEditorReport::removeAction()
             ids.append(id);
         }
     }
+    return ids;
+}
+
+void RAbstractEditorReport::removeAction()
+{
+    const QStringList ids = selectedDocumentIds();
     if(ids.isEmpty()) {
         return;
     }
@@ -1319,7 +1331,7 @@ void RAbstractEditorReport::showColumnValueFilterDialog(int col)
         if(!hadFilter) {
             it->setCheckState(Qt::Checked);
         } else {
-            it->setCheckState(prevAllowed.contains(val) ? Qt::Checked : Qt::Unchecked);
+            it->setCheckState(prevAllowed.contains(val.toLower()) ? Qt::Checked : Qt::Unchecked);
         }
         list->addItem(it);
     }
@@ -1338,11 +1350,11 @@ void RAbstractEditorReport::showColumnValueFilterDialog(int col)
     connect(box, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
     connect(box, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
     connect(leSearch, &QLineEdit::textChanged, list, [list](const QString &text) {
+        const QString needle = text.trimmed();
         for(int i = 0; i < list->count(); ++i) {
             QListWidgetItem *it = list->item(i);
-            const bool match = text.isEmpty()
-                                   || it->text().contains(text, Qt::CaseInsensitive)
-                                   || it->data(Qt::UserRole).toString().contains(text, Qt::CaseInsensitive);
+            const bool match = needle.isEmpty()
+                                   || QString::compare(it->data(Qt::UserRole).toString(), needle, Qt::CaseInsensitive) == 0;
             it->setHidden(!match);
         }
     });
@@ -1375,10 +1387,16 @@ void RAbstractEditorReport::showColumnValueFilterDialog(int col)
     if(dlg.exec() != QDialog::Accepted) {
         return;
     }
+    const bool searchActive = !leSearch->text().trimmed().isEmpty();
     QSet<QString> chosen;
     for(int i = 0; i < list->count(); ++i) {
-        if(list->item(i)->checkState() == Qt::Checked) {
-            chosen.insert(list->item(i)->data(Qt::UserRole).toString());
+        QListWidgetItem *it = list->item(i);
+        // With an active search, ignore hidden leftovers that stayed checked from "all selected".
+        if(searchActive && it->isHidden()) {
+            continue;
+        }
+        if(it->checkState() == Qt::Checked) {
+            chosen.insert(it->data(Qt::UserRole).toString());
         }
     }
     if(chosen.isEmpty()) {
@@ -1402,14 +1420,14 @@ void RAbstractEditorReport::printStockInventoryBlank()
         return;
     }
 
-    // Stock report columns: Id, Storage, Group, Name, Barcode, Qty, Unit, ...
+    // Stock report columns: Goods code, Storage, Group, Name, ADG, Barcode, Qty, Unit, ...
     constexpr int colId = 0;
     constexpr int colStore = 1;
     constexpr int colGroup = 2;
     constexpr int colName = 3;
-    constexpr int colSku = 4;
-    constexpr int colQty = 5;
-    constexpr int colUnit = 6;
+    constexpr int colSku = 5;
+    constexpr int colQty = 6;
+    constexpr int colUnit = 7;
 
     QMap<QString, QJsonArray> itemsByStore;
     for(int r = 0; r < mProxyModel->rowCount(); ++r) {

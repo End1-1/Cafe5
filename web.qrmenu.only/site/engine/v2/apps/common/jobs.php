@@ -14,7 +14,7 @@ class Jobs extends Auth
             dieWithCode(Translator::t("Job id is required"));
         }
         $row = $this->select(
-            "select f_status, f_result, f_error from async_job where f_id=? and f_user=?",
+            "select f_status, f_result, f_error, f_cancel from async_job where f_id=? and f_user=?",
             "si",
             [$id, $this->currentUserId()]
         )->fetch_assoc();
@@ -24,7 +24,9 @@ class Jobs extends Auth
         $status = (int)$row["f_status"];
         $this->result["job_status"] = $status;
         $this->result["done"] = $status >= ASYNC_JOB_DONE;
-        if ($status === ASYNC_JOB_DONE) {
+        $this->result["cancelled"] = $status === ASYNC_JOB_CANCELLED;
+        $this->result["cancel_requested"] = (int)($row["f_cancel"] ?? 0) === 1;
+        if ($status === ASYNC_JOB_DONE || $status === ASYNC_JOB_CANCELLED) {
             $this->result["result"] = json_decode($row["f_result"] ?? "{}", true) ?: new stdClass();
         } elseif ($status === ASYNC_JOB_ERROR) {
             $this->result["error"] = (string)($row["f_error"] ?? "");
@@ -44,6 +46,20 @@ class Jobs extends Auth
                 ];
             }
         }
+        $this->echoResult();
+    }
+
+    /** Soft-cancel: sets f_cancel=1; the worker stops between units and finishes as CANCELLED. */
+    public function cancel($params)
+    {
+        $id = (string)($params->id ?? "");
+        if ($id === "") {
+            dieWithCode(Translator::t("Job id is required"));
+        }
+        if (!async_job_request_cancel($this, $id, $this->currentUserId())) {
+            dieWithCode(Translator::t("Job not found"), 404);
+        }
+        $this->result["ok"] = true;
         $this->echoResult();
     }
 }

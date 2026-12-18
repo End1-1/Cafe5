@@ -105,6 +105,8 @@ private:
 
     void appendScannedGoods(const GoodsItem &g);
 
+    void applyGoodsCodesVisibility(bool show);
+
     void setDocEnabled(bool v);
 
     int findGoodsRow(int goodsId) const;

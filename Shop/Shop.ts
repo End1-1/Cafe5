@@ -4,12 +4,12 @@
 <context>
     <name>Ararix</name>
     <message>
-        <location filename="../Classes/c5codenameselectorfunctions.h" line="228"/>
+        <location filename="../Classes/c5codenameselectorfunctions.h" line="274"/>
         <source>No Ararix groups</source>
         <translation>Ararix խմբեր չկան</translation>
     </message>
     <message>
-        <location filename="../Classes/c5codenameselectorfunctions.h" line="248"/>
+        <location filename="../Classes/c5codenameselectorfunctions.h" line="294"/>
         <source>No cuisine countries</source>
         <translation>Խոհանոցի երկրներ չկան</translation>
     </message>
@@ -2267,404 +2267,409 @@
         <translation>Փոխել գաղտնաբառը</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="114"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="115"/>
         <source>Disconnected</source>
         <translation>Անջատված է</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="183"/>
-        <location filename="../Forms/c5mainwindow.cpp" line="888"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="186"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="912"/>
         <source>Are you sure to close application?</source>
         <translation>Վստա՞հ եք փակել հավելվածը:</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="384"/>
-        <location filename="../Forms/c5mainwindow.cpp" line="459"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="408"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="483"/>
         <source>Dashboard</source>
         <translation>Վահանակ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="937"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="961"/>
         <source>Password changed</source>
         <translation>Գաղտնաբառը փոխվել է</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="986"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1010"/>
         <source>Favorites</source>
         <translation>Ֆավորիտներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1001"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1025"/>
         <source>Actions</source>
         <translation>Գործողություններ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1004"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1028"/>
         <source>New store inventory</source>
         <translation>Նոր խանութի գույքագրում</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1007"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1031"/>
         <source>Calculate dishes self cost</source>
         <translation>Հաշվարկել ճաշատեսակների ինքնարժեքը</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1010"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1034"/>
         <source>Goods reservations</source>
         <translation>Ապրանքների ամրագրումներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1011"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1035"/>
         <source>New retail traid</source>
         <translation>Նոր մանրածախ վաճառք</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1012"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1036"/>
         <source>New whosale traid</source>
         <translation>Նոր մեծածախ առևտուր</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1015"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1039"/>
         <source>Reports</source>
         <translation>Հաշվետվություններ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1018"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1042"/>
         <source>Storage</source>
         <translation>Պահպանում</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1019"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1043"/>
         <source>Debts journal</source>
         <translation>Պարտքերի ամսագիր</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1021"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1045"/>
         <source>Storage movement, uncomplected</source>
         <translation>Պահպանման շարժում, չավարտված</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1022"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1046"/>
         <source>Storage uncomplected</source>
         <translation>Պահպանումը ավարտված չէ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1023"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1047"/>
         <source>Detailed movement in the storage</source>
         <translation>Մանրամասն շարժում պահեստում</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1025"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1049"/>
         <source>Reason for consuption</source>
         <translation>Սպառման պատճառը</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1028"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1052"/>
         <source>Sales, dishes</source>
         <translation>Վաճառք, սպասք</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1029"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1053"/>
         <source>Sales, removed dishes</source>
         <translation>Վաճառք, հեռացված սպասք</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1032"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1056"/>
         <source>Sales by goods</source>
         <translation>Վաճառք՝ ըստ ապրանքների</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1033"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1057"/>
         <source>Discount statistics</source>
         <translation>Զեղչերի վիճակագրություն</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1034"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1058"/>
         <source>Preorders</source>
         <translation>Նախնական պատվերներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1035"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1059"/>
         <source>Custom reports</source>
         <translation>Պատվերով հաշվետվություններ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1038"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1062"/>
         <source>Cash</source>
         <translation>Կանխիկ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1043"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1067"/>
         <source>Currency</source>
         <translation>Արժույթ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1044"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1068"/>
         <source>Currency rates</source>
         <translation>Արտարժույթի փոխարժեքներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1045"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1069"/>
         <source>Currency cross rates</source>
         <translation>Արժույթի փոխարժեքներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1046"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1070"/>
         <source>Currency cross rates history</source>
         <translation>Արժույթի փոխարժեքների պատմություն</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1049"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1073"/>
         <source>Salary</source>
         <translation>Աշխատավարձ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1051"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1075"/>
         <source>History</source>
         <translation>Պատմություն</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1052"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1076"/>
         <source>Payments</source>
         <translation>Վճարումներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1056"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1080"/>
         <source>Menu</source>
         <translation>Մենյու</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1058"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1082"/>
         <source>Dish depts</source>
         <translation>Ուտեստների խորաններ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1059"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1083"/>
         <source>Types of dishes</source>
         <translation>Ուտեստների տեսակները</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1060"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1084"/>
         <source>Dishes packages</source>
         <translation>Ուտեստների փաթեթներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1061"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1085"/>
         <source>Menu names</source>
         <translation>Ցանկի անունները</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1062"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1086"/>
         <source>Dish remove reasons</source>
         <translation>Ճաշատեսակի հեռացման պատճառները</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1063"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1087"/>
         <source>Review menu</source>
         <translation>Վերանայման մենյու</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="738"/>
-        <location filename="../Forms/c5mainwindow.cpp" line="1067"/>
-        <location filename="../Forms/c5mainwindow.cpp" line="1071"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="762"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1091"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1095"/>
         <source>Goods</source>
         <translation>Ապրանքներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="813"/>
-        <location filename="../Forms/c5mainwindow.cpp" line="1040"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="318"/>
+        <source>Close all pages</source>
+        <translation>Փակել բոլոր էջերը</translation>
+    </message>
+    <message>
+        <location filename="../Forms/c5mainwindow.cpp" line="837"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1064"/>
         <source>Revenue</source>
         <translation>Հասույթ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="817"/>
-        <location filename="../Forms/c5mainwindow.cpp" line="1041"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="841"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1065"/>
         <source>Cash sessions</source>
         <translation>Դրամարկղային սեսիաներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1042"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1066"/>
         <source>Cashboxes</source>
         <translation>Դրամարկղեր</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1069"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1093"/>
         <source>Storages</source>
         <translation>Պահեստներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1070"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1094"/>
         <source>Groups of goods</source>
         <translation>Ապրանքների խմբեր</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1072"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1096"/>
         <source>Group discount</source>
         <translation>Խմբային զեղչ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1073"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1097"/>
         <source>Units</source>
         <translation>Միավորներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1074"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1098"/>
         <source>Images</source>
         <translation>Պատկերներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1075"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1099"/>
         <source>Quantity reminder</source>
         <translation>Քանակի հիշեցում</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1076"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1100"/>
         <source>Complectations</source>
         <translation>Կոմպլեկտացիաներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1077"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1101"/>
         <source>Special prices</source>
         <translation>Հատուկ գներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1080"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1104"/>
         <source>Manufacture</source>
         <translation>Արտադրություն</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1082"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1106"/>
         <source>Active tasks</source>
         <translation>Ակտիվ առաջադրանքներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1083"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1107"/>
         <source>Workshops</source>
         <translation>Սեմինարներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1084"/>
-        <location filename="../Forms/c5mainwindow.cpp" line="1090"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1108"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1114"/>
         <source>Action stages</source>
         <translation>Գործողությունների փուլեր</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1085"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1109"/>
         <source>Products</source>
         <translation>Ապրանքներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1086"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1110"/>
         <source>Action list</source>
         <translation>Գործողությունների ցանկ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1087"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1111"/>
         <source>Daily processes</source>
         <translation>Ամենօրյա գործընթացներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1088"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1112"/>
         <source>General report</source>
         <translation>Ընդհանուր հաշվետվություն</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1089"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1113"/>
         <source>General report only date</source>
         <translation>Միայն ընդհանուր հաշվետվության ամսաթիվը</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1093"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1117"/>
         <source>Other</source>
         <translation>Այլ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1095"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1119"/>
         <source>Partners</source>
         <translation>Գործընկերներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1096"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1120"/>
         <source>Halls</source>
         <translation>Դահլիճներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1097"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1121"/>
         <source>Tables</source>
         <translation>Սեղաններ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1098"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1122"/>
         <source>Credit cards</source>
         <translation>Վարկային քարտեր</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1099"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1123"/>
         <source>Discount system</source>
         <translation>Զեղչային համակարգ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1100"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1124"/>
         <source>Store reason</source>
         <translation>Պահպանման պատճառը</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1101"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1125"/>
         <source>Order marks</source>
         <translation>Պատվերի նշաններ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1102"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1126"/>
         <source>Route</source>
         <translation>Երթուղի</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1103"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1127"/>
         <source>Route report</source>
         <translation>Երթուղու հաշվետվություն</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1106"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1130"/>
         <source>Preferences</source>
         <translation>Նախապատվություններ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1108"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1132"/>
         <source>Positions of employees</source>
         <translation>Աշխատակիցների պաշտոնները</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1109"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1133"/>
         <source>Employees</source>
         <translation>Աշխատակիցներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1110"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1134"/>
         <source>Databases</source>
         <translation>Տվյալների բազաներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1111"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1135"/>
         <source>Settings</source>
         <translation>Կարգավորումներ</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1112"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1136"/>
         <source>Translator</source>
         <translation>Թարգմանել</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1113"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1137"/>
         <source>Breeze service</source>
         <translation>Զեփյուռի ծառայություն</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1180"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1204"/>
         <source>Add to favorites?</source>
         <translation>Ավելացնե՞լ ընտրյալների մեջ:</translation>
     </message>
     <message>
-        <location filename="../Forms/c5mainwindow.cpp" line="1180"/>
+        <location filename="../Forms/c5mainwindow.cpp" line="1204"/>
         <source>Remove from favorites?</source>
         <translation>Հեռացնե՞լ ընտրյալներից:</translation>
     </message>
@@ -6451,7 +6456,7 @@ MS Excel</translation>
 <context>
     <name>Hall</name>
     <message>
-        <location filename="../Classes/c5codenameselectorfunctions.h" line="31"/>
+        <location filename="../Classes/c5codenameselectorfunctions.h" line="32"/>
         <source>No halls</source>
         <translation>Սրահներ չկան</translation>
     </message>

@@ -68,6 +68,8 @@ private:
 
     static constexpr int calcQueueColTotal = 5;
 
+    static constexpr int dishColName = 3;
+
     static constexpr int dishColService = 7;
 
     static constexpr int dishColDiscount = 8;

@@ -11,30 +11,9 @@ BEGIN
     DECLARE doc_date datetime DEFAULT JSON_VALUE(params, '$.doc_date');
     DECLARE new_status int DEFAULT CAST(JSON_VALUE(params, '$.doc_status') AS UNSIGNED);
 
-    DECLARE curr_item_id INT;
-    DECLARE curr_user_item_id INT;
-    DECLARE curr_qty_needed DECIMAL(14, 4);
-    DECLARE curr_row_id CHAR(36);
-    DECLARE done INT DEFAULT FALSE;
-
-    DECLARE v_neg_id CHAR(36);
-    DECLARE take_qty DECIMAL(14, 4);
     DECLARE total_cost DECIMAL(14, 2) DEFAULT 0;
-    DECLARE last_input_price DECIMAL(14, 2);
-
-    -- Resolve f_storeid inside the loop (JOIN inside CURSOR is unreliable on some MariaDB builds)
-    DECLARE item_cursor CURSOR FOR
-        SELECT jt.item_id, jt.qty, jt.row_id
-        FROM JSON_TABLE(params, '$.items[*]'
-                        COLUMNS (
-                            item_id INT PATH '$.item_id',
-                            qty DECIMAL(14, 4) PATH '$.qty',
-                            row_id CHAR(36) PATH '$.id'
-                            )
-             ) AS jt;
-
-    -- Обработчик для основного курсора
-    DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = TRUE;
+    DECLARE lock_cnt BIGINT DEFAULT 0;
+    DECLARE has_abs INT DEFAULT 0;
 
     -- 1. Получаем текущее состояние документа
     SET current_status = -1;
@@ -54,105 +33,153 @@ BEGIN
         RETURN JSON_COMPACT(JSON_OBJECT('status', 1, 'msg', 'version_error'));
     END IF;
 
-    -- 2. РЕВЕРС (как sf_store2_output_delete): минус+приход — вернуть qmerge на основную партию; остальное — в f_qty_left
+    -- 2. РЕВЕРС (как sf_store2_output_delete). Sale write-offs usually have no absorption —
+    -- skip heavy qmerge and only restore f_qty_left.
     IF (current_status = 1) THEN
-        UPDATE store_moves sm_main
-            INNER JOIN (SELECT b.rid, SUM(b.qmerge) AS qmerge
-                        FROM (SELECT am.f_doc_row_id                                     AS rid,
-                                     LEAST(o.qty_out, ss.f_qty_in, am.abs_q)             AS qmerge
-                              FROM store_stock ss
-                                  JOIN (SELECT f_batch_id, SUM(f_qty_out) AS qty_out
-                                        FROM store_moves
-                                        WHERE f_doc = doc_uuid
-                                        GROUP BY f_batch_id) o ON o.f_batch_id = ss.f_id
-                                  JOIN (SELECT DISTINCT sm_in.f_batch_id
-                                        FROM store_moves sm_in
-                                        WHERE sm_in.f_qty_in > 0
-                                          AND sm_in.f_doc_row_id <> sm_in.f_batch_id
-                                          AND sm_in.f_batch_id IN (SELECT dm.f_batch_id FROM store_moves dm WHERE dm.f_doc = doc_uuid)) hx ON hx.f_batch_id = ss.f_id
-                                  JOIN (SELECT f_batch_id, f_doc_row_id, SUM(f_qty_in) AS abs_q
-                                        FROM store_moves
-                                        WHERE f_qty_in > 0
-                                          AND f_doc_row_id <> f_batch_id
-                                          AND f_batch_id IN (SELECT dm.f_batch_id FROM store_moves dm WHERE dm.f_doc = doc_uuid)
-                                        GROUP BY f_batch_id, f_doc_row_id) am ON am.f_batch_id = ss.f_id
-                              WHERE ss.f_qty_left = 0
-                                AND ss.f_qty_in > 0) b
-                        GROUP BY b.rid) x ON sm_main.f_batch_id = x.rid AND sm_main.f_doc_row_id = x.rid
-        SET sm_main.f_qty_in = sm_main.f_qty_in + x.qmerge,
-            sm_main.f_total  = (sm_main.f_qty_in + x.qmerge) * sm_main.f_price;
-
-        UPDATE store_stock sr
-            INNER JOIN (SELECT b.rid, SUM(b.qmerge) AS qmerge
-                        FROM (SELECT am.f_doc_row_id                                     AS rid,
-                                     LEAST(o.qty_out, ss.f_qty_in, am.abs_q)             AS qmerge
-                              FROM store_stock ss
-                                  JOIN (SELECT f_batch_id, SUM(f_qty_out) AS qty_out
-                                        FROM store_moves
-                                        WHERE f_doc = doc_uuid
-                                        GROUP BY f_batch_id) o ON o.f_batch_id = ss.f_id
-                                  JOIN (SELECT DISTINCT sm_in.f_batch_id
-                                        FROM store_moves sm_in
-                                        WHERE sm_in.f_qty_in > 0
-                                          AND sm_in.f_doc_row_id <> sm_in.f_batch_id
-                                          AND sm_in.f_batch_id IN (SELECT dm.f_batch_id FROM store_moves dm WHERE dm.f_doc = doc_uuid)) hx ON hx.f_batch_id = ss.f_id
-                                  JOIN (SELECT f_batch_id, f_doc_row_id, SUM(f_qty_in) AS abs_q
-                                        FROM store_moves
-                                        WHERE f_qty_in > 0
-                                          AND f_doc_row_id <> f_batch_id
-                                          AND f_batch_id IN (SELECT dm.f_batch_id FROM store_moves dm WHERE dm.f_doc = doc_uuid)
-                                        GROUP BY f_batch_id, f_doc_row_id) am ON am.f_batch_id = ss.f_id
-                              WHERE ss.f_qty_left = 0
-                                AND ss.f_qty_in > 0) b
-                        GROUP BY b.rid) x ON sr.f_id = x.rid
-        SET sr.f_qty_in = sr.f_qty_in + x.qmerge,
-            sr.f_qty_left = sr.f_qty_left + x.qmerge;
-
-        UPDATE store_stock ss
-            INNER JOIN (SELECT am.f_batch_id                                       AS nid,
-                               SUM(LEAST(o.qty_out, ss.f_qty_in, am.abs_q))          AS qmerge
-                        FROM store_stock ss
-                            JOIN (SELECT f_batch_id, SUM(f_qty_out) AS qty_out
-                                  FROM store_moves
-                                  WHERE f_doc = doc_uuid
-                                  GROUP BY f_batch_id) o ON o.f_batch_id = ss.f_id
-                            JOIN (SELECT DISTINCT sm_in.f_batch_id
-                                  FROM store_moves sm_in
-                                  WHERE sm_in.f_qty_in > 0
-                                    AND sm_in.f_doc_row_id <> sm_in.f_batch_id
-                                          AND sm_in.f_batch_id IN (SELECT dm.f_batch_id FROM store_moves dm WHERE dm.f_doc = doc_uuid)) hx ON hx.f_batch_id = ss.f_id
-                            JOIN (SELECT f_batch_id, f_doc_row_id, SUM(f_qty_in) AS abs_q
-                                  FROM store_moves
-                                  WHERE f_qty_in > 0
-                                    AND f_doc_row_id <> f_batch_id
-                                          AND f_batch_id IN (SELECT dm.f_batch_id FROM store_moves dm WHERE dm.f_doc = doc_uuid)
-                                  GROUP BY f_batch_id, f_doc_row_id) am ON am.f_batch_id = ss.f_id
-                        WHERE ss.f_qty_left = 0
-                          AND ss.f_qty_in > 0
-                        GROUP BY am.f_batch_id) d ON ss.f_id = d.nid
-        SET ss.f_qty_in = ss.f_qty_in - d.qmerge,
-            ss.f_qty_left = 0;
-
-        UPDATE store_stock ss
-            JOIN (SELECT f_batch_id, SUM(f_qty_out) AS qty_out
+        IF EXISTS (
+            SELECT 1
+            FROM (SELECT DISTINCT f_batch_id AS bid
                   FROM store_moves
-                  WHERE f_doc = doc_uuid
-                  GROUP BY f_batch_id) sm ON sm.f_batch_id = ss.f_id
-            LEFT JOIN (SELECT DISTINCT sm_in.f_batch_id
-                       FROM store_moves sm_in
-                       WHERE sm_in.f_qty_in > 0
-                         AND sm_in.f_doc_row_id <> sm_in.f_batch_id
-                                          AND sm_in.f_batch_id IN (SELECT dm.f_batch_id FROM store_moves dm WHERE dm.f_doc = doc_uuid)) hx ON hx.f_batch_id = ss.f_id
-        SET ss.f_qty_left = ss.f_qty_left + sm.qty_out
-        WHERE hx.f_batch_id IS NULL;
+                  WHERE f_doc = doc_uuid) om
+                     INNER JOIN store_moves sm_abs ON sm_abs.f_batch_id = om.bid
+            WHERE sm_abs.f_qty_in > 0
+              AND sm_abs.f_doc_row_id <> sm_abs.f_batch_id
+        ) THEN
+            SET has_abs = 1;
+        END IF;
 
-        DELETE sm_abs
-        FROM store_moves sm_abs
-            INNER JOIN (SELECT DISTINCT f_batch_id AS bid
-                        FROM store_moves
-                        WHERE f_doc = doc_uuid) om ON om.bid = sm_abs.f_batch_id
-        WHERE sm_abs.f_qty_in > 0
-          AND sm_abs.f_doc_row_id <> sm_abs.f_batch_id;
+        IF has_abs = 1 THEN
+            UPDATE store_moves sm_main
+                INNER JOIN (SELECT b.rid, SUM(b.qmerge) AS qmerge
+                            FROM (SELECT am.f_doc_row_id                         AS rid,
+                                         LEAST(o.qty_out, ss.f_qty_in, am.abs_q) AS qmerge
+                                  FROM store_stock ss
+                                           INNER JOIN (SELECT f_batch_id, SUM(f_qty_out) AS qty_out
+                                                       FROM store_moves
+                                                       WHERE f_doc = doc_uuid
+                                                       GROUP BY f_batch_id) o ON o.f_batch_id = ss.f_id
+                                           INNER JOIN (SELECT DISTINCT sm_in.f_batch_id
+                                                       FROM store_moves sm_in
+                                                                INNER JOIN (SELECT DISTINCT f_batch_id AS bid
+                                                                            FROM store_moves
+                                                                            WHERE f_doc = doc_uuid) b
+                                                                           ON b.bid = sm_in.f_batch_id
+                                                       WHERE sm_in.f_qty_in > 0
+                                                         AND sm_in.f_doc_row_id <> sm_in.f_batch_id) hx
+                                                      ON hx.f_batch_id = ss.f_id
+                                           INNER JOIN (SELECT sm.f_batch_id, sm.f_doc_row_id, SUM(sm.f_qty_in) AS abs_q
+                                                       FROM store_moves sm
+                                                                INNER JOIN (SELECT DISTINCT f_batch_id AS bid
+                                                                            FROM store_moves
+                                                                            WHERE f_doc = doc_uuid) b
+                                                                           ON b.bid = sm.f_batch_id
+                                                       WHERE sm.f_qty_in > 0
+                                                         AND sm.f_doc_row_id <> sm.f_batch_id
+                                                       GROUP BY sm.f_batch_id, sm.f_doc_row_id) am
+                                                      ON am.f_batch_id = ss.f_id
+                                  WHERE ss.f_qty_left = 0
+                                    AND ss.f_qty_in > 0) b
+                            GROUP BY b.rid) x ON sm_main.f_batch_id = x.rid AND sm_main.f_doc_row_id = x.rid
+            SET sm_main.f_qty_in = sm_main.f_qty_in + x.qmerge,
+                sm_main.f_total  = (sm_main.f_qty_in + x.qmerge) * sm_main.f_price;
+
+            UPDATE store_stock sr
+                INNER JOIN (SELECT b.rid, SUM(b.qmerge) AS qmerge
+                            FROM (SELECT am.f_doc_row_id                         AS rid,
+                                         LEAST(o.qty_out, ss.f_qty_in, am.abs_q) AS qmerge
+                                  FROM store_stock ss
+                                           INNER JOIN (SELECT f_batch_id, SUM(f_qty_out) AS qty_out
+                                                       FROM store_moves
+                                                       WHERE f_doc = doc_uuid
+                                                       GROUP BY f_batch_id) o ON o.f_batch_id = ss.f_id
+                                           INNER JOIN (SELECT DISTINCT sm_in.f_batch_id
+                                                       FROM store_moves sm_in
+                                                                INNER JOIN (SELECT DISTINCT f_batch_id AS bid
+                                                                            FROM store_moves
+                                                                            WHERE f_doc = doc_uuid) b
+                                                                           ON b.bid = sm_in.f_batch_id
+                                                       WHERE sm_in.f_qty_in > 0
+                                                         AND sm_in.f_doc_row_id <> sm_in.f_batch_id) hx
+                                                      ON hx.f_batch_id = ss.f_id
+                                           INNER JOIN (SELECT sm.f_batch_id, sm.f_doc_row_id, SUM(sm.f_qty_in) AS abs_q
+                                                       FROM store_moves sm
+                                                                INNER JOIN (SELECT DISTINCT f_batch_id AS bid
+                                                                            FROM store_moves
+                                                                            WHERE f_doc = doc_uuid) b
+                                                                           ON b.bid = sm.f_batch_id
+                                                       WHERE sm.f_qty_in > 0
+                                                         AND sm.f_doc_row_id <> sm.f_batch_id
+                                                       GROUP BY sm.f_batch_id, sm.f_doc_row_id) am
+                                                      ON am.f_batch_id = ss.f_id
+                                  WHERE ss.f_qty_left = 0
+                                    AND ss.f_qty_in > 0) b
+                            GROUP BY b.rid) x ON sr.f_id = x.rid
+            SET sr.f_qty_in   = sr.f_qty_in + x.qmerge,
+                sr.f_qty_left = sr.f_qty_left + x.qmerge;
+
+            UPDATE store_stock ss
+                INNER JOIN (SELECT am.f_batch_id                                AS nid,
+                                   SUM(LEAST(o.qty_out, ss.f_qty_in, am.abs_q)) AS qmerge
+                            FROM store_stock ss
+                                     INNER JOIN (SELECT f_batch_id, SUM(f_qty_out) AS qty_out
+                                                 FROM store_moves
+                                                 WHERE f_doc = doc_uuid
+                                                 GROUP BY f_batch_id) o ON o.f_batch_id = ss.f_id
+                                     INNER JOIN (SELECT DISTINCT sm_in.f_batch_id
+                                                 FROM store_moves sm_in
+                                                          INNER JOIN (SELECT DISTINCT f_batch_id AS bid
+                                                                      FROM store_moves
+                                                                      WHERE f_doc = doc_uuid) b
+                                                                     ON b.bid = sm_in.f_batch_id
+                                                 WHERE sm_in.f_qty_in > 0
+                                                   AND sm_in.f_doc_row_id <> sm_in.f_batch_id) hx
+                                                ON hx.f_batch_id = ss.f_id
+                                     INNER JOIN (SELECT sm.f_batch_id, sm.f_doc_row_id, SUM(sm.f_qty_in) AS abs_q
+                                                 FROM store_moves sm
+                                                          INNER JOIN (SELECT DISTINCT f_batch_id AS bid
+                                                                      FROM store_moves
+                                                                      WHERE f_doc = doc_uuid) b
+                                                                     ON b.bid = sm.f_batch_id
+                                                 WHERE sm.f_qty_in > 0
+                                                   AND sm.f_doc_row_id <> sm.f_batch_id
+                                                 GROUP BY sm.f_batch_id, sm.f_doc_row_id) am
+                                                ON am.f_batch_id = ss.f_id
+                            WHERE ss.f_qty_left = 0
+                              AND ss.f_qty_in > 0
+                            GROUP BY am.f_batch_id) d ON ss.f_id = d.nid
+            SET ss.f_qty_in   = ss.f_qty_in - d.qmerge,
+                ss.f_qty_left = 0;
+
+            UPDATE store_stock ss
+                INNER JOIN (SELECT f_batch_id, SUM(f_qty_out) AS qty_out
+                            FROM store_moves
+                            WHERE f_doc = doc_uuid
+                            GROUP BY f_batch_id) sm ON sm.f_batch_id = ss.f_id
+                LEFT JOIN (SELECT DISTINCT sm_in.f_batch_id
+                           FROM store_moves sm_in
+                                    INNER JOIN (SELECT DISTINCT f_batch_id AS bid
+                                                FROM store_moves
+                                                WHERE f_doc = doc_uuid) b ON b.bid = sm_in.f_batch_id
+                           WHERE sm_in.f_qty_in > 0
+                             AND sm_in.f_doc_row_id <> sm_in.f_batch_id) hx ON hx.f_batch_id = ss.f_id
+            SET ss.f_qty_left = ss.f_qty_left + sm.qty_out
+            WHERE hx.f_batch_id IS NULL;
+
+            DELETE sm_abs
+            FROM store_moves sm_abs
+                     INNER JOIN (SELECT DISTINCT f_batch_id AS bid
+                                 FROM store_moves
+                                 WHERE f_doc = doc_uuid) om ON om.bid = sm_abs.f_batch_id
+            WHERE sm_abs.f_qty_in > 0
+              AND sm_abs.f_doc_row_id <> sm_abs.f_batch_id;
+        ELSE
+            UPDATE store_stock ss
+                INNER JOIN (SELECT f_batch_id, SUM(f_qty_out) AS qty_out
+                            FROM store_moves
+                            WHERE f_doc = doc_uuid
+                            GROUP BY f_batch_id) sm ON sm.f_batch_id = ss.f_id
+            SET ss.f_qty_left = ss.f_qty_left + sm.qty_out;
+        END IF;
     END IF;
 
     -- Emptied batches are dropped while this document's moves still exist: joining them keeps
@@ -190,95 +217,186 @@ BEGIN
                         qty DECIMAL(14, 4) PATH '$.qty', comment varchar(255) PATH '$.comment', row int PATH '$.row')
          ) AS jt;
 
-    -- 5. ЦИКЛ СПИСАНИЯ
+    -- 5. Set-based FIFO (row granularity preserved for store_user / f_doc_row_id;
+    --    same totals as aggregating by item_id; MariaDB FUNCTION cannot use TEMPORARY TABLE,
+    --    so allocations are materialized in store_fifo_alloc before updating store_stock).
     IF (new_status = 1) THEN
-        SET total_cost = 0;
-        SET done = FALSE; -- Сброс перед началом
-        OPEN item_cursor;
+        DELETE FROM store_fifo_alloc WHERE f_doc = doc_uuid;
 
-        item_loop:
-        LOOP
-            FETCH item_cursor INTO curr_user_item_id, curr_qty_needed, curr_row_id;
-            IF done THEN
-                LEAVE item_loop;
-            END IF;
+        -- Lock positive batches for items in this document (race with parallel posts).
+        SELECT COUNT(*)
+        INTO lock_cnt
+        FROM store_stock ss
+        WHERE ss.f_store_id = store_id
+          AND ss.f_qty_left > 0
+          AND ss.f_item_id IN (
+            SELECT DISTINCT COALESCE(
+                                 NULLIF(IFNULL(NULLIF(g.f_storeid, 0), g.f_id), 0),
+                                 jt.user_item_id
+                             )
+            FROM JSON_TABLE(params, '$.items[*]'
+                            COLUMNS (user_item_id INT PATH '$.item_id')
+                 ) AS jt
+                     LEFT JOIN c_goods g ON g.f_id = jt.user_item_id
+        )
+        FOR UPDATE;
 
-            SELECT IFNULL(NULLIF(f_storeid, 0), f_id)
-            INTO curr_item_id
-            FROM c_goods
-            WHERE f_id = curr_user_item_id;
-            IF (IFNULL(curr_item_id, 0) = 0) THEN
-                SET curr_item_id = curr_user_item_id;
-            END IF;
-            SET done = FALSE;
+        INSERT INTO store_fifo_alloc (f_doc, f_row_id, f_batch_id, f_item_id, f_qty, f_price)
+        WITH needs AS (
+            SELECT jt.ord,
+                   jt.row_id,
+                   CAST(jt.qty AS DECIMAL(14, 4)) AS qty,
+                   COALESCE(
+                       NULLIF(IFNULL(NULLIF(g.f_storeid, 0), g.f_id), 0),
+                       jt.user_item_id
+                   ) AS item_id
+            FROM JSON_TABLE(params, '$.items[*]'
+                            COLUMNS (
+                                ord FOR ORDINALITY,
+                                user_item_id INT PATH '$.item_id',
+                                qty DECIMAL(14, 4) PATH '$.qty',
+                                row_id CHAR(36) PATH '$.id'
+                                )
+                 ) AS jt
+                     LEFT JOIN c_goods g ON g.f_id = jt.user_item_id
+        ),
+             need_cum AS (
+                 SELECT n.ord,
+                        n.row_id,
+                        n.item_id,
+                        n.qty,
+                        CAST(SUM(n.qty) OVER (PARTITION BY n.item_id ORDER BY n.ord) - n.qty AS DECIMAL(14, 4))
+                            AS cum_need_start,
+                        CAST(SUM(n.qty) OVER (PARTITION BY n.item_id ORDER BY n.ord) AS DECIMAL(14, 4))
+                            AS cum_need_end
+                 FROM needs n
+                 WHERE n.qty > 0
+             ),
+             batches AS (
+                 SELECT ss.f_id,
+                        ss.f_item_id,
+                        CAST(ss.f_qty_left AS DECIMAL(14, 4)) AS f_qty_left,
+                        CAST(ss.f_price AS DECIMAL(14, 2)) AS f_price,
+                        CAST(SUM(ss.f_qty_left)
+                                 OVER (PARTITION BY ss.f_item_id ORDER BY ss.f_batch_date ASC, ss.f_id ASC) -
+                             ss.f_qty_left AS DECIMAL(14, 4)) AS cum_batch_start,
+                        CAST(SUM(ss.f_qty_left)
+                                 OVER (PARTITION BY ss.f_item_id ORDER BY ss.f_batch_date ASC, ss.f_id ASC)
+                             AS DECIMAL(14, 4)) AS cum_batch_end
+                 FROM store_stock ss
+                 WHERE ss.f_store_id = store_id
+                   AND ss.f_qty_left > 0
+                   AND ss.f_item_id IN (SELECT DISTINCT item_id FROM need_cum)
+             ),
+             alloc AS (
+                 SELECT nc.row_id,
+                        nc.item_id,
+                        b.f_id AS batch_id,
+                        b.f_price,
+                        CAST(GREATEST(
+                                 0,
+                                 LEAST(nc.cum_need_end, b.cum_batch_end) -
+                                 GREATEST(nc.cum_need_start, b.cum_batch_start)
+                             ) AS DECIMAL(14, 4)) AS take_qty
+                 FROM need_cum nc
+                          INNER JOIN batches b ON b.f_item_id = nc.item_id
+             )
+        SELECT doc_uuid,
+               a.row_id,
+               a.batch_id,
+               a.item_id,
+               a.take_qty,
+               a.f_price
+        FROM alloc a
+        WHERE a.take_qty > 0;
 
-            fifo_block:
-            BEGIN
-                DECLARE b_done INT DEFAULT FALSE;
-                DECLARE b_id CHAR(36);
-                DECLARE b_qty_left DECIMAL(14, 4);
-                DECLARE b_price DECIMAL(14, 2);
+        UPDATE store_stock ss
+            INNER JOIN (SELECT f_batch_id, CAST(SUM(f_qty) AS DECIMAL(14, 4)) AS qty_out
+                        FROM store_fifo_alloc
+                        WHERE f_doc = doc_uuid
+                        GROUP BY f_batch_id) m ON m.f_batch_id = ss.f_id
+        SET ss.f_qty_left = ss.f_qty_left - m.qty_out;
 
-                DECLARE batch_cursor CURSOR FOR
-                    SELECT f_id, f_qty_left, f_price
-                    FROM store_stock
-                    WHERE f_item_id = curr_item_id
-                      AND f_store_id = store_id
-                      AND f_qty_left > 0
-                    ORDER BY f_batch_date ASC;
+        INSERT INTO store_moves (f_id, f_doc, f_doc_row_id, f_batch_id, f_store_id, f_item_id, f_qty_out,
+                                 f_price, f_total)
+        SELECT UUID(),
+               doc_uuid,
+               a.f_row_id,
+               a.f_batch_id,
+               store_id,
+               a.f_item_id,
+               a.f_qty,
+               a.f_price,
+               CAST(a.f_qty * a.f_price AS DECIMAL(14, 2))
+        FROM store_fifo_alloc a
+        WHERE a.f_doc = doc_uuid;
 
-                -- Локальный обработчик для FIFO курсора
-                DECLARE CONTINUE HANDLER FOR NOT FOUND SET b_done = TRUE;
+        INSERT INTO store_stock (f_id, f_doc, f_doc_row_id, f_batch_date, f_store_id, f_item_id, f_qty_in,
+                                 f_qty_left, f_price)
+        WITH needs AS (
+            SELECT jt.row_id,
+                   CAST(jt.qty AS DECIMAL(14, 4)) AS qty,
+                   COALESCE(
+                       NULLIF(IFNULL(NULLIF(g.f_storeid, 0), g.f_id), 0),
+                       jt.user_item_id
+                   ) AS item_id
+            FROM JSON_TABLE(params, '$.items[*]'
+                            COLUMNS (
+                                user_item_id INT PATH '$.item_id',
+                                qty DECIMAL(14, 4) PATH '$.qty',
+                                row_id CHAR(36) PATH '$.id'
+                                )
+                 ) AS jt
+                     LEFT JOIN c_goods g ON g.f_id = jt.user_item_id
+        ),
+             got AS (
+                 SELECT f_row_id, CAST(SUM(f_qty) AS DECIMAL(14, 4)) AS qty_got
+                 FROM store_fifo_alloc
+                 WHERE f_doc = doc_uuid
+                 GROUP BY f_row_id
+             )
+        SELECT UUID(),
+               doc_uuid,
+               n.row_id,
+               doc_date,
+               store_id,
+               n.item_id,
+               0,
+               CAST(-(n.qty - IFNULL(g.qty_got, 0)) AS DECIMAL(14, 4)),
+               CAST(IFNULL(cg.f_lastinputprice, 0) AS DECIMAL(14, 2))
+        FROM needs n
+                 LEFT JOIN got g ON g.f_row_id = n.row_id
+                 LEFT JOIN c_goods cg ON cg.f_id = n.item_id
+        WHERE n.qty > IFNULL(g.qty_got, 0);
 
-                OPEN batch_cursor;
-                batch_loop:
-                LOOP
-                    FETCH batch_cursor INTO b_id, b_qty_left, b_price;
-                    IF b_done OR curr_qty_needed <= 0 THEN
-                        LEAVE batch_loop;
-                    END IF;
+        INSERT INTO store_moves (f_id, f_doc, f_doc_row_id, f_batch_id, f_store_id, f_item_id, f_qty_out,
+                                 f_price, f_total)
+        SELECT UUID(),
+               doc_uuid,
+               ss.f_doc_row_id,
+               ss.f_id,
+               store_id,
+               ss.f_item_id,
+               CAST(-ss.f_qty_left AS DECIMAL(14, 4)),
+               CAST(ss.f_price AS DECIMAL(14, 2)),
+               CAST((-ss.f_qty_left) * ss.f_price AS DECIMAL(14, 2))
+        FROM store_stock ss
+        WHERE ss.f_doc = doc_uuid
+          AND ss.f_qty_in = 0
+          AND ss.f_qty_left < 0
+          AND NOT EXISTS (SELECT 1 FROM store_moves sm WHERE sm.f_batch_id = ss.f_id);
 
-                    SET take_qty = LEAST(curr_qty_needed, b_qty_left);
+        DELETE FROM store_fifo_alloc WHERE f_doc = doc_uuid;
 
-                    UPDATE store_stock SET f_qty_left = f_qty_left - take_qty WHERE f_id = b_id;
+        SELECT CAST(IFNULL(SUM(f_total), 0) AS DECIMAL(14, 2))
+        INTO total_cost
+        FROM store_moves
+        WHERE f_doc = doc_uuid;
 
-                    INSERT INTO store_moves (f_id, f_doc, f_doc_row_id, f_batch_id, f_store_id, f_item_id, f_qty_out,
-                                             f_price, f_total)
-                    VALUES (UUID(), doc_uuid, curr_row_id, b_id, store_id, curr_item_id, take_qty, b_price,
-                            take_qty * b_price);
-
-                    SET curr_qty_needed = curr_qty_needed - take_qty;
-                    SET total_cost = total_cost + (take_qty * b_price);
-                END LOOP;
-                CLOSE batch_cursor;
-            END fifo_block;
-
-            -- ВАЖНО: сбрасываем основной флаг done, так как b_done мог его триггернуть
-            SET done = FALSE;
-
-            -- Обработка минусов
-            IF curr_qty_needed > 0 THEN
-                SET v_neg_id = UUID();
-                SELECT IFNULL(f_lastinputprice, 0) INTO last_input_price FROM c_goods WHERE f_id = curr_item_id;
-
-                INSERT INTO store_stock (f_id, f_doc, f_doc_row_id, f_batch_date, f_store_id, f_item_id, f_qty_in,
-                                         f_qty_left, f_price)
-                VALUES (v_neg_id, doc_uuid, curr_row_id, doc_date, store_id, curr_item_id, 0, -curr_qty_needed,
-                        last_input_price);
-
-                INSERT INTO store_moves (f_id, f_doc, f_doc_row_id, f_batch_id, f_store_id, f_item_id, f_qty_out,
-                                         f_price, f_total)
-                VALUES (UUID(), doc_uuid, curr_row_id, v_neg_id, store_id, curr_item_id, curr_qty_needed,
-                        last_input_price, curr_qty_needed * last_input_price);
-
-                SET total_cost = total_cost + (curr_qty_needed * last_input_price);
-            END IF;
-        END LOOP;
-        CLOSE item_cursor;
-
-        -- Считаем цены для интерфейса
         UPDATE store_user su
-            JOIN (SELECT f_doc_row_id, SUM(f_total) AS row_total, SUM(f_qty_out) AS row_qty
+            JOIN (SELECT f_doc_row_id,
+                         CAST(SUM(f_total) AS DECIMAL(14, 2)) AS row_total,
+                         CAST(SUM(f_qty_out) AS DECIMAL(14, 4)) AS row_qty
                   FROM store_moves
                   WHERE f_doc = doc_uuid
                   GROUP BY f_doc_row_id) AS sm

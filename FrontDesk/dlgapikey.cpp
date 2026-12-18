@@ -5,7 +5,6 @@
 #include "ninterface.h"
 #include <QComboBox>
 #include <QJsonObject>
-#include <QRegularExpression>
 #include <QSignalBlocker>
 #include <QVariant>
 
@@ -22,7 +21,8 @@ DlgApiKey::DlgApiKey(C5User *user, int id, QWidget *parent)
     connect(ui->buttonBox, &QDialogButtonBox::accepted, this, &DlgApiKey::trySave);
     connect(ui->buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
     connect(ui->btnDelete, &QPushButton::clicked, this, &DlgApiKey::tryDelete);
-    connect(ui->leCode, &QLineEdit::textChanged, this, &DlgApiKey::onPartnerEdited);
+    connect(ui->cbPartner, QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this, &DlgApiKey::onPartnerChanged);
 
     loadData();
 }
@@ -30,6 +30,11 @@ DlgApiKey::DlgApiKey(C5User *user, int id, QWidget *parent)
 DlgApiKey::~DlgApiKey()
 {
     delete ui;
+}
+
+QString DlgApiKey::currentPartner() const
+{
+    return ui->cbPartner->currentData().toString().trimmed().toLower();
 }
 
 void DlgApiKey::fillNamedCombo(QComboBox *combo, const QJsonArray &rows, int selectedId,
@@ -65,6 +70,38 @@ void DlgApiKey::fillNamedCombo(QComboBox *combo, const QJsonArray &rows, int sel
 
     const int idx = combo->findData(selectedId);
     combo->setCurrentIndex(idx >= 0 ? idx : 0);
+}
+
+void DlgApiKey::fillPartners(const QString &selectedPartner)
+{
+    const QSignalBlocker blocker(ui->cbPartner);
+    ui->cbPartner->clear();
+    ui->cbPartner->addItem(tr("Select partner"), QString());
+
+    const QString selected = selectedPartner.trimmed().toLower();
+    bool found = selected.isEmpty();
+    for (const QJsonValue &v : mPartners) {
+        const QJsonObject obj = v.toObject();
+        const QString partner = obj.value(QStringLiteral("f_partner")).toString().trimmed().toLower();
+        if (partner.isEmpty()) {
+            continue;
+        }
+        QString title = obj.value(QStringLiteral("f_title")).toString().trimmed();
+        if (title.isEmpty()) {
+            title = partner;
+        }
+        ui->cbPartner->addItem(QStringLiteral("%1 (%2)").arg(title, partner), partner);
+        if (partner == selected) {
+            found = true;
+        }
+    }
+
+    if (!found && !selected.isEmpty()) {
+        ui->cbPartner->addItem(tr("Unknown (%1)").arg(selected), selected);
+    }
+
+    const int idx = ui->cbPartner->findData(selected);
+    ui->cbPartner->setCurrentIndex(idx >= 0 ? idx : 0);
 }
 
 void DlgApiKey::fillTables(const QJsonArray &tables, int selectedId)
@@ -129,7 +166,7 @@ void DlgApiKey::fillStores(const QJsonArray &stores, int selectedId)
 
 void DlgApiKey::updateWebsaleFieldsVisible()
 {
-    const bool websale = ui->leCode->text().trimmed().compare(QStringLiteral("websale"), Qt::CaseInsensitive) == 0;
+    const bool websale = currentPartner() == QLatin1String("websale");
     ui->labelStore->setVisible(websale);
     ui->cbStore->setVisible(websale);
     ui->labelCashboxCash->setVisible(websale);
@@ -164,10 +201,7 @@ void DlgApiKey::applyRow(const QJsonObject &row)
     mId = row.value(QStringLiteral("f_id")).toInt(mId);
     ui->btnDelete->setVisible(mId > 0);
     const QString partner = row.value(QStringLiteral("f_partner")).toString();
-    {
-        const QSignalBlocker blocker(ui->leCode);
-        ui->leCode->setText(partner);
-    }
+    fillPartners(partner);
     ui->leName->setText(row.value(QStringLiteral("f_title")).toString());
     ui->leToken->setText(row.value(QStringLiteral("f_token")).toString());
     ui->cbEnabled->setChecked(row.value(QStringLiteral("f_enabled")).toVariant().toInt() != 0);
@@ -205,18 +239,16 @@ void DlgApiKey::loadData()
                        });
 }
 
-void DlgApiKey::onPartnerEdited(const QString &text)
+void DlgApiKey::onPartnerChanged(int)
 {
-    applyPartnerMeta(text);
+    applyPartnerMeta(currentPartner());
 }
 
 void DlgApiKey::trySave()
 {
-    static const QRegularExpression partnerRe(QStringLiteral("^[a-z0-9_-]{1,64}$"),
-                                              QRegularExpression::CaseInsensitiveOption);
-    const QString partner = ui->leCode->text().trimmed().toLower();
-    if (partner.isEmpty() || !partnerRe.match(partner).hasMatch()) {
-        C5Message::error(tr("Partner code is required (letters, digits, _ or -)"));
+    const QString partner = currentPartner();
+    if (partner.isEmpty()) {
+        C5Message::error(tr("Select an API partner"));
         return;
     }
 

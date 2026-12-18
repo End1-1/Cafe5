@@ -208,7 +208,8 @@ class Revenue
         $session = null;
         if ($sessionId > 0) {
             $session = $this->db->select(
-                "SELECT cs.f_amount_open, cs.f_date_open, cs.f_cashbox_id,
+                "SELECT cs.f_id, cs.f_amount_open, cs.f_date_open, cs.f_cashbox_id,
+                    COALESCE(cs.f_open_counted, 0) AS f_open_counted,
                     COALESCE(NULLIF(cb.f_name, ''), '') AS cashbox_name
                  FROM cash_session cs
                  LEFT JOIN cash_box cb ON cb.f_id = cs.f_cashbox_id
@@ -221,7 +222,9 @@ class Revenue
                 if ($pt <= 0) {
                     $pt = 1;
                 }
-                $openingByType[$pt] = (float)$session["f_amount_open"];
+                $openingByType[$pt] = payment_type_is_cash($this->db, $pt)
+                    ? cash_ops_resolve_amount_open($this->db, $session)
+                    : (float)$session["f_amount_open"];
                 $openingTypeName[$pt] = (string)$session["cashbox_name"];
                 if (!empty($session["f_date_open"])) {
                     $dateStart = date("Y-m-d", strtotime((string)$session["f_date_open"]));
@@ -280,7 +283,9 @@ class Revenue
         op.f_comment,                -- index 9
         op.f_debit,                  -- index 10 (raw)
         op.f_credit,                 -- index 11 (raw)
-        COALESCE(cb.f_id, 1) -- index 12
+        COALESCE(cb.f_id, 1), -- index 12
+        COALESCE(op.f_affects_float, 0), -- index 13
+        COALESCE(op.f_session_id, 0) -- index 14
     FROM cash_operations op
     LEFT JOIN cash_box cb ON cb.f_id = op.f_cashbox_id
     LEFT JOIN l_dictionary lot ON lot.f_dict_id = op.f_operation_type AND lot.f_dict = 'cash_operations_types' AND lot.f_lang = 'hy'
@@ -299,6 +304,8 @@ class Revenue
         $sqlOps .= " ORDER BY op.f_datetime ASC, op.f_id ASC";
 
         $dbRows = $this->db->select($sqlOps, $typesOps, $paramsOps)->fetch_all(MYSQLI_NUM);
+        $countSnaps = $otherExpensesOnly ? [] : $this->cashCountSnaps($sessionId, $cashboxId, $dateStart, $dateEnd, $currencyId);
+        $snapIndex = 0;
 
         $rows = [];
         $balanceByType = $openingByType;
@@ -359,8 +366,9 @@ class Revenue
             $creditRaw   = (float)$dbRow[11];
 
             $opType = (int)$dbRow[2];
-            if (!$otherExpensesOnly && ($opType === CASH_OP_CASH_SHORTAGE || $opType === CASH_OP_CASH_OVERAGE)) {
-                continue;
+            $opTime = (string)$dbRow[4];
+            if (!$otherExpensesOnly) {
+                $this->applyCashCountSnapsBefore($rows, $balanceByType, $countSnaps, $snapIndex, $opTime, false);
             }
 
             if (is_array($session) && self::isOpenCountSnapshot($session, [
@@ -396,7 +404,21 @@ class Revenue
                 $paymentTypeId = 1;
             }
             $currentBalance = (float)($balanceByType[$paymentTypeId] ?? 0);
-            $currentBalance += ($debitRaw - $creditRaw);
+            $isCash = payment_type_is_cash($this->db, $paymentTypeId);
+            $isCountGap = $opType === CASH_OP_CASH_SHORTAGE || $opType === CASH_OP_CASH_OVERAGE;
+            if ($isCash && $isCountGap) {
+                $currentBalance += ($debitRaw - $creditRaw);
+                $snapBalance = $this->cashCountSnapBalance($countSnaps, (int)($dbRow[14] ?? 0), $opTime);
+                if ($snapBalance !== null) {
+                    $currentBalance = $snapBalance;
+                }
+            } elseif (!$isCash || cash_ops_row_moves_drawer([
+                "f_operation_type" => $opType,
+                "f_affects_float" => (int)($dbRow[13] ?? 0),
+                "f_session_id" => (int)($dbRow[14] ?? 0),
+            ])) {
+                $currentBalance += ($debitRaw - $creditRaw);
+            }
             $balanceByType[$paymentTypeId] = $currentBalance;
 
             $rows[] = [
@@ -412,6 +434,10 @@ class Revenue
                 ($creditRaw > 0) ? $creditFmt : "-",
                 money_fmt_php($currentBalance, 2, '.', ' ')
             ];
+        }
+
+        if (!$otherExpensesOnly) {
+            $this->applyCashCountSnapsBefore($rows, $balanceByType, $countSnaps, $snapIndex, $dateEnd . " 23:59:59", true);
         }
 
         return [
@@ -740,6 +766,203 @@ class Revenue
             $ids[1] = 1;
         }
         return array_values($ids);
+    }
+
+    /**
+     * Shift operations dated before the report period still belong to that shift's cash.
+     *
+     * @return list<array{time:string,cashbox_id:int,net:float}>
+     */
+    private function cashSessionCarryBeforePeriod(int $cashboxId, int $currencyId, string $dateStart, string $dateEnd): array
+    {
+        $from = $dateStart . " 00:00:00";
+        $to = $dateEnd . " 23:59:59";
+        $sql = "SELECT cs.f_date_open, op.f_cashbox_id,
+                       SUM(op.f_debit - op.f_credit) AS f_net
+                FROM cash_operations op
+                INNER JOIN cash_session cs ON cs.f_id = op.f_session_id
+                WHERE op.f_currency_id = ?
+                  AND op.f_datetime < cs.f_date_open
+                  AND cs.f_date_open >= ?
+                  AND cs.f_date_open <= ?
+                  AND op.f_affects_float = 1
+                  AND op.f_operation_type NOT IN (?, ?)";
+        $types = "issii";
+        $args = [$currencyId, $from, $to, CASH_OP_CASH_SHORTAGE, CASH_OP_CASH_OVERAGE];
+        if ($cashboxId > 0) {
+            $sql .= " AND op.f_cashbox_id = ?";
+            $types .= "i";
+            $args[] = $cashboxId;
+        }
+        $sql .= " GROUP BY cs.f_id, cs.f_date_open, op.f_cashbox_id ORDER BY cs.f_date_open ASC";
+        $rows = $this->db->select($sql, $types, $args)->fetch_all(MYSQLI_ASSOC);
+        $carry = [];
+        foreach ($rows as $row) {
+            $boxId = (int)($row["f_cashbox_id"] ?? 0);
+            if ($boxId <= 0 || !payment_type_is_cash($this->db, $boxId)) {
+                continue;
+            }
+            $carry[] = [
+                "time" => (string)$row["f_date_open"],
+                "cashbox_id" => $boxId,
+                "net" => (float)$row["f_net"],
+            ];
+        }
+        return $carry;
+    }
+
+    /**
+     * @param array<int,float> $balanceByType
+     * @param list<array{time:string,cashbox_id:int,net:float}> $carry
+     */
+    private function applyCashSessionCarryBefore(array &$balanceByType, array $carry, int &$carryIndex, string $until, bool $inclusive): void
+    {
+        while ($carryIndex < count($carry)) {
+            $item = $carry[$carryIndex];
+            $cmp = strcmp($item["time"], $until);
+            if ($cmp > 0 || ($cmp === 0 && !$inclusive)) {
+                break;
+            }
+            $carryIndex++;
+            $boxId = (int)$item["cashbox_id"];
+            $balanceByType[$boxId] = round((float)($balanceByType[$boxId] ?? 0) + (float)$item["net"], 2);
+        }
+    }
+
+    /**
+     * Counted open and close set the cash balance base.
+     *
+     * @return list<array{time:string,cashbox_id:int,cashbox_name:string,balance:float,session_id:int}>
+     */
+    private function cashCountSnaps(int $sessionId, int $cashboxId, string $dateStart, string $dateEnd, int $currencyId): array
+    {
+        $sql = "SELECT cs.f_id, cs.f_cashbox_id, cs.f_date_open, cs.f_date_close, cs.f_state,
+                       cs.f_amount_open, cs.f_amount_fact,
+                       COALESCE(cs.f_open_counted, 0) AS f_open_counted,
+                       COALESCE(cs.f_cash_counted, 0) AS f_cash_counted,
+                       COALESCE(NULLIF(cb.f_name, ''), '') AS cashbox_name
+                FROM cash_session cs
+                LEFT JOIN cash_box cb ON cb.f_id = cs.f_cashbox_id
+                WHERE 1=1";
+        $types = "";
+        $args = [];
+        if ($sessionId > 0) {
+            $sql .= " AND cs.f_id = ?";
+            $types .= "i";
+            $args[] = $sessionId;
+        } else {
+            $sql .= " AND ((cs.f_date_open BETWEEN ? AND ?) OR (cs.f_date_close BETWEEN ? AND ?))";
+            $types .= "ssss";
+            $from = $dateStart . " 00:00:00";
+            $to = $dateEnd . " 23:59:59";
+            array_push($args, $from, $to, $from, $to);
+            if ($cashboxId > 0) {
+                $sql .= " AND cs.f_cashbox_id = ?";
+                $types .= "i";
+                $args[] = $cashboxId;
+            }
+        }
+        $sql .= " ORDER BY cs.f_id ASC";
+        $sessions = $types === ""
+            ? $this->db->select($sql)->fetch_all(MYSQLI_ASSOC)
+            : $this->db->select($sql, $types, $args)->fetch_all(MYSQLI_ASSOC);
+
+        $snaps = [];
+        $from = $dateStart . " 00:00:00";
+        $to = $dateEnd . " 23:59:59";
+        foreach ($sessions as $session) {
+            $boxId = (int)($session["f_cashbox_id"] ?? 0);
+            if ($boxId <= 0 || !payment_type_is_cash($this->db, $boxId)) {
+                continue;
+            }
+            $name = (string)($session["cashbox_name"] ?? "");
+            $openAt = (string)($session["f_date_open"] ?? "");
+            if ($openAt !== "" && $openAt >= $from && $openAt <= $to) {
+                $snaps[] = [
+                    "time" => $openAt,
+                    "cashbox_id" => $boxId,
+                    "cashbox_name" => $name,
+                    "balance" => cash_ops_drawer_balance($this->db, $boxId, $currencyId, $openAt),
+                    "session_id" => (int)$session["f_id"],
+                ];
+            }
+            $closeAt = (string)($session["f_date_close"] ?? "");
+            if ((int)($session["f_state"] ?? 0) === 2
+                && !empty($session["f_cash_counted"])
+                && $closeAt !== ""
+                && $closeAt >= $from
+                && $closeAt <= $to
+            ) {
+                $snaps[] = [
+                    "time" => $closeAt,
+                    "cashbox_id" => $boxId,
+                    "cashbox_name" => $name,
+                    "balance" => (float)$session["f_amount_fact"],
+                    "session_id" => (int)$session["f_id"],
+                ];
+            }
+        }
+        usort($snaps, static function (array $a, array $b): int {
+            $byTime = strcmp($a["time"], $b["time"]);
+            return $byTime !== 0 ? $byTime : ($a["session_id"] <=> $b["session_id"]);
+        });
+        return $snaps;
+    }
+
+    /**
+     * @param list<array<int,mixed>> $rows
+     * @param array<int,float> $balanceByType
+     * @param list<array{time:string,cashbox_id:int,cashbox_name:string,balance:float,session_id:int}> $snaps
+     */
+    private function applyCashCountSnapsBefore(
+        array &$rows,
+        array &$balanceByType,
+        array $snaps,
+        int &$snapIndex,
+        string $until,
+        bool $inclusive
+    ): void {
+        while ($snapIndex < count($snaps)) {
+            $snap = $snaps[$snapIndex];
+            $cmp = strcmp($snap["time"], $until);
+            if ($cmp > 0 || ($cmp === 0 && !$inclusive)) {
+                break;
+            }
+            $snapIndex++;
+            $boxId = (int)$snap["cashbox_id"];
+            $before = (float)($balanceByType[$boxId] ?? 0);
+            $after = round((float)$snap["balance"], 2);
+            $balanceByType[$boxId] = $after;
+            if (abs($after - $before) < 0.009) {
+                continue;
+            }
+            $rows[] = [
+                "",
+                "",
+                "",
+                "",
+                $snap["time"],
+                "",
+                Translator::t("Cash balance"),
+                $snap["cashbox_name"],
+                "",
+                "",
+                money_fmt_php($after, 2, ".", " "),
+            ];
+        }
+    }
+
+    /**
+     * @param list<array{time:string,cashbox_id:int,cashbox_name:string,balance:float,session_id:int}> $snaps
+     */
+    private function cashCountSnapBalance(array $snaps, int $sessionId, string $time): ?float
+    {
+        foreach ($snaps as $snap) {
+            if ((int)$snap["session_id"] === $sessionId && $snap["time"] === $time) {
+                return round((float)$snap["balance"], 2);
+            }
+        }
+        return null;
     }
 
     /**

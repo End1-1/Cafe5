@@ -12,6 +12,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'bloc/date_bloc.dart' show DateBloc;
 import 'l10n/app_localizations.dart';
 import 'model/model.dart';
+import 'theme/app_lang.dart';
+import 'theme/waiter_colors.dart';
 
 /// Bump when auth flow changes — clears old single-step login session once.
 const int kAuthFlowVersion = 2;
@@ -34,6 +36,7 @@ void main() async {
   prefs.setString('appversion', '${pa.version}.${pa.buildNumber}');
   prefs.setString('appbuild', pa.buildNumber);
   prefs.init();
+  AppLang.bind();
 
   runApp(MultiBlocProvider(
     providers: [
@@ -56,13 +59,17 @@ class PicassoWaiterApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Picasso Waiter',
+    return ValueListenableBuilder<String>(
+      valueListenable: AppLang.notifier,
+      builder: (context, code, _) {
+        return MaterialApp(
+      title: WaiterColors.brandName,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+        colorScheme: ColorScheme.fromSeed(seedColor: WaiterColors.fallbackGreen),
+        scaffoldBackgroundColor: WaiterColors.surface,
         useMaterial3: true,
       ),
-      locale: const Locale('hy'),
+      locale: Locale(code),
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
@@ -72,6 +79,8 @@ class PicassoWaiterApp extends StatelessWidget {
       supportedLocales: const [Locale('en'), Locale('hy'), Locale('ru')],
       navigatorKey: Prefs.navigatorKey,
       home: AppRoot(),
+        );
+      },
     );
   }
 }

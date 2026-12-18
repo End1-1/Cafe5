@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:picassowaiter/main.dart';
+import 'package:picassowaiter/theme/app_lang.dart';
 import 'package:picassowaiter/utils/prefs.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -28,22 +29,23 @@ class HttpQuery {
     inData['config'] = prefs.string('config');
     inData['cashbox_id'] = prefs.cashboxId();
     inData['workingday'] = prefs.dateMySqlText(prefs.workingDay());
-    // UI am → API hy, same as desktop NDataProvider.
-    inData['locale'] = 'hy';
-    inData['language'] = 'am';
+    // hy / ru / en. Server maps am → hy; we send the UI language directly.
+    inData['locale'] = AppLang.apiLocale;
+    inData['language'] = AppLang.apiLocale;
     inData['debug'] = false && kDebugMode;
 
     Map<String, Object?> outData = {};
     String strBody = jsonEncode(inData);
     if (kDebugMode) {
       if (needlonglog) {
-        debugPrint('request ${prefs.string("serveraddress")}/$route: $strBody');
+        debugPrint('request ${prefs.serverAddress()}/$route: $strBody');
       } else {
-          print('request ${prefs.string("serveraddress")}/$route: $strBody');
+          print('request ${prefs.serverAddress()}/$route: $strBody');
       }
     }
     try {
-      Uri uri = prefs.getBool('https') ?? false ? Uri.https(prefs.string("serveraddress"), route) : Uri.http(prefs.string("serveraddress"), route);
+      final host = prefs.serverAddress();
+      Uri uri = prefs.useHttps() ? Uri.https(host, route) : Uri.http(host, route);
       // useProgramToken / useWaiterToken write the active bearer into `token`.
       final selected = prefs.string('token');
       final bearer = selected.isNotEmpty ? selected : prefs.bearerToken();

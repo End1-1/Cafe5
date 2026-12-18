@@ -83,9 +83,9 @@ class WaiterDishRemove {
       return;
     }
 
-    final body = _baseBody(order, dish)
+    final body = WaiterOrderV2.withBillRound(_baseBody(order, dish)
       ..['new_qty'] = 0
-      ..['new_state'] = 0;
+      ..['new_state'] = 0);
 
     final err = await _postRemove(
       route: WaiterOrderV2.routeRemovePackage,
@@ -121,9 +121,9 @@ class WaiterDishRemove {
       return;
     }
 
-    final body = _baseBody(order, dish)
+    final body = WaiterOrderV2.withBillRound(_baseBody(order, dish)
       ..['new_qty'] = 0
-      ..['new_state'] = 0;
+      ..['new_state'] = 0);
 
     final err = await _postRemove(
       route: WaiterOrderV2.routeSetDishQty,
@@ -153,10 +153,10 @@ class WaiterDishRemove {
     if (newState == null || newState == 0) return;
 
     final qty = (dish['f_qty1'] as num?)?.toDouble() ?? 0;
-    final body = _baseBody(order, dish)
+    final body = WaiterOrderV2.withBillRound(_baseBody(order, dish)
       ..['new_qty'] = qty
       ..['new_state'] = newState
-      ..['remove_reason'] = reason;
+      ..['remove_reason'] = reason);
 
     Future<String?> callApi() => _postRemove(
           route: isPackage

@@ -57,6 +57,9 @@ protected:
 
     void removeSelectedDocuments(const QString &route, const QStringList &ids);
 
+    /** Unique document ids from the current table selection (column 0). */
+    QStringList selectedDocumentIds() const;
+
     QJsonObject filterObject(const QString &name) const;
 
     QJsonArray reportFilterValues() const { return mFilterValues; }
@@ -95,7 +98,14 @@ protected:
     /** Called after content sizing and before saved widths are restored. */
     virtual void adjustDefaultColumnWidths();
 
+    /** Called at the end of a successful getData() response. */
+    virtual void afterReportDataLoaded();
+
     bool hasUserColumnWidth(int column) const;
+
+    virtual QString columnVisibilityKey() const;
+
+    virtual QString columnWidthKey() const;
 
     Ui::RAbstractEditorReport *ui = nullptr;
 
@@ -144,11 +154,7 @@ private:
 
     int reportStorageViewMode() const;
 
-    QString columnVisibilityKey() const;
-
     QJsonObject columnVisibilitySettings() const;
-
-    QString columnWidthKey() const;
 
     QJsonObject columnWidthSettings() const;
 

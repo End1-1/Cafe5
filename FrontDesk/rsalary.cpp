@@ -1,22 +1,23 @@
 #include "rsalary.h"
 
+#include <QAbstractItemModel>
+#include <QAction>
+#include <QDate>
+#include <QIcon>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QMenu>
+#include <QPointer>
+#include <QTableView>
+#include <QTimer>
 #include "c5config.h"
 #include "c5message.h"
+#include "c5user.h"
 #include "c5utils.h"
 #include "dlgsalarypay.h"
 #include "ninterface.h"
 #include "rfilterdialog.h"
 #include "ui_rabstracteditorreport.h"
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QAbstractItemModel>
-#include <QAction>
-#include <QDate>
-#include <QIcon>
-#include <QMenu>
-#include <QPointer>
-#include <QTableView>
-#include <QTimer>
 
 namespace {
 constexpr int kColName = 0;

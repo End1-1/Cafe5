@@ -23,6 +23,25 @@ class Order extends Auth
     /** Bill rounding step from workstation; 0 = off. Default 100 (legacy). */
     protected $billRoundTo = 100;
 
+    /**
+     * When true, store recalculation failures throw RuntimeException instead of dieWithCode
+     * so a batch job can continue with the next sale.
+     */
+    protected $storeRecalcThrow = false;
+
+    public function setStoreRecalcThrow(bool $throw): void
+    {
+        $this->storeRecalcThrow = $throw;
+    }
+
+    protected function storeRecalcFail(string $message): void
+    {
+        if ($this->storeRecalcThrow) {
+            throw new RuntimeException($message);
+        }
+        dieWithCode($message);
+    }
+
     protected function takeBillRound($params): void
     {
         if (is_object($params) && isset($params->bill_round_to) && $params->bill_round_to !== '' && $params->bill_round_to !== null) {
@@ -1085,6 +1104,40 @@ EOD;
         $this->result["focused_dish"] = $lastNewId;
         $this->CountAmounts($headerId, [$this->LogRecord("duplicate printed package", ["comment" => "copies={$copies}"])]);
         $this->result["order"] = $this->GetOrder($headerId);
+        $this->echoResult();
+    }
+
+    /**
+     * Move an order line to another guest seat. Printed lines stay editable for the seat only.
+     */
+    public function SetDishGuest($params)
+    {
+        $id = trim((string)($params->id ?? ""));
+        if ($id === "") {
+            dieWithCode(Translator::t("Missing id"));
+        }
+        $guestNo = guest_request_seat($params);
+        $row = $this->select("select f_id, f_header, f_data, f_state from o_goods where f_id=?", "s", [$id])->fetch_assoc();
+        if (empty($row)) {
+            dieWithCode(Translator::t("Record not found"));
+        }
+        if ((int)($row["f_state"] ?? 0) !== 1) {
+            dieWithCode(Translator::t("Order is not editable"));
+        }
+        $data = json_decode($row["f_data"] ?? "{}", true);
+        if (!is_array($data)) {
+            $data = [];
+        }
+        if ($guestNo === null) {
+            unset($data["f_guest_no"]);
+        } else {
+            $data["f_guest_no"] = $guestNo;
+            guest_store_seats($this, (string)$row["f_header"], true, null);
+        }
+        $this->update("o_goods", [
+            "f_data" => json_encode($data, JSON_UNESCAPED_UNICODE),
+        ], $id);
+        $this->result["order"] = $this->GetOrder($row["f_header"]);
         $this->echoResult();
     }
 
@@ -2194,10 +2247,13 @@ EOD;
             $v["f_phone"] = $params->data->f_guest->f_guest_phone;
             $v["f_taxname"] = $params->data->f_guest->f_guest_name;
             $v["f_contact"] = $params->data->f_guest->f_guest_name;
+            $v["f_category"] = 3; // customer
             $guest = $this->select("select * from c_partners where f_phone=?", "s", [$params->data->f_guest->f_guest_phone])->fetch_assoc();
             $notify = require __DIR__ . "/../../worker/ws-notify.php";
             if ($guest) {
                 $params->data->f_guest->f_guest_id =  $guest["f_id"];
+                // Do not overwrite an existing partner's category on update.
+                unset($v["f_category"]);
                 $this->update("c_partners", $v, $guest["f_id"]);
                 if (is_object($notify) && method_exists($notify, "notify")) {
                     $notify->notify("partners", $params->data->f_guest->f_guest_id, false);
@@ -2549,6 +2605,8 @@ EOD;
         $this->writeLoyaltyOps($params->id, $params->loyalty ?? null);
         // Persist net tenders (bill − change). Tendered cash kept in f_amount_cash_tendered for receipts.
         $this->applyNetPaymentAmountsToOrderData($odata, $paymentDebits);
+        // Item treats are excluded from f_amounttotal. Keep their value on the complimentary tender.
+        $this->applyPartialComplimentaryAmount((string)$params->id, $odata);
         $odata["f_date_close"] = date("Y-m-d");
         $odata["f_time_close"] = date("H:i:s");
         $odata["f_fiscal"] = $params->fiscal->out ?? [];
@@ -2823,6 +2881,7 @@ EOD;
             "f_taxname" => $name,
             "f_contact" => $name,
             "f_address" => $address,
+            "f_category" => 3, // customer
         ];
 
         if ($row) {
@@ -3085,30 +3144,64 @@ EOD;
      */
     private function stockShortagesForSale(string $orderId): array
     {
-        $sql = <<<EOD
-WITH RECURSIVE recipe_expander AS (
+        // Prefer already expanded queue (CalculationOutput); otherwise expand recipes once.
+        $queueExists = $this->select(
+            "SELECT 1 AS ok FROM store_calc_queue WHERE f_doc_sale_id = ? LIMIT 1",
+            "s",
+            [$orderId]
+        )->fetch_assoc();
+
+        if (!empty($queueExists)) {
+            $sql = <<<EOD
+WITH need AS (
+    SELECT
+        q.f_store_id,
+        q.f_item_id,
+        SUM(q.f_qty) AS f_need
+    FROM store_calc_queue q
+    WHERE q.f_doc_sale_id = ?
+      AND q.f_store_id > 0
+      AND q.f_item_id > 0
+    GROUP BY q.f_store_id, q.f_item_id
+)
+SELECT
+    need.f_store_id,
+    need.f_item_id,
+    g.f_name,
+    need.f_need,
+    COALESCE(SUM(ss.f_qty_left), 0) AS f_have
+FROM need
+LEFT JOIN c_goods g ON g.f_id = need.f_item_id
+LEFT JOIN store_stock ss ON ss.f_store_id = need.f_store_id AND ss.f_item_id = need.f_item_id
+GROUP BY need.f_store_id, need.f_item_id, g.f_name, need.f_need
+HAVING need.f_need > COALESCE(SUM(ss.f_qty_left), 0) + 0.0001
+EOD;
+        } else {
+            $sql = <<<EOD
+WITH RECURSIVE recipe_bases AS (
+    SELECT DISTINCT f_base FROM c_goods_complectation
+),
+recipe_expander AS (
     SELECT
         g.f_storeid AS item_id,
         og.f_qty AS qty,
-        (SELECT COUNT(*) FROM c_goods_complectation WHERE f_base = og.f_goods) AS has_recipe,
+        CASE WHEN rb.f_base IS NULL THEN 0 ELSE 1 END AS has_recipe,
         CAST(IFNULL(og.f_isservice, 0) AS UNSIGNED) AS is_service,
         CAST(og.f_store AS UNSIGNED) AS fixed_store_id,
         1 AS depth
     FROM o_goods og
     INNER JOIN c_goods g ON g.f_id = og.f_goods
+    LEFT JOIN recipe_bases rb ON rb.f_base = og.f_goods
     WHERE og.f_header = ?
       AND og.f_state = 1
-      AND ((og.f_type = 1 OR og.f_type = 2)
-           OR EXISTS(SELECT 1 FROM c_goods_complectation WHERE f_base = og.f_goods))
+      AND ((og.f_type = 1 OR og.f_type = 2) OR rb.f_base IS NOT NULL)
 
     UNION ALL
 
     SELECT
         cc.f_goods AS sub_item_id,
         re.qty * cc.f_qty / COALESCE(NULLIF(g_base.f_complectout, 0), 1) AS sub_qty,
-        (CASE WHEN g_sub.f_component_exit = 1
-              AND EXISTS(SELECT 1 FROM c_goods_complectation WHERE f_base = g_sub.f_id)
-              THEN 1 ELSE 0 END) AS sub_has_recipe,
+        (CASE WHEN g_sub.f_component_exit = 1 AND rb2.f_base IS NOT NULL THEN 1 ELSE 0 END) AS sub_has_recipe,
         0 AS is_service,
         re.fixed_store_id,
         re.depth + 1
@@ -3116,6 +3209,7 @@ WITH RECURSIVE recipe_expander AS (
     INNER JOIN c_goods_complectation cc ON cc.f_base = re.item_id
     INNER JOIN c_goods g_base ON g_base.f_id = re.item_id
     INNER JOIN c_goods g_sub ON g_sub.f_id = cc.f_goods
+    LEFT JOIN recipe_bases rb2 ON rb2.f_base = g_sub.f_id
     WHERE re.has_recipe >= 1
       AND re.depth < 10
 ),
@@ -3142,6 +3236,7 @@ LEFT JOIN store_stock ss ON ss.f_store_id = need.f_store_id AND ss.f_item_id = n
 GROUP BY need.f_store_id, need.f_item_id, g.f_name, need.f_need
 HAVING need.f_need > COALESCE(SUM(ss.f_qty_left), 0) + 0.0001
 EOD;
+        }
 
         $rows = $this->select($sql, "s", [$orderId])->fetch_all(MYSQLI_ASSOC);
         if (empty($rows)) {
@@ -3178,7 +3273,10 @@ EOD;
         dieWithCode(Translator::t("Insufficient stock") . ": " . implode(", ", $parts));
     }
 
-    public function CalculationOutput($id, $costDependOnServiceAndDiscount = false)
+    /**
+     * @param array<int, array{uuid:string,version:int}> $reuseDocsByStore store_id => existing output doc
+     */
+    public function CalculationOutput($id, $costDependOnServiceAndDiscount = false, bool $useStoreLock = true, array $reuseDocsByStore = [])
     {
         $oheader = $this->select("select f_prefix from o_header where f_id=?", "s", [$id])->fetch_assoc();
         // 1. Очистка старой очереди
@@ -3187,23 +3285,26 @@ EOD;
         // 2. РАСКРЫТИЕ РЕЦЕПТОВ
         $sql_expand = <<<EOD
     INSERT INTO store_calc_queue (f_id, f_doc_sale_id, f_row_sale_id, f_store_id, f_item_id, f_qty, f_status, f_price)
-    WITH RECURSIVE recipe_expander AS (
+    WITH RECURSIVE recipe_bases AS (
+    SELECT DISTINCT f_base FROM c_goods_complectation
+),
+recipe_expander AS (
     -- Уровень 1: Позиции из чека
     SELECT 
         og.f_header AS doc_id,
         og.f_id AS row_id,
         g.f_storeid AS item_id,
         og.f_qty AS qty,
-        (SELECT COUNT(*) FROM c_goods_complectation WHERE f_base = og.f_goods) AS has_recipe,
+        CASE WHEN rb.f_base IS NULL THEN 0 ELSE 1 END AS has_recipe,
         CAST(IFNULL(og.f_isservice, 0) AS UNSIGNED) AS is_service,
         CAST(og.f_store AS UNSIGNED) AS fixed_store_id,
         1 as depth
     FROM o_goods og
-    inner join c_goods g on g.f_id=og.f_goods
+    INNER JOIN c_goods g ON g.f_id = og.f_goods
+    LEFT JOIN recipe_bases rb ON rb.f_base = og.f_goods
     WHERE og.f_header = ? 
       AND og.f_state = 1
-      AND ((og.f_type=1 or og.f_type=2) 
-           OR EXISTS(SELECT 1 FROM c_goods_complectation WHERE f_base = og.f_goods))
+      AND ((og.f_type = 1 OR og.f_type = 2) OR rb.f_base IS NOT NULL)
 
     UNION ALL
 
@@ -3213,9 +3314,7 @@ EOD;
         re.row_id,
         cc.f_goods AS sub_item_id,
         re.qty * cc.f_qty / COALESCE(NULLIF(g_base.f_complectout, 0), 1) AS sub_qty,
-        (CASE WHEN g_sub.f_component_exit = 1 
-              AND EXISTS(SELECT 1 FROM c_goods_complectation WHERE f_base = g_sub.f_id) 
-              THEN 1 ELSE 0 END) AS sub_has_recipe,
+        (CASE WHEN g_sub.f_component_exit = 1 AND rb2.f_base IS NOT NULL THEN 1 ELSE 0 END) AS sub_has_recipe,
         0 AS is_service,
         re.fixed_store_id,
         re.depth + 1
@@ -3223,6 +3322,7 @@ EOD;
     INNER JOIN c_goods_complectation cc ON cc.f_base = re.item_id
     INNER JOIN c_goods g_base ON g_base.f_id = re.item_id
     INNER JOIN c_goods g_sub ON g_sub.f_id = cc.f_goods
+    LEFT JOIN recipe_bases rb2 ON rb2.f_base = g_sub.f_id
     WHERE re.has_recipe >= 1
       AND re.depth < 10
 )
@@ -3235,9 +3335,9 @@ SELECT
     re.item_id, 
     SUM(re.qty),
     0,
-    MAX(g.f_lastinputprice) -- Берем цену из справочника товаров
+    MAX(g.f_lastinputprice)
 FROM recipe_expander re
-LEFT JOIN c_goods g ON g.f_id = re.item_id -- Джоиним для получения цены
+LEFT JOIN c_goods g ON g.f_id = re.item_id
 WHERE re.has_recipe = 0 
   AND re.is_service = 0 
 GROUP BY re.doc_id, re.row_id, re.fixed_store_id, re.item_id;
@@ -3283,17 +3383,25 @@ SQL;
 
         if (!empty($results)) {
             foreach ($results as $row) {
-                $docParams = $row['params'];
                 $storeId = (int)($row['f_store_id'] ?? 0);
-                $docUuid = json_decode($docParams, true)['doc_uuid'] ?? null;
+                $paramsArr = json_decode($row['params'], true);
+                if (!is_array($paramsArr)) {
+                    $this->storeRecalcFail(Translator::t("Invalid store document params"));
+                }
+                if (isset($reuseDocsByStore[$storeId]['uuid'])) {
+                    $paramsArr['doc_uuid'] = $reuseDocsByStore[$storeId]['uuid'];
+                    $paramsArr['doc_version'] = (int)($reuseDocsByStore[$storeId]['version'] ?? 1);
+                }
+                $docUuid = $paramsArr['doc_uuid'] ?? null;
+                $docParams = json_encode($paramsArr, JSON_UNESCAPED_UNICODE);
 
                 // Posting and its queue bookkeeping share one serialized transaction per storage.
-                $this->runStoreOperation([$storeId], function () use ($docParams, $docUuid, $id, $storeId) {
+                $postOne = function () use ($docParams, $docUuid, $id, $storeId) {
                     $json_res = $this->callStoreFunction("sf_store2_output", $docParams);
                     if ((int)($json_res['status'] ?? 1) !== 0) {
                         $msg = $json_res['msg'] ?? 'Unknown error';
                         error_log("Discharge error for store {$storeId}: {$msg}");
-                        dieWithCode(Translator::t("Insufficient stock") . " (" . $msg . ")");
+                        $this->storeRecalcFail(Translator::t("Insufficient stock") . " (" . $msg . ")");
                     }
                     $this->select(
                         "update store_calc_queue set f_status=1, f_doc_store_out_id=? WHERE f_doc_sale_id = ? AND f_store_id = ?",
@@ -3302,7 +3410,12 @@ SQL;
                         true
                     );
                     return $json_res;
-                });
+                };
+                if ($useStoreLock) {
+                    $this->runStoreOperation([$storeId], $postOne);
+                } else {
+                    $postOne();
+                }
             }
         }
     }
@@ -3316,20 +3429,62 @@ SQL;
             [$id]
         )->fetch_assoc();
         if (empty($header)) {
-            dieWithCode(Translator::t("Order not found"));
+            $this->storeRecalcFail(Translator::t("Order not found"));
         }
         if ((int)($header["f_state"] ?? 0) !== ORDER_STATE_CLOSED) {
-            dieWithCode(Translator::t("Order is not closed"));
+            $this->storeRecalcFail(Translator::t("Order is not closed"));
         }
 
-        $this->rollbackStoreOutputForOrder($id, $header);
-        $this->CalculationOutput($id, $costDependOnServiceAndDiscount);
+        $reuseDocsByStore = [];
+        $storeIds = [];
+        foreach ($this->select(
+            "SELECT q.f_store_id AS sid, q.f_doc_store_out_id AS doc_id, sd.f_version AS ver
+             FROM store_calc_queue q
+             INNER JOIN store_document sd ON sd.f_id = q.f_doc_store_out_id AND sd.f_status = 1
+             WHERE q.f_doc_sale_id = ?
+               AND q.f_status = 1
+               AND q.f_store_id > 0
+               AND q.f_doc_store_out_id IS NOT NULL
+               AND q.f_doc_store_out_id <> ''
+             GROUP BY q.f_store_id, q.f_doc_store_out_id, sd.f_version",
+            "s",
+            [$id]
+        )->fetch_all(MYSQLI_ASSOC) as $r) {
+            $sid = (int)$r["sid"];
+            $storeIds[$sid] = $sid;
+            $reuseDocsByStore[$sid] = [
+                "uuid" => (string)$r["doc_id"],
+                "version" => (int)$r["ver"],
+            ];
+        }
+        if (empty($storeIds)) {
+            foreach ($this->select(
+                "SELECT DISTINCT f_store_id AS sid FROM store_calc_queue WHERE f_doc_sale_id = ? AND f_store_id > 0",
+                "s",
+                [$id]
+            )->fetch_all(MYSQLI_ASSOC) as $r) {
+                $storeIds[(int)$r["sid"]] = (int)$r["sid"];
+            }
+        }
+        if (empty($storeIds)) {
+            $storeIds = [0];
+        }
+
+        // Prefer reverse+repost on the same doc_uuid (one SP call). Fallback: delete then post.
+        $this->runStoreOperation(array_values($storeIds), function () use ($id, $header, $costDependOnServiceAndDiscount, $reuseDocsByStore) {
+            if ($reuseDocsByStore !== []) {
+                $this->CalculationOutput($id, $costDependOnServiceAndDiscount, false, $reuseDocsByStore);
+            } else {
+                $this->rollbackStoreOutputForOrder($id, $header, false);
+                $this->CalculationOutput($id, $costDependOnServiceAndDiscount, false);
+            }
+        });
         $this->result["recalculated"] = $id;
         return $this->result;
     }
 
     /** Cancel posted store write-offs for a closed sale (reopen order). */
-    protected function rollbackStoreOutputForOrder(string $orderId, array $header): array
+    protected function rollbackStoreOutputForOrder(string $orderId, array $header, bool $useStoreLock = true): array
     {
         $docRows = $this->select(
             "SELECT DISTINCT f_doc_store_out_id AS doc_id
@@ -3384,13 +3539,18 @@ SQL;
                 "s",
                 [$docId]
             )->fetch_assoc();
-            $this->runStoreOperation([(int)($storeRow["f_store_out"] ?? 0)], function () use ($docId) {
+            $deleteOne = function () use ($docId) {
                 $result = $this->callStoreFunction("sf_store2_output_delete", $docId);
                 if (($result["status"] ?? 1) > 0) {
-                    dieWithCode($result["msg"] ?? Translator::t("Store rollback failed"));
+                    $this->storeRecalcFail($result["msg"] ?? Translator::t("Store rollback failed"));
                 }
                 return $result;
-            });
+            };
+            if ($useStoreLock) {
+                $this->runStoreOperation([(int)($storeRow["f_store_out"] ?? 0)], $deleteOne);
+            } else {
+                $deleteOne();
+            }
             $rolledBack++;
         }
 
@@ -4086,6 +4246,66 @@ SQL;
         }
 
         return $debits;
+    }
+
+    /**
+     * Sum of item-level treats (not the whole-bill complimentary tender).
+     * Same bill formula as a normal line: qty × price × (1 + service − discount).
+     * Package children are skipped, same as CountAmounts.
+     */
+    private function complimentaryLinesAmount(string $orderId): float
+    {
+        $header = $this->select("select f_data from o_header where f_id=?", "s", [$orderId])->fetch_assoc();
+        if (!$header) {
+            return 0.0;
+        }
+        $odata = json_decode($header["f_data"] ?? "{}", true) ?: [];
+        $headerService = (float)($odata["f_service_factor"] ?? 0);
+        $headerDiscount = abs((float)($odata["f_discount_factor"] ?? 0));
+
+        $sql = <<<EOD
+select og.f_qty, og.f_price, og.f_data
+from o_goods og
+left join o_goods pkg on pkg.f_id = og.f_parent and pkg.f_header = og.f_header
+where og.f_header = ?
+  and og.f_state = 1
+  and not (og.f_parent is not null and og.f_parent != '' and pkg.f_type = 5)
+EOD;
+        $rows = $this->select($sql, "s", [$orderId])->fetch_all(MYSQLI_ASSOC);
+        $sum = 0.0;
+        foreach ($rows as $d) {
+            $ddata = json_decode($d["f_data"] ?? "{}", true) ?: [];
+            if (!$this->isOgComplimentaryFlag($ddata["f_complimentary"] ?? false)) {
+                continue;
+            }
+            $qty = (float)($d["f_qty"] ?? 0);
+            $price = (float)($d["f_price"] ?? 0);
+            $mod = 0.0;
+            if ($ddata["f_count_service"] ?? false) {
+                $lineService = (float)($ddata["f_service_factor"] ?? 0);
+                $mod += $lineService > 0.0000001 ? $lineService : $headerService;
+            }
+            if ($ddata["f_count_discount"] ?? false) {
+                $lineDiscount = abs((float)($ddata["f_discount_factor"] ?? 0));
+                $mod -= $lineDiscount > 0.0000001 ? $lineDiscount : $headerDiscount;
+            }
+            $sum += $qty * $price * (1 + $mod);
+        }
+        return round($sum, 2);
+    }
+
+    /**
+     * Partial treat: dishes flagged complimentary are not in the payable total.
+     * After close, store that amount in f_amount_complimentary.
+     * A whole-bill complimentary tender already in the field is kept and the item sum is added.
+     */
+    private function applyPartialComplimentaryAmount(string $orderId, array &$odata): void
+    {
+        $treat = $this->complimentaryLinesAmount($orderId);
+        if ($treat <= 0.00001) {
+            return;
+        }
+        $odata["f_amount_complimentary"] = round((float)($odata["f_amount_complimentary"] ?? 0) + $treat, 2);
     }
 
     /**

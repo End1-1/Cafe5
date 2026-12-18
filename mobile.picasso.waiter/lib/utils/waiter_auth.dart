@@ -22,7 +22,7 @@ class WaiterAuth {
 
   /// Server + service login/password from Configuration (stage 1).
   static bool isConnectionConfigured() {
-    return prefs.string('serveraddress').trim().isNotEmpty &&
+    return prefs.serverAddress().isNotEmpty &&
         prefs.string('server_user').trim().isNotEmpty &&
         prefs.string('server_password').isNotEmpty;
   }
@@ -239,6 +239,10 @@ class WaiterAuth {
         }
         final last = '${userdata['f_last'] ?? ''}'.trim();
         final first = '${userdata['f_first'] ?? ''}'.trim();
+        final full = '$first $last'.trim();
+        if (full.isNotEmpty) {
+          prefs.setString('staff_full_name', full);
+        }
         if (last.isNotEmpty) {
           final initial = first.isNotEmpty ? '${first[0]}.' : '';
           prefs.setString('staff_name', '$last $initial'.trim());

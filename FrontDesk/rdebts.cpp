@@ -10,11 +10,18 @@
 #include <QTableView>
 #include <QToolBar>
 #include "c5config.h"
+#include "c5mainwindow.h"
 #include "c5message.h"
+#include "c5storeinput.h"
+#include "c5storecomplectation.h"
+#include "c5storemovement.h"
+#include "c5storeoutput.h"
 #include "c5user.h"
 #include "c5utils.h"
+#include "dlgdebtopening.h"
 #include "dlgdebtsredeem.h"
 #include "ninterface.h"
+#include "struct_doc_store_input.h"
 #include "ui_rabstracteditorreport.h"
 
 RDebts::RDebts(const QString &title, QIcon icon, const QString &editorName)
@@ -47,6 +54,27 @@ QToolBar *RDebts::toolBar()
         }
         mDebtRedeemActionInserted = true;
     }
+    if(!mDebtOpeningActionInserted) {
+        QAction *redeem = nullptr;
+        for(QAction *const action : fToolBar->actions()) {
+            if(action->property("name").toString() == QStringLiteral("redeem_debt")) {
+                redeem = action;
+                break;
+            }
+        }
+        QAction *const a = new QAction(QIcon(QStringLiteral(":/edit.png")), tr("Initial balance"), this);
+        a->setToolTip(tr("Set initial debt or balance for a supplier or customer, even if they are not in the list yet."));
+        QObject::connect(a, &QAction::triggered, this, &RDebts::editInitialBalance);
+        a->setProperty("name", QStringLiteral("initial_balance"));
+        if(redeem) {
+            fToolBar->insertAction(redeem, a);
+        } else if(!fToolBar->actions().isEmpty()) {
+            fToolBar->insertAction(fToolBar->actions().first(), a);
+        } else {
+            fToolBar->addAction(a);
+        }
+        mDebtOpeningActionInserted = true;
+    }
     return fToolBar;
 }
 
@@ -78,11 +106,22 @@ void RDebts::handleDebtsDoubleClick(const QModelIndex &index)
 
     const QString kind = reportSourceCellData(srcIndex.row(), 2).toString();
     const int debtId = reportSourceCellData(srcIndex.row(), 1).toInt();
-    if(debtId <= 0 || kind == QStringLiteral("opening")) {
+    if(kind == QStringLiteral("opening") || kind == QStringLiteral("opening_entry")) {
+        editOpeningBalance(reportSourceCellData(srcIndex.row(), 11).toInt(),
+                           reportSourceCellData(srcIndex.row(), 4).toString());
         return;
     }
-    // Store purchases / sales are not editable as cash redeem; API will also reject.
-    if(kind == QStringLiteral("store") || kind == QStringLiteral("order")) {
+    // Purchase that created the supplier debt — open store document by UUID (col 0).
+    if(kind == QStringLiteral("store")) {
+        const QString docUuid = reportSourceCellData(srcIndex.row(), 0).toString().trimmed();
+        if(docUuid.isEmpty()) {
+            return;
+        }
+        openStoreDocument(docUuid);
+        return;
+    }
+    // Sales / orders are not opened from debts yet; cash redeem only for payment rows.
+    if(kind == QStringLiteral("order") || debtId <= 0) {
         return;
     }
 
@@ -93,6 +132,51 @@ void RDebts::handleDebtsDoubleClick(const QModelIndex &index)
         return;
     }
     editRedeemDebt(debtId, docType, currencyId);
+}
+
+void RDebts::openStoreDocument(const QString &docUuid)
+{
+    QPointer<RDebts> self(this);
+    NInterface::query1(QStringLiteral("/engine/v2/common/store-move/open"),
+                       mUser->mSessionKey,
+                       this,
+                       {{QStringLiteral("id"), docUuid}},
+                       [self](const QJsonObject &jo) {
+                           if(!self) {
+                               return;
+                           }
+                           const QJsonObject docJo = jo.value(QStringLiteral("doc")).toObject();
+                           const StoreInputDocument sid = JsonParser<StoreInputDocument>::fromJson(docJo);
+                           switch(sid.type) {
+                           case DOC_TYPE_STORE_MOVE: {
+                               auto *sw = new C5StoreMovement(self->mUser, RDebts::tr("Store movement"), QIcon());
+                               __mainWindow->addWidget(sw);
+                               sw->setDocument(sid);
+                               return;
+                           }
+                           case DOC_TYPE_STORE_COMPLECTATION: {
+                               auto *sw = new C5StoreComplectation(self->mUser, RDebts::tr("Store complectation"), QIcon());
+                               __mainWindow->addWidget(sw);
+                               sw->setDocument(docJo);
+                               return;
+                           }
+                           case DOC_TYPE_STORE_INPUT: {
+                               auto *sw = new C5StoreInput(self->mUser, RDebts::tr("Store input"), QIcon());
+                               __mainWindow->addWidget(sw);
+                               sw->setDocument(sid);
+                               return;
+                           }
+                           case DOC_TYPE_STORE_OUTPUT: {
+                               auto *sw = new C5StoreOutput(self->mUser, RDebts::tr("Store output"), QIcon());
+                               __mainWindow->addWidget(sw);
+                               sw->setDocument(sid);
+                               return;
+                           }
+                           default:
+                               C5Message::error(RDebts::tr("Unsupported document type"));
+                               return;
+                           }
+                       });
 }
 
 void RDebts::openPartnerMonthDetail(const QModelIndex &srcIndex, int viewMode)
@@ -126,6 +210,41 @@ void RDebts::redeemDebt()
     openRedeemDialog(0, QString(), 0);
 }
 
+void RDebts::editInitialBalance()
+{
+    // Toolbar: always pick partner in the dialog (they may be absent from the report list).
+    editOpeningBalance(0, QString());
+}
+
+QDate RDebts::suggestedOpeningDate() const
+{
+    const QString raw = filterObject(QStringLiteral("date1")).value(QStringLiteral("date1")).toString();
+    const QDate start = QDate::fromString(raw, QStringLiteral("yyyy-MM-dd"));
+    if(start.isValid()) {
+        return start.addDays(-1);
+    }
+    return QDate(2000, 1, 1);
+}
+
+void RDebts::editOpeningBalance(int partnerId, const QString &partnerName)
+{
+    const int viewMode = filterObject(QStringLiteral("viewmode")).value(QStringLiteral("viewmode")).toInt(1);
+    const int docType = (viewMode == 1 || viewMode == 2) ? 1 : 2;
+    const int currencyId = filterObject(QStringLiteral("currency")).value(QStringLiteral("currency")).toInt(0);
+    if(currencyId <= 0) {
+        C5Message::error(tr("Select currency in parameters."));
+        return;
+    }
+
+    DlgDebtOpening dlg(mUser, this, docType, currencyId, suggestedOpeningDate());
+    if(partnerId > 0) {
+        dlg.setPartner(partnerId, partnerName);
+    }
+    if(dlg.exec() == QDialog::Accepted) {
+        reloadDebts();
+    }
+}
+
 void RDebts::showDebtContextMenu(const QPoint &pos)
 {
     const QModelIndex index = ui->tbl->indexAt(pos);
@@ -145,6 +264,10 @@ void RDebts::showDebtContextMenu(const QPoint &pos)
     QAction *act = menu.addAction(tr("Pay debt"));
     connect(act, &QAction::triggered, this, [this, partnerId, partnerName, amount]() {
         openRedeemDialog(partnerId, partnerName, amount);
+    });
+    QAction *actOpening = menu.addAction(tr("Initial balance"));
+    connect(actOpening, &QAction::triggered, this, [this, partnerId, partnerName]() {
+        editOpeningBalance(partnerId, partnerName);
     });
     menu.exec(ui->tbl->viewport()->mapToGlobal(pos));
 }

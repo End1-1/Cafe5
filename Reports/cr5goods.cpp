@@ -94,7 +94,8 @@ CR5Goods::CR5Goods(QWidget *parent) :
                    << "g.f_class as f_class"
                    << "u.f_name as f_unitname"
                    << "gg.f_name"
-                   << "if(coalesce(gi.f_id,0)>0 "
+                   << "if(coalesce(gi.f_size,0)>0 "
+                      "or coalesce(gi.f_bigimagesize,0)>0 "
                       "or nullif(json_value(gg.f_data,'$.f_big_image_url'),'') is not null "
                       "or nullif(json_value(gg.f_data,'$.f_small_image_url'),'') is not null,"
                       "'Yes','No') as f_hasimage"
@@ -120,10 +121,11 @@ CR5Goods::CR5Goods(QWidget *parent) :
     fColumnsVisible["g.f_class as f_class"] = true;
     fColumnsVisible["u.f_name as f_unitname"] = true;
     fColumnsVisible["gg.f_name"] = true;
-    fColumnsVisible["if(coalesce(gi.f_id,0)>0 "
+    fColumnsVisible["if(coalesce(gi.f_size,0)>0 "
+                    "or coalesce(gi.f_bigimagesize,0)>0 "
                     "or nullif(json_value(gg.f_data,'$.f_big_image_url'),'') is not null "
                     "or nullif(json_value(gg.f_data,'$.f_small_image_url'),'') is not null,"
-                    "'Yes','No') as f_hasimage"] = true;
+                    "'Yes','No') as f_hasimage"] = false;
     fColumnsVisible["gpr.f_price1"] = true;
     fColumnsVisible["gpr.f_price2"] = true;
     fColumnsVisible["gpr.f_price1disc"] = false;

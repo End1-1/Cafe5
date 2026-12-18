@@ -101,7 +101,7 @@
       class="fixed inset-x-0 bottom-0 z-40 border-t border-ink-700 bg-ink-900/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur"
     >
       <div class="mx-auto flex max-w-lg gap-2">
-        <button type="button" class="btn-ghost flex-1" :disabled="busy" @click="save(0)">{{ t('draft') }}</button>
+        <button type="button" class="btn-ghost flex-1" :disabled="busy" @click="save(2)">{{ t('draft') }}</button>
         <button type="button" class="btn-primary flex-1" :disabled="busy" @click="save(1)">{{ t('post') }}</button>
       </div>
     </div>
@@ -138,7 +138,7 @@ const { t } = useI18n()
 
 const docUuid = ref('')
 const docType = ref(1)
-const docStatus = ref(0)
+const docStatus = ref(2)
 const docVersion = ref(0)
 const docDate = ref(new Date().toISOString().slice(0, 10))
 const docNum = ref('')

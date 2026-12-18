@@ -8,6 +8,8 @@
 #include "dlgqrmenuphoto.h"
 #include "ninterface.h"
 #include "c5lineedit.h"
+#include "c5utils.h"
+#include "ndataprovider.h"
 #include <QMenu>
 #include <QHBoxLayout>
 #include <QVBoxLayout>
@@ -22,7 +24,9 @@
 #include <QAbstractItemView>
 #include <QJsonObject>
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QJsonValue>
+#include <QHash>
 #include <QSignalBlocker>
 #include <QSharedPointer>
 #include <QPointer>
@@ -37,6 +41,18 @@
 #include <QInputDialog>
 #include <QVector>
 #include <QPair>
+#include <QListWidget>
+#include <QListWidgetItem>
+#include <QScrollBar>
+#include <QScrollArea>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QUrl>
+#include <QPainter>
+#include <QColor>
+#include <QIcon>
+#include <QTabWidget>
 #include <algorithm>
 #include <functional>
 #include <memory>
@@ -50,6 +66,22 @@ constexpr int kRoleQrId = Qt::UserRole;
 constexpr int kRolePublishedDishId = Qt::UserRole + 1;
 constexpr int kRoleBlockItemQrId = Qt::UserRole + 3;
 constexpr int kRoleBlockItemDishId = Qt::UserRole + 4;
+constexpr int kRoleWebsaleId = Qt::UserRole;
+constexpr int kRoleWebsaleSmall = Qt::UserRole + 1;
+constexpr int kRoleWebsaleBig = Qt::UserRole + 2;
+constexpr int kRoleWebsaleImgState = Qt::UserRole + 3;
+constexpr int kRoleWebsaleSku = Qt::UserRole + 4;
+constexpr int kRoleWebsaleTriedAlt = Qt::UserRole + 5;
+constexpr int kRoleWebsalePhotoCounted = Qt::UserRole + 6;
+constexpr int kColCartName = 0;
+constexpr int kColCartQty = 1;
+constexpr int kColCartPrice = 2;
+constexpr int kColCartSum = 3;
+constexpr int kWebsalePageSize = 24;
+constexpr int kWebsaleMaxInflight = 4;
+constexpr int kWebsaleImgIdle = 0;
+constexpr int kWebsaleImgLoading = 1;
+constexpr int kWebsaleImgDone = 2;
 
 /** Sort block items by f_queue, then f_id. QJsonArray is not std::sortable on MSVC. */
 QVector<QJsonObject> sortedBlockItems(const QJsonArray &items)
@@ -346,6 +378,77 @@ void RQrMenuEditor::buildUi()
     ui->tblGroups->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
     ui->tblGroups->horizontalHeader()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
     ui->tblGroups->horizontalHeader()->setSectionResizeMode(4, QHeaderView::ResizeToContents);
+
+    mWebsaleNam = new QNetworkAccessManager(this);
+    {
+        QPixmap pm(110, 110);
+        pm.fill(QColor(36, 36, 36));
+        QPainter p(&pm);
+        p.setPen(QColor(160, 160, 160));
+        p.drawText(pm.rect(), Qt::AlignCenter, QStringLiteral("—"));
+        mWebsalePlaceholder = pm;
+    }
+    if (ui->cbWebsaleLang) {
+        ui->cbWebsaleLang->addItem(tr("Armenian (HY)"), QStringLiteral("hy"));
+        ui->cbWebsaleLang->addItem(tr("Russian (RU)"), QStringLiteral("ru"));
+        ui->cbWebsaleLang->addItem(tr("English (EN)"), QStringLiteral("en"));
+        connect(ui->cbWebsaleLang, QOverload<int>::of(&QComboBox::currentIndexChanged),
+                this, &RQrMenuEditor::onWebsaleLangChanged);
+    }
+    if (ui->cbWebsaleGroup) {
+        connect(ui->cbWebsaleGroup, QOverload<int>::of(&QComboBox::currentIndexChanged),
+                this, &RQrMenuEditor::onWebsaleGroupChanged);
+    }
+    if (ui->leWebsaleSearch) {
+        connect(ui->leWebsaleSearch, &QLineEdit::textChanged, this, &RQrMenuEditor::onWebsaleSearchChanged);
+    }
+    if (ui->lstWebsale) {
+        ui->lstWebsale->setEditTriggers(QAbstractItemView::NoEditTriggers);
+        ui->lstWebsale->setSelectionMode(QAbstractItemView::SingleSelection);
+        connect(ui->lstWebsale, &QListWidget::itemClicked, this, &RQrMenuEditor::onWebsaleItemClicked);
+        connect(ui->lstWebsale->verticalScrollBar(), &QScrollBar::valueChanged,
+                this, &RQrMenuEditor::onWebsaleScroll);
+    }
+    if (ui->tblWebsaleCart) {
+        ui->tblWebsaleCart->setHorizontalHeaderLabels({
+            tr("Name"), tr("Qty"), tr("Price"), tr("Sum")
+        });
+        ui->tblWebsaleCart->verticalHeader()->setVisible(false);
+        ui->tblWebsaleCart->horizontalHeader()->setSectionResizeMode(kColCartName, QHeaderView::Stretch);
+        ui->tblWebsaleCart->horizontalHeader()->setSectionResizeMode(kColCartQty, QHeaderView::ResizeToContents);
+        ui->tblWebsaleCart->horizontalHeader()->setSectionResizeMode(kColCartPrice, QHeaderView::ResizeToContents);
+        ui->tblWebsaleCart->horizontalHeader()->setSectionResizeMode(kColCartSum, QHeaderView::ResizeToContents);
+        connect(ui->tblWebsaleCart, &QTableWidget::cellChanged,
+                this, &RQrMenuEditor::onWebsaleCartCellChanged);
+    }
+    if (ui->cbWebsalePay) {
+        ui->cbWebsalePay->addItem(tr("Cash"), 1);
+        ui->cbWebsalePay->addItem(tr("Card"), 2);
+        ui->cbWebsalePay->addItem(QStringLiteral("Idram"), 4);
+        ui->cbWebsalePay->addItem(QStringLiteral("Telcell"), 7);
+    }
+    if (ui->btnWebsaleCartClear) {
+        connect(ui->btnWebsaleCartClear, &QPushButton::clicked, this, &RQrMenuEditor::onWebsaleCartClear);
+    }
+    if (ui->btnWebsaleCartRemove) {
+        connect(ui->btnWebsaleCartRemove, &QPushButton::clicked, this, &RQrMenuEditor::onWebsaleCartRemove);
+    }
+    if (ui->btnWebsalePlaceOrder) {
+        connect(ui->btnWebsalePlaceOrder, &QPushButton::clicked, this, &RQrMenuEditor::onWebsalePlaceOrder);
+    }
+    if (ui->btnWebsaleLoad) {
+        connect(ui->btnWebsaleLoad, &QPushButton::clicked, this, &RQrMenuEditor::onWebsaleLoadClicked);
+    }
+    if (ui->leWebsaleBearer) {
+        ui->leWebsaleBearer->setClearButtonEnabled(true);
+    }
+    if (ui->leWebsaleHost) {
+        ui->leWebsaleHost->setClearButtonEnabled(true);
+    }
+    connect(ui->tabMain, &QTabWidget::currentChanged, this, &RQrMenuEditor::onMainTabChanged);
+    ensureWebsaleHostDefault();
+    ensureWebsaleBearerDefault();
+    refreshWebsaleCartUi();
 }
 
 int RQrMenuEditor::currentMenuId() const
@@ -410,6 +513,11 @@ void RQrMenuEditor::reloadAll()
     reloadGroups();
     reloadPublished();
     reloadSettings();
+    mWebsaleLoaded = false;
+    if (ui->tabMain && ui->tabWebsale && ui->tabMain->currentWidget() == ui->tabWebsale
+        && !websaleBearerInput().isEmpty()) {
+        reloadWebsalePreview();
+    }
 }
 
 int RQrMenuEditor::nextSectionNum() const
@@ -2566,4 +2674,943 @@ void RQrMenuEditor::clearPhoto()
             }
         });
     }
+}
+
+void RQrMenuEditor::ensureWebsaleHostDefault()
+{
+    if (!ui->leWebsaleHost) {
+        return;
+    }
+    if (!ui->leWebsaleHost->text().trimmed().isEmpty()) {
+        return;
+    }
+    QString host = NDataProvider::mHost.trimmed();
+    if (host.startsWith(QLatin1String("http://"), Qt::CaseInsensitive)) {
+        host = host.mid(7);
+    } else if (host.startsWith(QLatin1String("https://"), Qt::CaseInsensitive)) {
+        host = host.mid(8);
+    }
+    while (host.endsWith(QLatin1Char('/'))) {
+        host.chop(1);
+    }
+    const int slash = host.indexOf(QLatin1Char('/'));
+    if (slash >= 0) {
+        host = host.left(slash);
+    }
+    ui->leWebsaleHost->setText(host);
+}
+
+bool RQrMenuEditor::websaleHostIsCurrentConnection() const
+{
+    const QString testHost = websaleHostInput().toLower();
+    if (testHost.isEmpty()) {
+        return true;
+    }
+    QString cur = NDataProvider::mHost.trimmed().toLower();
+    if (cur.startsWith(QLatin1String("http://"))) {
+        cur = cur.mid(7);
+    } else if (cur.startsWith(QLatin1String("https://"))) {
+        cur = cur.mid(8);
+    }
+    while (cur.endsWith(QLatin1Char('/'))) {
+        cur.chop(1);
+    }
+    const int slash = cur.indexOf(QLatin1Char('/'));
+    if (slash >= 0) {
+        cur = cur.left(slash);
+    }
+    return testHost == cur;
+}
+
+void RQrMenuEditor::ensureWebsaleBearerDefault()
+{
+    if (!ui->leWebsaleBearer) {
+        return;
+    }
+    if (!ui->leWebsaleBearer->text().trimmed().isEmpty()) {
+        return;
+    }
+    if (!websaleHostIsCurrentConnection()) {
+        return;
+    }
+    requestWebsaleTokenForCurrentDb();
+}
+
+void RQrMenuEditor::requestWebsaleTokenForCurrentDb()
+{
+    if (!mUser || !ui->leWebsaleBearer) {
+        return;
+    }
+    QPointer<RQrMenuEditor> self(this);
+    NInterface::query(QStringLiteral("/engine/v2/officen/qrmenu/websale-token"),
+                      mUser->mSessionKey, this, {},
+                      [self](const QJsonObject &jo) {
+        if (!self || !self->ui->leWebsaleBearer) {
+            return;
+        }
+        const QString token = jo.value(QStringLiteral("token")).toString().trimmed();
+        if (token.isEmpty()) {
+            return;
+        }
+        // Only auto-fill while the field is still empty (user may have typed already).
+        if (!self->ui->leWebsaleBearer->text().trimmed().isEmpty()) {
+            return;
+        }
+        self->ui->leWebsaleBearer->setText(token);
+        if (self->ui->tabMain && self->ui->tabWebsale
+            && self->ui->tabMain->currentWidget() == self->ui->tabWebsale
+            && !self->mWebsaleLoaded) {
+            self->reloadWebsalePreview();
+        }
+    },
+    [](const QJsonObject &) {
+        return true;
+    },
+    false);
+}
+
+QString RQrMenuEditor::websaleHostInput() const
+{
+    QString host = ui->leWebsaleHost ? ui->leWebsaleHost->text().trimmed() : QString();
+    if (host.startsWith(QLatin1String("http://"), Qt::CaseInsensitive)) {
+        host = host.mid(7);
+    } else if (host.startsWith(QLatin1String("https://"), Qt::CaseInsensitive)) {
+        host = host.mid(8);
+    }
+    while (host.endsWith(QLatin1Char('/'))) {
+        host.chop(1);
+    }
+    const int slash = host.indexOf(QLatin1Char('/'));
+    if (slash >= 0) {
+        host = host.left(slash);
+    }
+    return host;
+}
+
+QString RQrMenuEditor::websaleBearerInput() const
+{
+    return ui->leWebsaleBearer ? ui->leWebsaleBearer->text().trimmed() : QString();
+}
+
+QString RQrMenuEditor::websaleOrigin() const
+{
+    const QString host = websaleHostInput();
+    if (host.isEmpty()) {
+        return {};
+    }
+    const QString proto = NDataProvider::mProtocol.isEmpty()
+        ? QStringLiteral("https") : NDataProvider::mProtocol;
+    return proto + QStringLiteral("://") + host;
+}
+
+QString RQrMenuEditor::mediaAbsoluteUrl(const QString &path) const
+{
+    const QString trimmed = path.trimmed();
+    if (trimmed.isEmpty()) {
+        return {};
+    }
+    if (trimmed.startsWith(QLatin1String("http://"), Qt::CaseInsensitive)
+        || trimmed.startsWith(QLatin1String("https://"), Qt::CaseInsensitive)) {
+        return trimmed;
+    }
+    const QString origin = websaleOrigin();
+    if (origin.isEmpty()) {
+        return {};
+    }
+    if (trimmed.startsWith(QLatin1Char('/'))) {
+        return origin + trimmed;
+    }
+    return origin + QLatin1Char('/') + trimmed;
+}
+
+void RQrMenuEditor::websaleApiPost(const QString &path,
+                                   const QJsonObject &body,
+                                   const std::function<void(const QJsonObject &)> &ok,
+                                   const std::function<void(const QString &)> &fail)
+{
+    if (!mWebsaleNam) {
+        if (fail) {
+            fail(tr("Network not ready"));
+        }
+        return;
+    }
+    const QString origin = websaleOrigin();
+    const QString bearer = websaleBearerInput();
+    if (origin.isEmpty()) {
+        if (fail) {
+            fail(tr("Host is empty"));
+        }
+        return;
+    }
+    if (bearer.isEmpty()) {
+        if (fail) {
+            fail(tr("Bearer is empty"));
+        }
+        return;
+    }
+    QString rel = path.trimmed();
+    while (rel.startsWith(QLatin1Char('/'))) {
+        rel.remove(0, 1);
+    }
+    const QUrl url(origin + QLatin1Char('/') + rel);
+    QNetworkRequest req(url);
+    req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
+    req.setRawHeader("Authorization", QByteArray("Bearer ") + bearer.toUtf8());
+    req.setRawHeader("X-Application-Name", "webapi");
+    req.setRawHeader("X-Application-Version", "1.1.2");
+    QJsonObject payload = body;
+    if (!payload.contains(QStringLiteral("sessionkey"))) {
+        payload.insert(QStringLiteral("sessionkey"), bearer);
+    }
+    QNetworkReply *reply = mWebsaleNam->post(req, QJsonDocument(payload).toJson(QJsonDocument::Compact));
+    QPointer<RQrMenuEditor> self(this);
+    const int gen = mWebsaleGen;
+    connect(reply, &QNetworkReply::finished, this, [self, reply, ok, fail, gen]() {
+        reply->deleteLater();
+        if (!self) {
+            return;
+        }
+        const int http = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        const QByteArray ba = reply->readAll();
+        if (reply->error() != QNetworkReply::NoError && http == 0) {
+            if (fail) {
+                fail(reply->errorString());
+            }
+            return;
+        }
+        QJsonParseError perr{};
+        const QJsonObject jo = QJsonDocument::fromJson(ba, &perr).object();
+        if (http == 401) {
+            if (fail) {
+                fail(tr("Authorization error"));
+            }
+            return;
+        }
+        if (http >= 400 || perr.error != QJsonParseError::NoError) {
+            QString msg = jo.value(QStringLiteral("error")).toString();
+            if (msg.isEmpty()) {
+                msg = jo.value(QStringLiteral("errorMessage")).toString();
+            }
+            if (msg.isEmpty()) {
+                msg = QString::fromUtf8(ba);
+            }
+            if (msg.isEmpty()) {
+                msg = reply->errorString();
+            }
+            if (fail) {
+                fail(msg);
+            }
+            return;
+        }
+        Q_UNUSED(gen);
+        if (ok) {
+            ok(jo);
+        }
+    });
+}
+
+QString RQrMenuEditor::websaleLangCode() const
+{
+    if (!ui->cbWebsaleLang) {
+        return QStringLiteral("hy");
+    }
+    const QString code = ui->cbWebsaleLang->currentData().toString();
+    return code.isEmpty() ? QStringLiteral("hy") : code;
+}
+
+int RQrMenuEditor::websaleGroupFilter() const
+{
+    return ui->cbWebsaleGroup ? ui->cbWebsaleGroup->currentData().toInt() : 0;
+}
+
+QString RQrMenuEditor::websaleSearchText() const
+{
+    return ui->leWebsaleSearch ? ui->leWebsaleSearch->text().trimmed() : QString();
+}
+
+QString RQrMenuEditor::websaleGoodsName(const QJsonObject &g) const
+{
+    const QString lang = websaleLangCode();
+    QString name;
+    if (lang == QLatin1String("ru")) {
+        name = g.value(QStringLiteral("f_ru")).toString();
+    } else if (lang == QLatin1String("en")) {
+        name = g.value(QStringLiteral("f_en")).toString();
+    } else {
+        name = g.value(QStringLiteral("f_hy")).toString();
+    }
+    if (name.trimmed().isEmpty()) {
+        name = g.value(QStringLiteral("f_hy")).toString();
+    }
+    return name;
+}
+
+QString RQrMenuEditor::websaleGroupName(int groupId) const
+{
+    const QString lang = websaleLangCode();
+    for (const QJsonValue &v : mWebsaleGroups) {
+        const QJsonObject g = v.toObject();
+        if (g.value(QStringLiteral("f_id")).toVariant().toInt() != groupId) {
+            continue;
+        }
+        QString name;
+        if (lang == QLatin1String("ru")) {
+            name = g.value(QStringLiteral("f_ru")).toString();
+        } else if (lang == QLatin1String("en")) {
+            name = g.value(QStringLiteral("f_en")).toString();
+        } else {
+            name = g.value(QStringLiteral("f_hy")).toString();
+        }
+        if (name.trimmed().isEmpty()) {
+            name = g.value(QStringLiteral("f_hy")).toString();
+        }
+        return name;
+    }
+    return {};
+}
+
+void RQrMenuEditor::onMainTabChanged(int)
+{
+    if (ui->tabMain && ui->tabWebsale && ui->tabMain->currentWidget() == ui->tabWebsale) {
+        ensureWebsaleHostDefault();
+        ensureWebsaleBearerDefault();
+        if (!mWebsaleLoaded && !websaleBearerInput().isEmpty()) {
+            reloadWebsalePreview();
+        }
+    }
+}
+
+void RQrMenuEditor::onWebsaleLoadClicked()
+{
+    ensureWebsaleHostDefault();
+    if (websaleBearerInput().isEmpty() && websaleHostIsCurrentConnection()) {
+        mWebsaleLoaded = false;
+        requestWebsaleTokenForCurrentDb();
+        return;
+    }
+    mWebsaleLoaded = false;
+    reloadWebsalePreview();
+}
+
+void RQrMenuEditor::onWebsaleLangChanged(int)
+{
+    fillWebsaleGroupFilter();
+    fillWebsaleGrid();
+}
+
+void RQrMenuEditor::onWebsaleGroupChanged(int)
+{
+    fillWebsaleGrid();
+}
+
+void RQrMenuEditor::onWebsaleSearchChanged(const QString &)
+{
+    fillWebsaleGrid();
+}
+
+void RQrMenuEditor::onWebsaleScroll(int)
+{
+    if (!ui->lstWebsale) {
+        return;
+    }
+    QScrollBar *bar = ui->lstWebsale->verticalScrollBar();
+    if (bar && bar->maximum() > 0 && bar->value() >= bar->maximum() - 40) {
+        appendWebsalePage();
+    }
+    loadVisibleWebsaleImages();
+}
+
+void RQrMenuEditor::reloadWebsalePreview()
+{
+    ensureWebsaleHostDefault();
+    ensureWebsaleBearerDefault();
+    if (websaleHostInput().isEmpty()) {
+        C5Message::error(tr("Host is empty"));
+        return;
+    }
+    if (websaleBearerInput().isEmpty()) {
+        C5Message::error(tr("Bearer is empty"));
+        return;
+    }
+    ++mWebsaleGen;
+    mWebsaleInflight = 0;
+    mWebsaleLoaded = true;
+    if (ui->lbWebsaleMeta) {
+        ui->lbWebsaleMeta->setText(tr("Loading…"));
+    }
+    setStatus(tr("Loading…") + QLatin1Char(' ') + websaleOrigin());
+    QPointer<RQrMenuEditor> self(this);
+    const int gen = mWebsaleGen;
+    websaleApiPost(QStringLiteral("/engine/v2/site/goods/catalog"), {},
+                   [self, gen](const QJsonObject &cat) {
+        if (!self || gen != self->mWebsaleGen) {
+            return;
+        }
+        self->websaleApiPost(QStringLiteral("/engine/v2/site/api/stock"), {},
+                             [self, gen, cat](const QJsonObject &stock) {
+            if (!self || gen != self->mWebsaleGen) {
+                return;
+            }
+            QHash<QString, QString> qtyBySku;
+            const QJsonArray stockRows = stock.value(QStringLiteral("data")).toArray();
+            for (const QJsonValue &v : stockRows) {
+                const QJsonObject row = v.toObject();
+                qtyBySku.insert(row.value(QStringLiteral("sku")).toString(),
+                                row.value(QStringLiteral("qty")).toVariant().toString());
+            }
+            QJsonArray goods = cat.value(QStringLiteral("goods")).toArray();
+            for (int i = 0; i < goods.size(); ++i) {
+                QJsonObject g = goods.at(i).toObject();
+                const QString sku = g.value(QStringLiteral("f_sku")).toString();
+                g.insert(QStringLiteral("f_qty"), qtyBySku.value(sku, QStringLiteral("0")));
+                goods.replace(i, g);
+            }
+            self->mWebsaleGroups = cat.value(QStringLiteral("groups")).toArray();
+            self->mWebsaleGoods = goods;
+            self->mWebsaleStore = stock.value(QStringLiteral("store")).toVariant().toInt();
+            self->fillWebsaleGroupFilter();
+            self->fillWebsaleGrid();
+            self->setStatus(tr("Partner catalog loaded") + QStringLiteral(" — ") + self->websaleOrigin());
+        },
+        [self](const QString &err) {
+            if (!self) {
+                return;
+            }
+            self->mWebsaleLoaded = false;
+            if (self->ui->lbWebsaleMeta) {
+                self->ui->lbWebsaleMeta->setText(err);
+            }
+            C5Message::error(err);
+        });
+    },
+    [self](const QString &err) {
+        if (!self) {
+            return;
+        }
+        self->mWebsaleLoaded = false;
+        if (self->ui->lbWebsaleMeta) {
+            self->ui->lbWebsaleMeta->setText(err);
+        }
+        C5Message::error(err);
+    });
+}
+
+void RQrMenuEditor::fillWebsaleGroupFilter()
+{
+    if (!ui->cbWebsaleGroup) {
+        return;
+    }
+    const int keep = websaleGroupFilter();
+    QSignalBlocker b(ui->cbWebsaleGroup);
+    ui->cbWebsaleGroup->clear();
+    ui->cbWebsaleGroup->addItem(tr("All"), 0);
+    for (const QJsonValue &v : mWebsaleGroups) {
+        const QJsonObject g = v.toObject();
+        const int id = g.value(QStringLiteral("f_id")).toVariant().toInt();
+        ui->cbWebsaleGroup->addItem(websaleGroupName(id), id);
+    }
+    const int idx = ui->cbWebsaleGroup->findData(keep);
+    ui->cbWebsaleGroup->setCurrentIndex(idx >= 0 ? idx : 0);
+}
+
+void RQrMenuEditor::fillWebsaleGrid()
+{
+    if (!ui->lstWebsale) {
+        return;
+    }
+    const int groupId = websaleGroupFilter();
+    const QString needle = websaleSearchText();
+    mWebsaleFiltered.clear();
+    int withPhoto = 0;
+    for (const QJsonValue &v : mWebsaleGoods) {
+        const QJsonObject g = v.toObject();
+        if (groupId > 0 && g.value(QStringLiteral("f_group")).toVariant().toInt() != groupId) {
+            continue;
+        }
+        const QString hay = g.value(QStringLiteral("f_hy")).toString()
+            + QLatin1Char(' ') + g.value(QStringLiteral("f_ru")).toString()
+            + QLatin1Char(' ') + g.value(QStringLiteral("f_en")).toString()
+            + QLatin1Char(' ') + g.value(QStringLiteral("f_sku")).toString()
+            + QLatin1Char(' ') + g.value(QStringLiteral("f_id")).toVariant().toString();
+        if (!textMatchesSearch(hay, needle)) {
+            continue;
+        }
+        mWebsaleFiltered.append(g);
+        if (!g.value(QStringLiteral("f_small_image_url")).toString().isEmpty()
+            || !g.value(QStringLiteral("f_big_image_url")).toString().isEmpty()) {
+            ++withPhoto;
+        }
+    }
+    ui->lstWebsale->clear();
+    mWebsaleShown = 0;
+    mWebsalePhotoLinks = withPhoto;
+    mWebsalePhotoOk = 0;
+    updateWebsaleMeta();
+    // One page is 24 cards. On a wide window they fit without a scrollbar,
+    // so scroll-to-load never ran and the rest of the catalog stayed hidden.
+    while (mWebsaleShown < mWebsaleFiltered.size()) {
+        const int before = mWebsaleShown;
+        appendWebsalePage();
+        if (mWebsaleShown == before) {
+            break;
+        }
+    }
+}
+
+void RQrMenuEditor::updateWebsaleMeta()
+{
+    if (!ui->lbWebsaleMeta) {
+        return;
+    }
+    ui->lbWebsaleMeta->setText(tr("Goods: %1  Photos: %2/%3  Store: %4")
+                               .arg(mWebsaleFiltered.size())
+                               .arg(mWebsalePhotoOk)
+                               .arg(mWebsalePhotoLinks)
+                               .arg(mWebsaleStore));
+}
+
+void RQrMenuEditor::appendWebsalePage()
+{
+    if (!ui->lstWebsale) {
+        return;
+    }
+    int added = 0;
+    while (mWebsaleShown < mWebsaleFiltered.size() && added < kWebsalePageSize) {
+        const QJsonObject g = mWebsaleFiltered.at(mWebsaleShown);
+        const int id = g.value(QStringLiteral("f_id")).toVariant().toInt();
+        const double price = jsonPrice(g.value(QStringLiteral("f_retail")));
+        const double disc = jsonPrice(g.value(QStringLiteral("f_retail_discounted")));
+        const double qty = jsonPrice(g.value(QStringLiteral("f_qty")));
+        QString priceText = float_str(price, 0);
+        if (disc > 0.0001 && disc + 0.0001 < price) {
+            priceText = float_str(disc, 0) + QStringLiteral(" / ") + float_str(price, 0);
+        }
+        const QString text = QStringLiteral("%1\n#%2  %3\n%4\n%5 %6")
+            .arg(websaleGoodsName(g),
+                 QString::number(id),
+                 g.value(QStringLiteral("f_sku")).toString(),
+                 priceText,
+                 tr("Stock"),
+                 float_str(qty, 2));
+        auto *item = new QListWidgetItem(mWebsalePlaceholder, text, ui->lstWebsale);
+        item->setData(kRoleWebsaleId, id);
+        item->setData(kRoleWebsaleSmall, g.value(QStringLiteral("f_small_image_url")).toString());
+        item->setData(kRoleWebsaleBig, g.value(QStringLiteral("f_big_image_url")).toString());
+        item->setData(kRoleWebsaleImgState, kWebsaleImgIdle);
+        item->setData(kRoleWebsaleSku, g.value(QStringLiteral("f_sku")).toString());
+        item->setTextAlignment(Qt::AlignHCenter | Qt::AlignTop);
+        ++mWebsaleShown;
+        ++added;
+    }
+    loadVisibleWebsaleImages();
+}
+
+void RQrMenuEditor::loadVisibleWebsaleImages()
+{
+    if (!ui->lstWebsale) {
+        return;
+    }
+    const QRect vis = ui->lstWebsale->viewport()->rect().adjusted(-80, -80, 80, 80);
+    for (int i = 0; i < ui->lstWebsale->count(); ++i) {
+        if (mWebsaleInflight >= kWebsaleMaxInflight) {
+            break;
+        }
+        QListWidgetItem *item = ui->lstWebsale->item(i);
+        if (!item || item->data(kRoleWebsaleImgState).toInt() != kWebsaleImgIdle) {
+            continue;
+        }
+        const QRect r = ui->lstWebsale->visualItemRect(item);
+        if (!vis.intersects(r) && !r.isEmpty()) {
+            continue;
+        }
+        requestWebsaleImage(item, false);
+    }
+}
+
+void RQrMenuEditor::requestWebsaleImage(QListWidgetItem *item, bool fullSize)
+{
+    if (!item || !mWebsaleNam) {
+        return;
+    }
+    QString path = item->data(fullSize ? kRoleWebsaleBig : kRoleWebsaleSmall).toString();
+    if (path.isEmpty()) {
+        path = item->data(kRoleWebsaleBig).toString();
+        if (!fullSize) {
+            item->setData(kRoleWebsaleTriedAlt, 1);
+        }
+    }
+    if (path.isEmpty()) {
+        item->setData(kRoleWebsaleImgState, kWebsaleImgDone);
+        return;
+    }
+    const QString url = mediaAbsoluteUrl(path);
+    if (url.isEmpty()) {
+        item->setData(kRoleWebsaleImgState, kWebsaleImgDone);
+        return;
+    }
+    if (!fullSize) {
+        item->setData(kRoleWebsaleImgState, kWebsaleImgLoading);
+    }
+    ++mWebsaleInflight;
+    QNetworkRequest req{QUrl(url)};
+    QNetworkReply *reply = mWebsaleNam->get(req);
+    reply->setProperty("gen", mWebsaleGen);
+    reply->setProperty("goodsId", item->data(kRoleWebsaleId));
+    reply->setProperty("full", fullSize ? 1 : 0);
+    connect(reply, &QNetworkReply::finished, this, &RQrMenuEditor::onWebsaleImageFinished);
+}
+
+void RQrMenuEditor::onWebsaleImageFinished()
+{
+    auto *reply = qobject_cast<QNetworkReply *>(sender());
+    if (!reply) {
+        return;
+    }
+    reply->deleteLater();
+    if (mWebsaleInflight > 0) {
+        --mWebsaleInflight;
+    }
+    const int gen = reply->property("gen").toInt();
+    const int goodsId = reply->property("goodsId").toInt();
+    const bool full = reply->property("full").toInt() == 1;
+    if (gen != mWebsaleGen) {
+        return;
+    }
+    QPixmap pm;
+    if (reply->error() == QNetworkReply::NoError) {
+        pm.loadFromData(reply->readAll());
+    }
+    if (full) {
+        auto *dlg = new QDialog(this);
+        dlg->setAttribute(Qt::WA_DeleteOnClose);
+        dlg->setWindowTitle(tr("Photo"));
+        dlg->resize(720, 720);
+        auto *lay = new QVBoxLayout(dlg);
+        auto *scroll = new QScrollArea(dlg);
+        scroll->setWidgetResizable(true);
+        auto *lb = new QLabel;
+        lb->setAlignment(Qt::AlignCenter);
+        if (pm.isNull()) {
+            lb->setText(tr("No photo"));
+        } else {
+            lb->setPixmap(pm);
+        }
+        scroll->setWidget(lb);
+        lay->addWidget(scroll);
+        dlg->show();
+        loadVisibleWebsaleImages();
+        return;
+    }
+    if (ui->lstWebsale) {
+        for (int i = 0; i < ui->lstWebsale->count(); ++i) {
+            QListWidgetItem *item = ui->lstWebsale->item(i);
+            if (!item || item->data(kRoleWebsaleId).toInt() != goodsId) {
+                continue;
+            }
+            if (pm.isNull()) {
+                const QString big = item->data(kRoleWebsaleBig).toString();
+                const QString small = item->data(kRoleWebsaleSmall).toString();
+                if (item->data(kRoleWebsaleTriedAlt).toInt() == 0
+                    && !big.isEmpty() && big != small) {
+                    item->setData(kRoleWebsaleTriedAlt, 1);
+                    item->setData(kRoleWebsaleImgState, kWebsaleImgIdle);
+                    item->setData(kRoleWebsaleSmall, big);
+                    requestWebsaleImage(item, false);
+                    break;
+                }
+                item->setData(kRoleWebsaleImgState, kWebsaleImgDone);
+            } else {
+                item->setData(kRoleWebsaleImgState, kWebsaleImgDone);
+                item->setIcon(QIcon(pm.scaled(QSize(110, 110), Qt::KeepAspectRatio, Qt::SmoothTransformation)));
+                if (item->data(kRoleWebsalePhotoCounted).toInt() == 0) {
+                    item->setData(kRoleWebsalePhotoCounted, 1);
+                    ++mWebsalePhotoOk;
+                    updateWebsaleMeta();
+                }
+            }
+            break;
+        }
+    }
+    loadVisibleWebsaleImages();
+}
+
+double RQrMenuEditor::websaleUnitPrice(const QJsonObject &g) const
+{
+    const double price = jsonPrice(g.value(QStringLiteral("f_retail")));
+    const double disc = jsonPrice(g.value(QStringLiteral("f_retail_discounted")));
+    if (disc > 0.0001 && disc + 0.0001 < price) {
+        return disc;
+    }
+    return price;
+}
+
+void RQrMenuEditor::addWebsaleToCart(const QJsonObject &goods, double qty)
+{
+    if (qty < 0.0001) {
+        qty = 1.0;
+    }
+    const QString sku = goods.value(QStringLiteral("f_sku")).toString().trimmed();
+    if (sku.isEmpty()) {
+        C5Message::error(tr("SKU is empty"));
+        return;
+    }
+    const int id = goods.value(QStringLiteral("f_id")).toVariant().toInt();
+    const double price = websaleUnitPrice(goods);
+    for (WebsaleCartLine &line : mWebsaleCart) {
+        if (line.sku == sku) {
+            line.qty += qty;
+            refreshWebsaleCartUi();
+            setStatus(tr("Added to cart"));
+            return;
+        }
+    }
+    WebsaleCartLine line;
+    line.id = id;
+    line.sku = sku;
+    line.name = websaleGoodsName(goods);
+    line.price = price;
+    line.qty = qty;
+    mWebsaleCart.append(line);
+    refreshWebsaleCartUi();
+    setStatus(tr("Added to cart"));
+}
+
+double RQrMenuEditor::websaleCartTotal() const
+{
+    double total = 0;
+    for (const WebsaleCartLine &line : mWebsaleCart) {
+        total += line.price * line.qty;
+    }
+    return total;
+}
+
+void RQrMenuEditor::refreshWebsaleCartUi()
+{
+    if (!ui->tblWebsaleCart) {
+        return;
+    }
+    mWebsaleCartBusy = true;
+    ui->tblWebsaleCart->setRowCount(0);
+    ui->tblWebsaleCart->setRowCount(mWebsaleCart.size());
+    for (int i = 0; i < mWebsaleCart.size(); ++i) {
+        const WebsaleCartLine &line = mWebsaleCart.at(i);
+        auto *nameItem = new QTableWidgetItem(line.name);
+        nameItem->setFlags(nameItem->flags() & ~Qt::ItemIsEditable);
+        nameItem->setData(Qt::UserRole, line.sku);
+        ui->tblWebsaleCart->setItem(i, kColCartName, nameItem);
+
+        auto *qtyItem = new QTableWidgetItem(float_str(line.qty, 3));
+        qtyItem->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        ui->tblWebsaleCart->setItem(i, kColCartQty, qtyItem);
+
+        auto *priceItem = new QTableWidgetItem(float_str(line.price, 2));
+        priceItem->setFlags(priceItem->flags() & ~Qt::ItemIsEditable);
+        priceItem->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        ui->tblWebsaleCart->setItem(i, kColCartPrice, priceItem);
+
+        auto *sumItem = new QTableWidgetItem(float_str(line.price * line.qty, 2));
+        sumItem->setFlags(sumItem->flags() & ~Qt::ItemIsEditable);
+        sumItem->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        ui->tblWebsaleCart->setItem(i, kColCartSum, sumItem);
+    }
+    mWebsaleCartBusy = false;
+    if (ui->lbWebsaleCartTotal) {
+        ui->lbWebsaleCartTotal->setText(tr("Total: %1").arg(float_str(websaleCartTotal(), 2)));
+    }
+    if (ui->btnWebsalePlaceOrder) {
+        ui->btnWebsalePlaceOrder->setEnabled(!mWebsaleCart.isEmpty());
+    }
+}
+
+void RQrMenuEditor::onWebsaleCartClear()
+{
+    mWebsaleCart.clear();
+    refreshWebsaleCartUi();
+    setStatus(tr("Cart cleared"));
+}
+
+void RQrMenuEditor::onWebsaleCartRemove()
+{
+    if (!ui->tblWebsaleCart) {
+        return;
+    }
+    const int row = ui->tblWebsaleCart->currentRow();
+    if (row < 0 || row >= mWebsaleCart.size()) {
+        return;
+    }
+    mWebsaleCart.removeAt(row);
+    refreshWebsaleCartUi();
+}
+
+void RQrMenuEditor::onWebsaleCartCellChanged(int row, int column)
+{
+    if (mWebsaleCartBusy || column != kColCartQty || row < 0 || row >= mWebsaleCart.size()) {
+        return;
+    }
+    QTableWidgetItem *item = ui->tblWebsaleCart->item(row, column);
+    if (!item) {
+        return;
+    }
+    bool ok = false;
+    const double qty = item->text().trimmed().replace(QLatin1Char(','), QLatin1Char('.')).toDouble(&ok);
+    if (!ok || qty < 0.0001) {
+        mWebsaleCartBusy = true;
+        item->setText(float_str(mWebsaleCart.at(row).qty, 3));
+        mWebsaleCartBusy = false;
+        return;
+    }
+    mWebsaleCart[row].qty = qty;
+    refreshWebsaleCartUi();
+}
+
+void RQrMenuEditor::onWebsalePlaceOrder()
+{
+    if (mWebsaleCart.isEmpty()) {
+        C5Message::error(tr("Cart is empty"));
+        return;
+    }
+    if (websaleHostInput().isEmpty()) {
+        C5Message::error(tr("Host is empty"));
+        return;
+    }
+    if (websaleBearerInput().isEmpty()) {
+        C5Message::error(tr("Bearer is empty"));
+        return;
+    }
+    for (const WebsaleCartLine &line : mWebsaleCart) {
+        if (line.sku.trimmed().isEmpty()) {
+            C5Message::error(tr("SKU is empty"));
+            return;
+        }
+    }
+    const int pay = ui->cbWebsalePay ? ui->cbWebsalePay->currentData().toInt() : 1;
+    const QString payName = ui->cbWebsalePay ? ui->cbWebsalePay->currentText() : tr("Cash");
+    if (C5Message::question(tr("Place test websale order?\nLines: %1\nTotal: %2\nPayment: %3")
+                            .arg(mWebsaleCart.size())
+                            .arg(float_str(websaleCartTotal(), 2))
+                            .arg(payName)) != QDialog::Accepted) {
+        return;
+    }
+    QJsonArray items;
+    for (const WebsaleCartLine &line : mWebsaleCart) {
+        items.append(QJsonObject{
+            {QStringLiteral("sku"), line.sku},
+            {QStringLiteral("qty"), line.qty},
+            {QStringLiteral("price"), line.price},
+        });
+    }
+    QPointer<RQrMenuEditor> self(this);
+    websaleApiPost(QStringLiteral("/engine/v2/site/api/purchase-create"),
+                   {{QStringLiteral("payment-method"), pay},
+                    {QStringLiteral("items"), items},
+                    {QStringLiteral("query-id"), QStringLiteral("auto")}},
+                   [self](const QJsonObject &jo) {
+        if (!self) {
+            return;
+        }
+        const QString orderId = jo.value(QStringLiteral("f_id")).toString();
+        self->mWebsaleCart.clear();
+        self->refreshWebsaleCartUi();
+        self->setStatus(tr("Order created: %1").arg(orderId));
+        C5Message::info(tr("Order created: %1").arg(orderId));
+        self->reloadWebsalePreview();
+    },
+    [](const QString &err) {
+        C5Message::error(err);
+    });
+}
+
+void RQrMenuEditor::onWebsaleItemClicked(QListWidgetItem *item)
+{
+    if (!item) {
+        return;
+    }
+    const int id = item->data(kRoleWebsaleId).toInt();
+    QJsonObject g;
+    for (const QJsonObject &row : mWebsaleFiltered) {
+        if (row.value(QStringLiteral("f_id")).toVariant().toInt() == id) {
+            g = row;
+            break;
+        }
+    }
+    auto *dlg = new QDialog(this);
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    dlg->setWindowTitle(websaleGoodsName(g));
+    dlg->resize(640, 760);
+    auto *lay = new QVBoxLayout(dlg);
+    auto *lbImg = new QLabel(tr("Loading…"));
+    lbImg->setAlignment(Qt::AlignCenter);
+    lbImg->setMinimumHeight(280);
+    lbImg->setStyleSheet(QStringLiteral("QLabel { background: #222; color: #aaa; }"));
+    auto *scroll = new QScrollArea;
+    scroll->setWidgetResizable(true);
+    scroll->setWidget(lbImg);
+    lay->addWidget(scroll, 1);
+    auto *info = new QLabel;
+    info->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    info->setWordWrap(true);
+    const double price = jsonPrice(g.value(QStringLiteral("f_retail")));
+    const double disc = jsonPrice(g.value(QStringLiteral("f_retail_discounted")));
+    const double stockQty = jsonPrice(g.value(QStringLiteral("f_qty")));
+    info->setText(QStringLiteral("%1\nHY: %2\nRU: %3\nEN: %4\nSKU: %5\n%6: %7\n%8: %9")
+                  .arg(tr("ID") + QStringLiteral(": ") + QString::number(id),
+                       g.value(QStringLiteral("f_hy")).toString(),
+                       g.value(QStringLiteral("f_ru")).toString(),
+                       g.value(QStringLiteral("f_en")).toString(),
+                       g.value(QStringLiteral("f_sku")).toString(),
+                       tr("Price"),
+                       disc > 0.0001 ? float_str(disc, 2) + QStringLiteral(" / ") + float_str(price, 2)
+                                     : float_str(price, 2),
+                       tr("Stock"),
+                       float_str(stockQty, 3)));
+    lay->addWidget(info);
+    auto *hlAdd = new QHBoxLayout;
+    auto *lbQty = new QLabel(tr("Qty"));
+    auto *leQty = new QLineEdit(QStringLiteral("1"));
+    leQty->setMaximumWidth(80);
+    auto *btnAdd = new QPushButton(tr("Add to cart"));
+    hlAdd->addWidget(lbQty);
+    hlAdd->addWidget(leQty);
+    hlAdd->addWidget(btnAdd);
+    hlAdd->addStretch(1);
+    lay->addLayout(hlAdd);
+    QPointer<RQrMenuEditor> self(this);
+    connect(btnAdd, &QPushButton::clicked, dlg, [self, dlg, g, leQty]() {
+        if (!self) {
+            return;
+        }
+        bool ok = false;
+        double q = leQty->text().trimmed().replace(QLatin1Char(','), QLatin1Char('.')).toDouble(&ok);
+        if (!ok || q < 0.0001) {
+            q = 1.0;
+        }
+        self->addWebsaleToCart(g, q);
+        dlg->close();
+    });
+    const QString big = mediaAbsoluteUrl(item->data(kRoleWebsaleBig).toString().isEmpty()
+        ? item->data(kRoleWebsaleSmall).toString()
+        : item->data(kRoleWebsaleBig).toString());
+    if (big.isEmpty()) {
+        lbImg->setText(tr("No photo"));
+    } else if (mWebsaleNam) {
+        QNetworkRequest req{QUrl(big)};
+        QNetworkReply *reply = mWebsaleNam->get(req);
+        QPointer<QLabel> lb(lbImg);
+        connect(reply, &QNetworkReply::finished, dlg, [reply, lb]() {
+            reply->deleteLater();
+            if (!lb) {
+                return;
+            }
+            QPixmap pm;
+            if (reply->error() == QNetworkReply::NoError) {
+                pm.loadFromData(reply->readAll());
+            }
+            if (pm.isNull()) {
+                lb->setText(tr("No photo"));
+            } else {
+                lb->setPixmap(pm);
+            }
+        });
+    }
+    dlg->show();
 }

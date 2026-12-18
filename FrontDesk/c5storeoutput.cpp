@@ -9,6 +9,7 @@
 #include <QJsonObject>
 #include <QJsonParseError>
 #include <QMenu>
+#include <QToolButton>
 #include <QPrintPreviewDialog>
 #include <QPrinter>
 #include <QShortcut>
@@ -45,7 +46,13 @@ C5StoreOutput::C5StoreOutput(C5User *user, const QString &title, QIcon icon, QWi
     ui->setupUi(this);
     fLabel = title;
     fIcon = icon;
-    ui->wOutputStore->selectorCallback = storeItemSelector;
+    ui->wOutputStore->selectorCallback = [this](C5CodeNameSelector *s) {
+        storeItemSelector(s);
+        if (ui->btnRememberStoreIn->isChecked() && s->value() > 0) {
+            __c5config.setRegValue("storedoc_storeinput_id", s->value());
+            __c5config.setRegValue("storedoc_storeinput_name", s->name());
+        }
+    };
     ui->wSearchInDocs->setVisible(false);
     QMap<int, int> colwidths = {{col_rec_in_id, 0},
                                 {col_goods_id, 0},
@@ -62,6 +69,7 @@ C5StoreOutput::C5StoreOutput(C5User *user, const QString &title, QIcon icon, QWi
     for (auto [col, width] : colwidths.asKeyValueRange()) {
         ui->tblGoods->setColumnWidth(col, width);
     }
+    applyGoodsCodesVisibility(__c5config.getRegValue(QStringLiteral("storedoc_show_goods_codes"), false).toBool());
 
     ui->btnNewGoods->setEnabled(mUser->check(cp_t6_goods));
     ui->btnEditGoods->setEnabled(mUser->check(cp_t6_goods));
@@ -71,7 +79,8 @@ C5StoreOutput::C5StoreOutput(C5User *user, const QString &title, QIcon icon, QWi
 
     ui->deDate->setEnabled(mUser->check(cp_t1_allow_change_store_doc_date));
 
-    if (__c5config.getRegValue("storedoc_storeinput").toBool()) {
+    ui->btnRememberStoreIn->setChecked(__c5config.getRegValue("storedoc_storeinput").toBool());
+    if (ui->btnRememberStoreIn->isChecked()) {
         ui->wOutputStore->setCodeAndName(__c5config.getRegValue("storedoc_storeinput_id").toInt(),
                                          __c5config.getRegValue("storedoc_storeinput_name").toString());
     }
@@ -154,9 +163,27 @@ QToolBar *C5StoreOutput::toolBar()
                             tr("Duplicate as input"),
                             this,
                             SLOT(duplicateAsInput()));
+        QMenu *optionsMenu = new QMenu(fToolBar);
+        QAction *showCodes = optionsMenu->addAction(tr("Show goods codes"));
+        showCodes->setCheckable(true);
+        showCodes->setChecked(__c5config.getRegValue(QStringLiteral("storedoc_show_goods_codes"), false).toBool());
+        connect(showCodes, &QAction::toggled, this, [this](bool checked) {
+            __c5config.setRegValue(QStringLiteral("storedoc_show_goods_codes"), checked);
+            applyGoodsCodesVisibility(checked);
+        });
+        QAction *optionsAction = fToolBar->addAction(QIcon(":/setting.png"), tr("Options"));
+        optionsAction->setMenu(optionsMenu);
+        if (auto *btn = qobject_cast<QToolButton *>(fToolBar->widgetForAction(optionsAction))) {
+            btn->setPopupMode(QToolButton::InstantPopup);
+        }
     }
 
     return fToolBar;
+}
+
+void C5StoreOutput::applyGoodsCodesVisibility(bool show)
+{
+    ui->tblGoods->setColumnWidth(col_goods_id, show ? 80 : 0);
 }
 
 bool C5StoreOutput::removeDoc(QString id, bool showmessage)
@@ -786,6 +813,10 @@ void C5StoreOutput::on_btnCalculator_clicked()
 void C5StoreOutput::on_btnRememberStoreIn_clicked(bool checked)
 {
     __c5config.setRegValue("storedoc_storeinput", checked);
+    if (checked && ui->wOutputStore->value() > 0) {
+        __c5config.setRegValue("storedoc_storeinput_id", ui->wOutputStore->value());
+        __c5config.setRegValue("storedoc_storeinput_name", ui->wOutputStore->name());
+    }
 }
 
 void C5StoreOutput::on_btnCopyUUID_clicked()

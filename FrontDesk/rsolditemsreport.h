@@ -2,6 +2,8 @@
 
 #include "rabstracteditorreport.h"
 
+class QToolBar;
+
 class RSoldItemsReport : public RAbstractEditorReport
 {
     Q_OBJECT
@@ -9,6 +11,8 @@ class RSoldItemsReport : public RAbstractEditorReport
 public:
     explicit RSoldItemsReport(const QString &title, QIcon icon, const QString &editorName,
                               QWidget *parent = nullptr);
+
+    QToolBar *toolBar() override;
 
 protected:
     void showEvent(QShowEvent *e) override;
@@ -20,13 +24,21 @@ private:
     void openSelectedItemByOrders();
     void openSelectedItemByCogs();
     void openSelectedItemRecipe();
+    void openCorrectCogs(int goodsId = 0, const QString &goodsName = QString());
+    void openOrder(const QString &orderId);
+    void openCheckForGoods(int goodsId, const QString &itemName);
+    void showOrdersDialog(int goodsId, const QString &itemName);
 
     int selectedGoodsId(QString *itemName = nullptr) const;
+    int currentViewMode() const;
     void currentPeriod(QString *date1, QString *date2, int *groupId, int *fiscalReceipt,
                        int *viewMode = nullptr) const;
     bool isCogsColumn(int sourceColumn) const;
+    static bool isOrderId(const QString &value);
+    QString columnVisibilityKey() const override;
+    QString columnWidthKey() const override;
 
     bool mContextMenuReady = false;
 
-    static constexpr int kCogsColumn = 9;
+    static constexpr int kCogsColumn = 10;
 };

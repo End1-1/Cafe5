@@ -6,6 +6,7 @@
 #include "rapikeysreport.h"
 #include "rprintersreport.h"
 #include "rprintaliasesreport.h"
+#include "rstoragesreport.h"
 #include "cr5hall.h"
 #include "cr5tables.h"
 #include "cr5discountsystem.h"
@@ -109,6 +110,9 @@ void RWorkstationsReport::setupTabs()
 
     mPrintAliasesReport = new RPrintAliasesReport(tr("Print aliases"), fIcon, QStringLiteral("form_print_aliases"), this);
     ui->tabWidget->addTab(mPrintAliasesReport, tr("Print aliases"));
+
+    mStoragesReport = new RStoragesReport(tr("Storages"), fIcon, QStringLiteral("form_storages"), this);
+    ui->tabWidget->addTab(mStoragesReport, tr("Storages"));
 
     mDiscountReport = new CR5DiscountSystem(this);
     ui->tabWidget->addTab(mDiscountReport, tr("Discount and bonuses"));

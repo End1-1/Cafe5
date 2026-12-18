@@ -1,10 +1,14 @@
 import 'dart:convert';
 
+import 'package:picassowaiter/utils/prefs.dart';
+
 /// Maps engine v2 waiter order API responses to the shapes used by the mobile UI.
 class WaiterOrderV2 {
   static const routeOpenTable = 'engine/v2/waiter/order/open-table';
   static const routeAddDish = 'engine/v2/waiter/order/add-dish';
   static const routeSetDishQty = 'engine/v2/waiter/order/set-dish-qty';
+  static const routeDuplicatePrintedPackage =
+      'engine/v2/waiter/order/duplicate-printed-package';
   static const routePrintServiceCheck = 'engine/v2/waiter/order/print-service-check';
   static const routePrintServicePreorder =
       'engine/v2/waiter/order/print-service-of-preorder';
@@ -25,6 +29,28 @@ class WaiterOrderV2 {
   static const goodsTypePackage = 5;
 
   static const orderStatePreorder = 5;
+
+  /// Same as desktop [DlgOrderBase::withBillRound].
+  static int billRoundTo() {
+    final v = Prefs.config['bill_round_to'];
+    if (v is int) return v;
+    if (v is num) return v.toInt();
+    return int.tryParse('$v') ?? 100;
+  }
+
+  static bool createProcess() {
+    final v = Prefs.config['customer_notification'];
+    if (v is bool) return v;
+    if (v is num) return v != 0;
+    final s = '$v'.toLowerCase();
+    return s == 'true' || s == '1' || s == 'yes';
+  }
+
+  static Map<String, dynamic> withBillRound(Map<String, dynamic> body) {
+    final out = Map<String, dynamic>.from(body);
+    out['bill_round_to'] = billRoundTo();
+    return out;
+  }
 
   static Map<String, dynamic> parseJsonMap(dynamic v) {
     if (v == null) return {};
@@ -72,22 +98,113 @@ class WaiterOrderV2 {
     final printed = fd['f_printed'] == true || fd['f_printed'] == 1;
     final qty = _toDouble(row['f_qty']);
     final state = row['f_state'] is int ? row['f_state'] as int : int.tryParse('${row['f_state']}') ?? 0;
+    final type = row['f_type'] is int
+        ? row['f_type'] as int
+        : int.tryParse('${row['f_type']}') ?? 0;
+    final rowNo = row['f_row'] is int
+        ? row['f_row'] as int
+        : int.tryParse('${row['f_row']}') ?? 0;
     return {
       'f_id': row['f_id']?.toString() ?? '',
       'f_name': row['f_dish_name'] ?? '',
       'f_dish': row['f_dish'],
-      'f_type': row['f_type'] is int
-          ? row['f_type'] as int
-          : int.tryParse('${row['f_type']}') ?? 0,
+      'f_type': type,
+      'f_parent': row['f_parent']?.toString() ?? '',
+      'f_row': rowNo,
       'f_qty1': qty,
       'f_qty2': printed ? 1.0 : 0.0,
       'f_state': state,
-      'f_emarks': row['f_emarks'],
+      'f_emarks': row['f_emarks'] ?? fd['f_emarks'],
       'f_comment': fd['f_comment'] ?? '',
+      'f_guest_no': int.tryParse('${fd['f_guest_no'] ?? 0}') ?? 0,
+      'f_process_status': int.tryParse('${row['f_process_status'] ?? 0}') ?? 0,
       'f_price': row['f_price'],
+      'f_total': row['f_total'],
       'f_store': row['f_store'],
+      'f_print1': fd['f_print1'] ?? fd['f_service_print'] ?? '',
+      'f_print2': fd['f_print2'] ?? '',
+      'f_service': as01(fd['f_count_service']),
+      'f_discount': as01(fd['f_count_discount']),
       '_f_data': fd,
     };
+  }
+
+  /// Body for [routeAddDish] — aligned with desktop [DlgOrderBase::addDishToOrder].
+  static Map<String, dynamic> buildAddDishBody({
+    required Map<String, dynamic> menuOrLine,
+    required Map<String, dynamic> order,
+    required int table,
+    required int dishesCount,
+    num qty = 1,
+    String? parent,
+    bool shiftRows = false,
+    bool emptyOrder = false,
+    int? guest,
+    String? comment,
+    List<Map<String, dynamic>>? modifiers,
+    Map<String, dynamic>? extraData,
+  }) {
+    final type = menuOrLine['f_type'] is int
+        ? menuOrLine['f_type'] as int
+        : int.tryParse('${menuOrLine['f_type']}') ?? goodsTypeGoods;
+    final fd = menuItemToFData(menuOrLine);
+    // New line must not inherit kitchen print flags from a printed source row.
+    fd.remove('f_printed');
+    fd.remove('f_print_time');
+    final emarks = menuOrLine['f_emarks'];
+    if (emarks != null && '$emarks'.isNotEmpty) {
+      fd['f_emarks'] = emarks;
+    } else {
+      fd.remove('f_emarks');
+    }
+    if (comment != null && comment.trim().isNotEmpty) {
+      fd['f_comment'] = comment.trim();
+    }
+    if (modifiers != null) {
+      fd['f_modificators'] = modifiers;
+    }
+    if (extraData != null) {
+      fd.addAll(extraData);
+    }
+    final orderId = '${order['f_id'] ?? ''}'.trim();
+    final body = <String, dynamic>{
+      'dish': menuOrLine['f_dish'],
+      'dish_name': menuOrLine['f_name'] ?? menuOrLine['f_dish_name'],
+      'table': table,
+      'qty': qty,
+      'type': type,
+      'row': dishesCount * 100,
+      'price': menuOrLine['f_price'],
+      'count_service': as01(menuOrLine['f_service'] ?? fd['f_count_service']),
+      'count_discount': as01(menuOrLine['f_discount'] ?? fd['f_count_discount']),
+      'service_factor': order['f_servicefactor'] ?? 0,
+      'discount_factor': order['f_discountfactor'] ?? 0,
+      'f_data': fd,
+      'store': menuOrLine['f_store'],
+      'print1': menuOrLine['f_print1'] ?? fd['f_print1'] ?? '',
+      'print2': menuOrLine['f_print2'] ?? fd['f_print2'] ?? '',
+      'empty_order': emptyOrder,
+      'cashbox_id': prefs.cashboxId(),
+      'create_process': createProcess(),
+      'parent': parent ?? menuOrLine['f_parent'] ?? '',
+    };
+    if (orderId.isNotEmpty) {
+      body['order_id'] = orderId;
+    }
+    if (guest != null && guest > 0) {
+      body['guest'] = guest;
+    }
+    if (emarks != null && '$emarks'.isNotEmpty) {
+      body['emarks'] = emarks;
+    }
+    if (shiftRows) {
+      body['shift_rows'] = true;
+      final rowNo = menuOrLine['f_row'] is int
+          ? menuOrLine['f_row'] as int
+          : int.tryParse('${menuOrLine['f_row']}') ?? 0;
+      body['row'] = ((rowNo ~/ 100) + 1) * 100;
+    }
+    return withBillRound(body);
   }
 
   static bool isPrintedDishRow(Map<String, dynamic> row) {

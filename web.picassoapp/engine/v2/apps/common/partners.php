@@ -1,7 +1,7 @@
 <?php
 # © 2026 , Kudryashov Vasili
 # Created: 2026-02-06 17:03:39
-# Last Modified: 2026-02-09 11:35:01
+# Last Modified: 2026-12-18 14:38:00
 
 require_once __DIR__ . "/index.php";
 
@@ -93,6 +93,141 @@ class Partners extends Auth
         }
 
         $this->echoResult();
+    }
+
+    /**
+     * Superadmin only. Rewrites partner history to partner 1, then deletes the partner.
+     */
+    public function Remove($params)
+    {
+        if ($this->currentUserId() !== 1) {
+            dieWithCode(Translator::t("Only superadmin can delete partner"));
+        }
+
+        $id = (int)($params->f_id ?? $params->id ?? 0);
+        if ($id <= 0) {
+            dieWithCode(Translator::t("Id is required"));
+        }
+        if ($id === 1) {
+            dieWithCode(Translator::t("Default partner cannot be deleted"));
+        }
+
+        $partner = $this->select(
+            "SELECT f_id, COALESCE(f_name, '') AS f_name FROM c_partners WHERE f_id = ?",
+            "i",
+            [$id]
+        )->fetch_assoc();
+        if (!$partner) {
+            dieWithCode(Translator::t("Partner not found"), 404);
+        }
+
+        $fallback = $this->select("SELECT f_id FROM c_partners WHERE f_id = 1")->fetch_assoc();
+        if (!$fallback) {
+            dieWithCode(Translator::t("Default partner (1) not found"));
+        }
+
+        $this->beginTransaction();
+        try {
+            $this->reassignPartnerHistory($id, 1);
+            $this->delete("c_partners", $id);
+            $this->commit();
+        } catch (Throwable $e) {
+            $this->rollback();
+            dieWithCode($e->getMessage());
+        }
+
+        try {
+            $notify = require __DIR__ . "/../../worker/ws-notify.php";
+            if (is_object($notify) && method_exists($notify, "notify")) {
+                $notify->notify("partners", $id, false);
+            }
+        } catch (Throwable $e) {
+            // WS notify must not fail partner delete
+        }
+
+        $this->result["status"] = 1;
+        $this->result["message"] = Translator::t("Deleted");
+        $this->echoResult();
+    }
+
+    /** Move every partner reference from $fromId to $toId before the partner row is deleted. */
+    private function reassignPartnerHistory(int $fromId, int $toId): void
+    {
+        $refs = [
+            ["store_document", "f_partner"],
+            ["a_header", "f_partner"],
+            ["cash_debts", "f_partner"],
+            ["b_clients_debts", "f_costumer"],
+            ["o_header", "f_partner"],
+            ["o_draft_sale", "f_partner"],
+            ["o_goods_serial", "f_partner"],
+            ["o_goods", "f_guest"],
+            ["o_additional", "f_customer"],
+            ["op_header", "f_customer"],
+            ["o_header_hotel", "f_guest"],
+            ["o_preorder", "f_guest"],
+            ["o_route", "f_partner"],
+            ["o_route_exec", "f_partner"],
+            ["c_goods", "f_supplier"],
+            ["c_storages", "f_partner"],
+            ["c_goods_partner", "f_partner"],
+            ["c_goods_special_prices", "f_partner"],
+            ["b_discount_ops", "f_partner_id"],
+            ["b_cards_discount", "f_client"],
+            ["b_discount_cards", "f_client"],
+            ["b_accumulate_cards", "f_client"],
+            ["b_gift_card", "f_costumer"],
+            ["b_car", "f_costumer"],
+        ];
+
+        foreach ($refs as [$table, $column]) {
+            if (!$this->columnExists($table, $column)) {
+                continue;
+            }
+            $this->select(
+                "UPDATE `$table` SET `$column` = ? WHERE `$column` = ?",
+                "ii",
+                [$toId, $fromId],
+                true
+            );
+        }
+
+        if ($this->columnExists("o_header", "f_data")) {
+            $this->select(
+                "UPDATE o_header
+                 SET f_data = JSON_SET(f_data, '$.f_guest.f_guest_id', ?)
+                 WHERE f_data IS NOT NULL
+                   AND JSON_VALID(f_data)
+                   AND CAST(JSON_UNQUOTE(JSON_EXTRACT(f_data, '$.f_guest.f_guest_id')) AS UNSIGNED) = ?",
+                "ii",
+                [$toId, $fromId],
+                true
+            );
+        }
+
+        if ($this->columnExists("as_convert", "f_tableid")) {
+            $this->select(
+                "DELETE FROM as_convert WHERE f_table = 'c_partners' AND f_tableid = ?",
+                "i",
+                [$fromId],
+                true
+            );
+        }
+    }
+
+    private function columnExists(string $table, string $column): bool
+    {
+        $row = $this->select(
+            "SELECT 1
+             FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE()
+               AND TABLE_NAME = ?
+               AND COLUMN_NAME = ?
+             LIMIT 1",
+            "ss",
+            [$table, $column]
+        )->fetch_assoc();
+        return $row !== null;
     }
 
     /** Ensure FK target exists. Categories match c_partners_category: 1 main, 2 supplier, 3 customer. */

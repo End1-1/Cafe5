@@ -60,7 +60,7 @@ class Init extends Auth
             ["id" => 3, "name" => Translator::t("Movement")],
         ];
         $this->result["doc_statuses"] = [
-            ["id" => 0, "name" => Translator::t("Draft")],
+            ["id" => 2, "name" => Translator::t("Draft")],
             ["id" => 1, "name" => Translator::t("Posted")],
         ];
 

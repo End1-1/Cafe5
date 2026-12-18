@@ -641,10 +641,6 @@ EOD;
         $output[] = ["cmd" => "br"];
 
         foreach ($operations as $op) {
-            $opType = (int)($op['f_operation_type'] ?? 0);
-            if ($opType === CASH_OP_CASH_SHORTAGE || $opType === CASH_OP_CASH_OVERAGE) {
-                continue;
-            }
             $dtRaw = (string)($op['f_datetime_raw'] ?? '');
             $dtShow = (string)($op['f_datetime'] ?? '');
             if (strlen($dtRaw) >= 19 && substr($dtRaw, 11, 8) === '00:00:00') {

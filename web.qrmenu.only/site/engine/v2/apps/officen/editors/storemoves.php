@@ -68,10 +68,34 @@ class StoreMoves
             $date_filter .= " and sd.f_partner=? ";
         }
 
+        if (($filter["goods_id"] ?? 0) > 0) {
+            $bindtypes .= "i";
+            $bindvalues[] = (int)$filter["goods_id"];
+            $date_filter .= " and su.f_item_id=? ";
+        }
+
+        // Drill-down from T-account: only docs that posted qty_in (1) or qty_out (2) in store_moves.
+        $moveSide = (int)($filter["move_side"] ?? 0);
+        if ($moveSide === 1 || $moveSide === 2) {
+            $qtyCol = $moveSide === 2 ? "sm.f_qty_out" : "sm.f_qty_in";
+            $sideSql = " and exists (
+                select 1 from store_moves sm
+                where sm.f_doc = sd.f_id
+                  and sm.f_item_id = su.f_item_id
+                  and $qtyCol > 0.0001 ";
+            if (($filter["store_id"] ?? 0) > 0) {
+                $bindtypes .= "i";
+                $bindvalues[] = (int)$filter["store_id"];
+                $sideSql .= " and sm.f_store_id=? ";
+            }
+            $sideSql .= ") ";
+            $date_filter .= $sideSql;
+        }
+
         $sql = <<<EOD
         SELECT sd.f_id, ld2.f_value, 
-        date_fmt(sd.f_doc_date), sd.f_user_id, si.f_name as f_store_in_name, so.f_name as f_store_out_name, 
-        g.f_name as f_goods_name, money_fmt(su.f_qty), money_fmt(su.f_price), money_fmt(su.f_total), p.f_taxname,
+        date_fmt(sd.f_doc_date), sd.f_user_id, si.f_name as f_store_in_name, so.f_name as f_store_out_name,
+        g.f_id as f_goods_code, g.f_name as f_goods_name, money_fmt(su.f_qty), money_fmt(su.f_price), money_fmt(su.f_total), p.f_taxname,
         json_value(sd.f_data, '$.comment'), JSON_VALUE(sd.f_data, '$.create_user'), JSON_VALUE(sd.f_data, '$.create_date')
         from store_user su
         left join store_document sd on sd.f_id=su.f_doc
@@ -90,6 +114,7 @@ class StoreMoves
             Translator::t("Number"),
             Translator::t("Input store"),
             Translator::t("Output store"),
+            Translator::t("Goods code"),
             Translator::t("Goods"),
             Translator::t("Qty"),
             Translator::t("Price"),
@@ -106,7 +131,7 @@ class StoreMoves
             "toolbar" => ["delete" => true, "reload" => true, "filter" => true],
             "headers" => $headers,
             "hidden_columns" => [0],
-            "sum" => [7, 9],
+            "sum" => [8, 10],
             "filter" => $this->getMovesFilterConfig(),
         ];
     }
@@ -145,8 +170,22 @@ class StoreMoves
             "filter" => $this->getTAccountFilterConfig(),
         ];
 
-        if ($storeId <= 0 || $goodsId <= 0) {
+        // Goods is required. Store is optional: empty = all storages for that goods.
+        if ($goodsId <= 0) {
             return $empty;
+        }
+
+        $storeSql = "";
+        $openTypes = "si";
+        $openValues = [$date1, $goodsId];
+        $daysTypes = "ssi";
+        $daysValues = [$date1, $date2, $goodsId];
+        if ($storeId > 0) {
+            $storeSql = " AND m.f_store_id = ? ";
+            $openTypes .= "i";
+            $openValues[] = $storeId;
+            $daysTypes .= "i";
+            $daysValues[] = $storeId;
         }
 
         $openSql = "SELECT
@@ -155,9 +194,9 @@ class StoreMoves
             FROM store_moves m
             INNER JOIN store_document sd ON sd.f_id = m.f_doc AND sd.f_status = 1
             WHERE sd.f_doc_date < ?
-              AND m.f_store_id = ?
-              AND m.f_item_id = ?";
-        $openRow = $this->db->select($openSql, "sii", [$date1, $storeId, $goodsId])->fetch_assoc();
+              AND m.f_item_id = ?
+              $storeSql";
+        $openRow = $this->db->select($openSql, $openTypes, $openValues)->fetch_assoc();
         $qty = (float)($openRow["qty"] ?? 0);
         $amount = (float)($openRow["amount"] ?? 0);
 
@@ -171,12 +210,12 @@ class StoreMoves
             FROM store_moves m
             INNER JOIN store_document sd ON sd.f_id = m.f_doc AND sd.f_status = 1
             WHERE CAST(sd.f_doc_date AS date) BETWEEN ? AND ?
-              AND m.f_store_id = ?
               AND m.f_item_id = ?
+              $storeSql
             GROUP BY CAST(sd.f_doc_date AS date)
             HAVING ABS(SUM(m.f_qty_in)) > 0.0001 OR ABS(SUM(m.f_qty_out)) > 0.0001
             ORDER BY d";
-        $dayRows = $this->db->select($daysSql, "ssii", [$date1, $date2, $storeId, $goodsId])->fetch_all(MYSQLI_ASSOC);
+        $dayRows = $this->db->select($daysSql, $daysTypes, $daysValues)->fetch_all(MYSQLI_ASSOC);
 
         $rows = [];
         foreach ($dayRows as $day) {
@@ -236,6 +275,7 @@ class StoreMoves
             $this->getViewModeFilter(),
             ["type" => "date", "name" => "date1", "label" => Translator::t("Date start")],
             ["type" => "date", "name" => "date2", "label" => Translator::t("Date end")],
+            ["type" => "keyvalue", "name" => "goods_id", "label" => Translator::t("Goods"), "function" => "goods"],
             ["type" => "keyvalue", "name" => "status_id", "label" => Translator::t("Status"), "function" => "store_doc_status"],
             ["type" => "keyvalue", "name" => "type_id", "label" => Translator::t("Type"), "function" => "store_doc_type"],
             ["type" => "keyvalue", "name" => "store_in_id", "label" => Translator::t("Input store"), "function" => "store"],

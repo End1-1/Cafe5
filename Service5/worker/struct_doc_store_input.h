@@ -46,7 +46,7 @@ struct StoreInputDocument : public ParentItem
     QString uuid;
     QString user_id;
     QString date;
-    int status = 0;
+    int status = 2; // STORE_DOC_STATUS_DRAFT
     int type = 0;
     int create_user = 0;
     int store_in = 0;

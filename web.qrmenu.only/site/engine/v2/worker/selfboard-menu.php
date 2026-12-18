@@ -106,6 +106,35 @@ function selfboard_decode_goods_data($raw): array
     return $decoded;
 }
 
+function selfboard_dyn_label($v): string
+{
+    if (is_array($v)) {
+        return trim((string)($v["value"] ?? ""));
+    }
+    return trim((string)($v ?? ""));
+}
+
+function selfboard_dyn_price($v): float
+{
+    if (is_array($v)) {
+        return (float)($v["price"] ?? 0);
+    }
+    return 0.0;
+}
+
+function selfboard_dyn_measurement(array $dyn): string
+{
+    $m = trim((string)($dyn["Measurement"] ?? ""));
+    if ($m !== "") {
+        return $m;
+    }
+    $size = $dyn["Size"] ?? null;
+    if (is_array($size)) {
+        return trim((string)($size["measurement"] ?? ""));
+    }
+    return "";
+}
+
 function selfboard_encode_goods_data(array $data): string
 {
     if ($data === []) {

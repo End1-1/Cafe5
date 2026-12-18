@@ -83,6 +83,8 @@ private slots:
 
     void tabCloseRequested(int index);
 
+    void tabBarContextMenuRequested(const QPoint &pos);
+
     void currentTabChange(int index);
 
     void on_listWidgetItemClicked(const QModelIndex &index);

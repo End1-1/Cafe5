@@ -39,6 +39,7 @@ private:
 
     bool buildDoc(QJsonObject &outDoc);
     void setState();
+    void applyGoodsCodesVisibility(bool show);
     void countTotal();
     void scaleMaterials();
     void loadRecipe(int complectId);

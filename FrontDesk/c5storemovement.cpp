@@ -15,6 +15,8 @@
 #include "office_structs.h"
 #include "store_document_status.h"
 
+#include <QMenu>
+#include <QToolButton>
 #include <QUuid>
 
 C5StoreMovement::C5StoreMovement(C5User *user, const QString &title, QIcon icon, QWidget *parent)
@@ -25,10 +27,23 @@ C5StoreMovement::C5StoreMovement(C5User *user, const QString &title, QIcon icon,
     ui->setupUi(this);
     fLabel = title;
     fIcon = icon;
-    ui->wOutputStore->selectorCallback = storeItemSelector;
+    ui->wOutputStore->selectorCallback = [this](C5CodeNameSelector *s) {
+        storeItemSelector(s);
+        if (ui->btnRememberStoreIn->isChecked() && s->value() > 0) {
+            __c5config.setRegValue("storedoc_storeinput_id", s->value());
+            __c5config.setRegValue("storedoc_storeinput_name", s->name());
+        }
+    };
     ui->wInputStore->selectorCallback = storeItemSelector;
     ui->tblGoods->setColumnWidths(ui->tblGoods->columnCount(), 0, 350, 80, 80, 80, 100);
+    applyGoodsCodesVisibility(__c5config.getRegValue(QStringLiteral("storedoc_show_goods_codes"), false).toBool());
     ui->deDate->setEnabled(mUser->check(cp_t1_allow_change_store_doc_date));
+
+    ui->btnRememberStoreIn->setChecked(__c5config.getRegValue("storedoc_storeinput").toBool());
+    if (ui->btnRememberStoreIn->isChecked()) {
+        ui->wOutputStore->setCodeAndName(__c5config.getRegValue("storedoc_storeinput_id").toInt(),
+                                         __c5config.getRegValue("storedoc_storeinput_name").toString());
+    }
 }
 
 C5StoreMovement::~C5StoreMovement()
@@ -63,9 +78,27 @@ QToolBar *C5StoreMovement::toolBar()
             __mainWindow->addWidget(new C5StoreMovement(mUser, tr("Store movement"), QIcon(":/storage.png")));
         });
         fToolBar->addAction(QIcon(":/recycle.png"), tr("Remove"), this, SLOT(removeDocument()));
+        QMenu *optionsMenu = new QMenu(fToolBar);
+        QAction *showCodes = optionsMenu->addAction(tr("Show goods codes"));
+        showCodes->setCheckable(true);
+        showCodes->setChecked(__c5config.getRegValue(QStringLiteral("storedoc_show_goods_codes"), false).toBool());
+        connect(showCodes, &QAction::toggled, this, [this](bool checked) {
+            __c5config.setRegValue(QStringLiteral("storedoc_show_goods_codes"), checked);
+            applyGoodsCodesVisibility(checked);
+        });
+        QAction *optionsAction = fToolBar->addAction(QIcon(":/setting.png"), tr("Options"));
+        optionsAction->setMenu(optionsMenu);
+        if (auto *btn = qobject_cast<QToolButton *>(fToolBar->widgetForAction(optionsAction))) {
+            btn->setPopupMode(QToolButton::InstantPopup);
+        }
         setState();
     }
     return fToolBar;
+}
+
+void C5StoreMovement::applyGoodsCodesVisibility(bool show)
+{
+    ui->tblGoods->setColumnWidth(col_goods_id, show ? 80 : 0);
 }
 
 bool C5StoreMovement::buildDoc()
@@ -261,6 +294,15 @@ void C5StoreMovement::tblQtyChanged(const QString &)
 void C5StoreMovement::tblPriceChanged(const QString &)
 {
     tblQtyChanged(QString());
+}
+
+void C5StoreMovement::on_btnRememberStoreIn_clicked(bool checked)
+{
+    __c5config.setRegValue("storedoc_storeinput", checked);
+    if (checked && ui->wOutputStore->value() > 0) {
+        __c5config.setRegValue("storedoc_storeinput_id", ui->wOutputStore->value());
+        __c5config.setRegValue("storedoc_storeinput_name", ui->wOutputStore->name());
+    }
 }
 
 void C5StoreMovement::on_btnAddGoods_clicked()

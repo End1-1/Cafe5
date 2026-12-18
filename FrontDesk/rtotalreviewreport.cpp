@@ -3,6 +3,7 @@
 #include "rconsumedgoods.h"
 #include "rsalary.h"
 #include "rsolditemsreport.h"
+#include "rstoredocumentsreport.h"
 #include "ui_rabstracteditorreport.h"
 #include <QJsonDocument>
 #include "c5config.h"
@@ -10,11 +11,19 @@
 
 namespace {
 
-void openDrillDownReport(const QString &editorName,
+void openDrillDownReport(C5User *user,
+                         const QString &editorName,
                          const QString &title,
                          const QIcon &icon,
                          const QJsonArray &filterValues)
 {
+    if(editorName == QLatin1String("form_consumed_goods")) {
+        auto *shell = new RConsumedGoods(user, title, icon);
+        __mainWindow->addWidget(shell);
+        shell->openOnlyConsumedWithFilter(filterValues);
+        return;
+    }
+
     const QString key = QStringLiteral("filter_values_") + editorName;
     const QString prevFilter = __c5config.getRegValue(key, QString()).toString();
     __c5config.setRegValue(key, QJsonDocument(filterValues).toJson(QJsonDocument::Compact));
@@ -26,8 +35,8 @@ void openDrillDownReport(const QString &editorName,
         report = new RSoldItemsReport(title, icon, editorName);
     } else if(editorName == QLatin1String("form_salary")) {
         report = new RSalary(title, icon, editorName);
-    } else if(editorName == QLatin1String("form_consumed_goods")) {
-        report = new RConsumedGoods(title, icon, editorName);
+    } else if(editorName == QLatin1String("form_store_documents")) {
+        report = new RStoreDocumentsReport(title, icon, editorName);
     } else {
         report = new RAbstractEditorReport(title, icon, editorName);
     }
@@ -140,5 +149,5 @@ void RTotalReviewReport::openColumnDrillDown(int column, const QString &date1, c
         return;
     }
 
-    openDrillDownReport(editorName, title, fIcon, filterValues);
+    openDrillDownReport(mUser, editorName, title, fIcon, filterValues);
 }

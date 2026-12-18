@@ -40,7 +40,7 @@ class Debts
                 return $this->getDetailedDebts($filter, 2, $currencyId);
         }
 
-        return ["rows" => [], "headers" => [], "filter" => $this->getFilterConfig()];
+        return ["rows" => [], "headers" => [], "filter" => $this->getFilterConfig(1)];
     }
 
     /**
@@ -119,7 +119,7 @@ class Debts
             ],
             "toolbar" => ["reload" => true, "filter" => true, "redeem_debt" => true],
             "sum" => [6],
-            "filter" => $this->getFilterConfig(),
+            "filter" => $this->getFilterConfig((int)$docType),
         ];
     }
 
@@ -161,6 +161,7 @@ class Debts
         $sqlOps = <<<EOD
     SELECT
         d.f_id,
+        d.f_is_opening,
         d.f_doc_uuid,
         d.f_partner,
         date_fmt(d.f_date) AS f_date_fmt,
@@ -345,7 +346,7 @@ class Debts
             "footer_values" => [
                 "10" => number_format($closingTotal, 2, ".", ","),
             ],
-            "filter" => $this->getFilterConfig(),
+            "filter" => $this->getFilterConfig((int)$docType),
         ];
     }
 
@@ -355,6 +356,10 @@ class Debts
      */
     private function describeDebtRow(int $docType, array $dbRow): array
     {
+        if ((int)($dbRow["f_is_opening"] ?? 0) === 1) {
+            return ["kind" => "opening_entry", "label" => Translator::t("Initial balance")];
+        }
+
         $credit = (float)($dbRow["f_credit"] ?? 0);
         $debit = (float)($dbRow["f_debit"] ?? 0);
         $comment = trim((string)($dbRow["f_comment"] ?? ""));
@@ -417,8 +422,16 @@ class Debts
         return ["kind" => $kind, "label" => $label];
     }
 
-    protected function getFilterConfig()
+    /**
+     * @param int $docType 1 = supplier debts (partners), 2 = customer debts
+     */
+    protected function getFilterConfig(int $docType = 1)
     {
+        $partnerFunction = ((int)$docType === 2) ? "partner_customer" : "partner_supplier";
+        $partnerLabel = ((int)$docType === 2)
+            ? Translator::t("Customer")
+            : Translator::t("Supplier");
+
         return [
             ["type" => "viewmode", "name" => "viewmode", "label" => Translator::t("View mode"), "default" => 1, "values" => [
                 ["label" => Translator::t("Total partners debts"), "value" => 1],
@@ -429,7 +442,7 @@ class Debts
             ["type" => "date", "name" => "date1", "label" => Translator::t("Date start")],
             ["type" => "date", "name" => "date2", "label" => Translator::t("Date end")],
             ["type" => "keyvalue", "name" => "currency", "label" => Translator::t("Currency"), "default" => 1, "function" => "currency"],
-            ["type" => "keyvalue", "name" => "partner", "label" => Translator::t("Partner"), "function" => "partner"],
+            ["type" => "keyvalue", "name" => "partner", "label" => $partnerLabel, "function" => $partnerFunction],
             [
                 "type" => "checkbox",
                 "name" => "show_zero_with_ops",
