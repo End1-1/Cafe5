@@ -1,3 +1,5 @@
 *.[oa]
 build/
 *TMP*
+
+web.qrmenu.only/source/raw images/*.zip
